@@ -15,6 +15,7 @@
 ## Parallelization legend
 
 Each task header includes:
+
 - `Depends on:` — task IDs that must complete before this starts
 - `Parallel with:` — task IDs that can run concurrently
 - `Lane:` — independent track (A/B/C/D) — tasks in different lanes never block each other within a phase
@@ -89,9 +90,11 @@ FinAiOps/
 **Lane:** root · **Depends on:** none
 
 **Files:**
+
 - Create: `package.json`, `pnpm-workspace.yaml`, `.gitignore`, `.editorconfig`, `tsconfig.base.json`, `README.md`
 
 - [ ] **Step 1:** Initialize git
+
 ```bash
 cd /Users/juanperez/FinAiOps
 git init
@@ -99,6 +102,7 @@ git branch -m main
 ```
 
 - [ ] **Step 2:** Create `package.json` at root
+
 ```json
 {
   "name": "finaiops",
@@ -117,13 +121,15 @@ git branch -m main
 ```
 
 - [ ] **Step 3:** Create `pnpm-workspace.yaml`
+
 ```yaml
 packages:
-  - "apps/*"
-  - "packages/*"
+  - 'apps/*'
+  - 'packages/*'
 ```
 
 - [ ] **Step 4:** Create `.gitignore`
+
 ```
 node_modules
 .next
@@ -140,6 +146,7 @@ test-results
 ```
 
 - [ ] **Step 5:** Create `tsconfig.base.json`
+
 ```json
 {
   "compilerOptions": {
@@ -159,6 +166,7 @@ test-results
 ```
 
 - [ ] **Step 6:** Create `.editorconfig`
+
 ```
 root = true
 [*]
@@ -173,6 +181,7 @@ insert_final_newline = true
 - [ ] **Step 7:** Create skeleton `README.md` with one-paragraph project description and link to spec.
 
 - [ ] **Step 8:** Verify and commit
+
 ```bash
 ls -la
 git add .
@@ -186,10 +195,12 @@ git commit -m "chore: initialize pnpm monorepo with TypeScript baseline"
 **Lane:** root · **Depends on:** T01
 
 **Files:**
+
 - Create: `apps/web/` via `create-next-app`
 - Modify: `apps/web/package.json`, `apps/web/tsconfig.json`, `apps/web/next.config.ts`
 
 - [ ] **Step 1:** Scaffold app
+
 ```bash
 cd /Users/juanperez/FinAiOps
 pnpm dlx create-next-app@latest apps/web \
@@ -199,6 +210,7 @@ cd apps/web && pnpm install
 ```
 
 - [ ] **Step 2:** Update `apps/web/tsconfig.json` to extend root
+
 ```json
 {
   "extends": "../../tsconfig.base.json",
@@ -214,21 +226,23 @@ cd apps/web && pnpm install
 ```
 
 - [ ] **Step 3:** Update `apps/web/next.config.ts`
+
 ```typescript
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  output: "standalone",
+  output: 'standalone',
   reactStrictMode: true,
-  experimental: { serverActions: { bodySizeLimit: "2mb" } },
+  experimental: { serverActions: { bodySizeLimit: '2mb' } },
   poweredByHeader: false,
-  serverExternalPackages: ["mssql", "tedious", "pg"],
+  serverExternalPackages: ['mssql', 'tedious', 'pg'],
 };
 
 export default nextConfig;
 ```
 
 - [ ] **Step 4:** Add scripts to `apps/web/package.json`
+
 ```json
 {
   "scripts": {
@@ -245,12 +259,14 @@ export default nextConfig;
 ```
 
 - [ ] **Step 5:** Verify dev server boots
+
 ```bash
 pnpm --filter web dev
 # Open http://localhost:3000, ensure default page renders, then Ctrl+C
 ```
 
 - [ ] **Step 6:** Commit
+
 ```bash
 cd /Users/juanperez/FinAiOps
 git add .
@@ -264,14 +280,17 @@ git commit -m "feat: scaffold Next.js 15 app under apps/web"
 **Lane:** root · **Depends on:** T02
 
 **Files:**
+
 - Create: `.prettierrc.json`, `.prettierignore`, `apps/web/eslint.config.mjs` (extend default)
 
 - [ ] **Step 1:** Add prettier + plugins
+
 ```bash
 pnpm add -Dw prettier prettier-plugin-tailwindcss eslint-config-prettier lint-staged simple-git-hooks
 ```
 
 - [ ] **Step 2:** Create `.prettierrc.json`
+
 ```json
 {
   "semi": true,
@@ -283,6 +302,7 @@ pnpm add -Dw prettier prettier-plugin-tailwindcss eslint-config-prettier lint-st
 ```
 
 - [ ] **Step 3:** Create `.prettierignore`
+
 ```
 node_modules
 .next
@@ -292,6 +312,7 @@ coverage
 ```
 
 - [ ] **Step 4:** Add to root `package.json`
+
 ```json
 {
   "scripts": {
@@ -308,11 +329,13 @@ coverage
 ```
 
 - [ ] **Step 5:** Initialize git hooks
+
 ```bash
 pnpm exec simple-git-hooks
 ```
 
 - [ ] **Step 6:** Run formatter and commit
+
 ```bash
 pnpm format
 git add .
@@ -326,17 +349,21 @@ git commit -m "chore: add prettier + lint-staged + git hooks"
 **Lane:** root · **Depends on:** T03
 
 **Files:**
+
 - Modify: `apps/web/components.json`, `apps/web/src/app/globals.css`
 - Create: `apps/web/src/lib/utils.ts`, multiple `apps/web/src/components/ui/*.tsx`
 
 - [ ] **Step 1:** Initialize shadcn
+
 ```bash
 cd apps/web
 pnpm dlx shadcn@latest init -d
 ```
+
 When prompted: style=new-york, base color=slate, css variables=yes.
 
 - [ ] **Step 2:** Install starter components
+
 ```bash
 pnpm dlx shadcn@latest add button card dialog dropdown-menu input label \
   select sheet sidebar skeleton table tabs toast tooltip command separator \
@@ -344,12 +371,14 @@ pnpm dlx shadcn@latest add button card dialog dropdown-menu input label \
 ```
 
 - [ ] **Step 3:** Verify dev server still boots and styles render
+
 ```bash
 pnpm dev
 # Open http://localhost:3000 — Tailwind classes should still work
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 cd /Users/juanperez/FinAiOps
 git add .
@@ -363,9 +392,11 @@ git commit -m "feat: add Tailwind 4 + shadcn/ui starter components"
 **Lane:** root · **Depends on:** T04
 
 **Files:**
+
 - Modify: `apps/web/package.json`
 
 - [ ] **Step 1:** Install data + AI deps
+
 ```bash
 cd apps/web
 pnpm add mssql @azure/identity @azure/keyvault-secrets \
@@ -382,6 +413,7 @@ pnpm add -D drizzle-kit @types/pg @types/mssql @types/node \
 - [ ] **Step 2:** Verify install completes without errors and `pnpm typecheck` passes (will be noop initially).
 
 - [ ] **Step 3:** Commit
+
 ```bash
 cd /Users/juanperez/FinAiOps
 git add .
@@ -399,9 +431,11 @@ git commit -m "chore: install core runtime + dev dependencies"
 **Lane:** B · **Depends on:** T01 · **Parallel with:** T07-T11
 
 **Files:**
+
 - Create: `infra/main.bicep`, `infra/parameters/prod.bicepparam`
 
 - [ ] **Step 1:** Create `infra/main.bicep`
+
 ```bicep
 targetScope = 'subscription'
 
@@ -484,6 +518,7 @@ output acrLoginServer string = acr.outputs.loginServer
 ```
 
 - [ ] **Step 2:** Create `infra/parameters/prod.bicepparam`
+
 ```bicep
 using '../main.bicep'
 
@@ -496,6 +531,7 @@ param containerImage = 'finaiopsacr.azurecr.io/web:latest'
 ```
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add infra/
 git commit -m "infra: add Bicep root + prod parameter file"
@@ -508,9 +544,11 @@ git commit -m "infra: add Bicep root + prod parameter file"
 **Lane:** B · **Depends on:** T01 · **Parallel with:** T06, T08-T11
 
 **Files:**
+
 - Create: `infra/modules/postgres.bicep`
 
 - [ ] **Step 1:** Create module
+
 ```bicep
 @description('Resource name prefix')
 param namePrefix string
@@ -570,6 +608,7 @@ output databaseName string = db.name
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add infra/modules/postgres.bicep
 git commit -m "infra: add Postgres Flexible Server Bicep module"
@@ -582,9 +621,11 @@ git commit -m "infra: add Postgres Flexible Server Bicep module"
 **Lane:** B · **Depends on:** T01 · **Parallel with:** T06, T07, T09-T11
 
 **Files:**
+
 - Create: `infra/modules/key-vault.bicep`
 
 - [ ] **Step 1:** Create module
+
 ```bicep
 param namePrefix string
 param location string
@@ -609,6 +650,7 @@ output vaultName string = kv.name
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add infra/modules/key-vault.bicep
 git commit -m "infra: add kv-finaiops Bicep module"
@@ -621,9 +663,11 @@ git commit -m "infra: add kv-finaiops Bicep module"
 **Lane:** B · **Depends on:** T01 · **Parallel with:** T06-T08, T10-T11
 
 **Files:**
+
 - Create: `infra/modules/container-app.bicep`, `infra/modules/container-registry.bicep`, `infra/modules/log-analytics.bicep`, `infra/modules/role-assignments.bicep`
 
 - [ ] **Step 1:** Create `infra/modules/log-analytics.bicep`
+
 ```bicep
 param namePrefix string
 param location string
@@ -653,6 +697,7 @@ output appInsightsConnectionString string = ai.properties.ConnectionString
 ```
 
 - [ ] **Step 2:** Create `infra/modules/container-registry.bicep`
+
 ```bicep
 param namePrefix string
 param location string
@@ -669,6 +714,7 @@ output loginServer string = acr.properties.loginServer
 ```
 
 - [ ] **Step 3:** Create `infra/modules/container-app.bicep`
+
 ```bicep
 param namePrefix string
 param location string
@@ -732,6 +778,7 @@ output fqdn string = ca.properties.configuration.ingress.fqdn
 ```
 
 - [ ] **Step 4:** Create `infra/modules/role-assignments.bicep`
+
 ```bicep
 @description('Container App managed identity principal id')
 param containerAppPrincipalId string
@@ -782,6 +829,7 @@ resource acrPullAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
 ```
 
 - [ ] **Step 5:** Commit
+
 ```bash
 git add infra/modules/
 git commit -m "infra: add container-app, ACR, log-analytics, role-assignments modules"
@@ -796,9 +844,11 @@ git commit -m "infra: add container-app, ACR, log-analytics, role-assignments mo
 **Lane:** B · **Depends on:** T05 · **Parallel with:** T06-T09, T11
 
 **Files:**
+
 - Create: `.github/workflows/pr.yml`
 
 - [ ] **Step 1:** Create workflow
+
 ```yaml
 name: PR
 on:
@@ -831,6 +881,7 @@ jobs:
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add .github/workflows/pr.yml
 git commit -m "ci: add PR workflow (lint, typecheck, test, build)"
@@ -843,9 +894,11 @@ git commit -m "ci: add PR workflow (lint, typecheck, test, build)"
 **Lane:** B · **Depends on:** T09 · **Parallel with:** T06-T08, T10
 
 **Files:**
+
 - Create: `.github/workflows/deploy.yml`
 
 - [ ] **Step 1:** Create deploy workflow
+
 ```yaml
 name: Deploy
 on:
@@ -902,6 +955,7 @@ jobs:
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add .github/workflows/deploy.yml
 git commit -m "ci: add deploy workflow with smoke test"
@@ -918,9 +972,11 @@ git commit -m "ci: add deploy workflow with smoke test"
 **Lane:** C · **Depends on:** T05 · **Parallel with:** T13-T22
 
 **Files:**
+
 - Create: `apps/web/vitest.config.ts`, `apps/web/tests/setup.ts`
 
 - [ ] **Step 1:** Create `apps/web/vitest.config.ts`
+
 ```typescript
 import { defineConfig } from 'vitest/config';
 import path from 'node:path';
@@ -944,6 +1000,7 @@ export default defineConfig({
 ```
 
 - [ ] **Step 2:** Create `apps/web/tests/setup.ts`
+
 ```typescript
 import '@testing-library/jest-dom/vitest';
 import { afterEach } from 'vitest';
@@ -953,12 +1010,14 @@ afterEach(() => cleanup());
 ```
 
 - [ ] **Step 3:** Verify
+
 ```bash
 cd apps/web && pnpm test
 # Expected: "No test files found" — that's fine, we'll add one in T14
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/vitest.config.ts apps/web/tests/
 git commit -m "test: configure Vitest with happy-dom + coverage thresholds"
@@ -971,9 +1030,11 @@ git commit -m "test: configure Vitest with happy-dom + coverage thresholds"
 **Lane:** C · **Depends on:** T05 · **Parallel with:** T12, T14-T22
 
 **Files:**
+
 - Create: `apps/web/src/lib/secrets.ts`, `apps/web/tests/unit/secrets.test.ts`
 
 - [ ] **Step 1:** Write the failing test `apps/web/tests/unit/secrets.test.ts`
+
 ```typescript
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
@@ -1010,12 +1071,14 @@ describe('secrets loader', () => {
 ```
 
 - [ ] **Step 2:** Run test, expect failure
+
 ```bash
 pnpm test secrets
 # Expected: FAIL — module not found
 ```
 
 - [ ] **Step 3:** Implement `apps/web/src/lib/secrets.ts`
+
 ```typescript
 import { DefaultAzureCredential } from '@azure/identity';
 import { SecretClient } from '@azure/keyvault-secrets';
@@ -1067,12 +1130,14 @@ export function clearSecretCache() {
 ```
 
 - [ ] **Step 4:** Run test, expect pass
+
 ```bash
 pnpm test secrets
 # Expected: PASS
 ```
 
 - [ ] **Step 5:** Commit
+
 ```bash
 git add apps/web/src/lib/secrets.ts apps/web/tests/unit/secrets.test.ts
 git commit -m "feat(secrets): add Key Vault loader with test"
@@ -1085,9 +1150,11 @@ git commit -m "feat(secrets): add Key Vault loader with test"
 **Lane:** C · **Depends on:** T05 · **Parallel with:** T12-T13, T15-T22
 
 **Files:**
+
 - Create: `apps/web/src/lib/postgres/schema/users.ts`, `apps/web/src/lib/postgres/schema/auth.ts`, `apps/web/drizzle.config.ts`
 
 - [ ] **Step 1:** Create `apps/web/drizzle.config.ts`
+
 ```typescript
 import 'dotenv/config';
 import { defineConfig } from 'drizzle-kit';
@@ -1096,19 +1163,24 @@ export default defineConfig({
   schema: './src/lib/postgres/schema/index.ts',
   out: './drizzle',
   dialect: 'postgresql',
-  dbCredentials: { url: process.env.DATABASE_URL ?? 'postgres://postgres@localhost:5432/finaiops_dev' },
+  dbCredentials: {
+    url: process.env.DATABASE_URL ?? 'postgres://postgres@localhost:5432/finaiops_dev',
+  },
   strict: true,
   verbose: true,
 });
 ```
 
 - [ ] **Step 2:** Create `apps/web/src/lib/postgres/schema/users.ts`
+
 ```typescript
 import { pgTable, text, jsonb, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 
 export const users = pgTable('users', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
   azureOid: text('azure_oid').notNull().unique(),
   email: text('email').notNull().unique(),
   name: text('name'),
@@ -1122,38 +1194,52 @@ export type NewUser = typeof users.$inferInsert;
 ```
 
 - [ ] **Step 3:** Create `apps/web/src/lib/postgres/schema/auth.ts` (NextAuth tables)
+
 ```typescript
 import { pgTable, text, integer, primaryKey, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { users } from './users';
 
-export const accounts = pgTable('accounts', {
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  type: text('type').notNull(),
-  provider: text('provider').notNull(),
-  providerAccountId: text('provider_account_id').notNull(),
-  refresh_token: text('refresh_token'),
-  access_token: text('access_token'),
-  expires_at: integer('expires_at'),
-  token_type: text('token_type'),
-  scope: text('scope'),
-  id_token: text('id_token'),
-  session_state: text('session_state'),
-}, (t) => ({ pk: primaryKey({ columns: [t.provider, t.providerAccountId] }) }));
+export const accounts = pgTable(
+  'accounts',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    type: text('type').notNull(),
+    provider: text('provider').notNull(),
+    providerAccountId: text('provider_account_id').notNull(),
+    refresh_token: text('refresh_token'),
+    access_token: text('access_token'),
+    expires_at: integer('expires_at'),
+    token_type: text('token_type'),
+    scope: text('scope'),
+    id_token: text('id_token'),
+    session_state: text('session_state'),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.provider, t.providerAccountId] }) }),
+);
 
 export const sessions = pgTable('sessions', {
   sessionToken: text('session_token').primaryKey(),
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
   expires: timestamp('expires', { withTimezone: true }).notNull(),
 });
 
-export const verificationTokens = pgTable('verification_tokens', {
-  identifier: text('identifier').notNull(),
-  token: text('token').notNull(),
-  expires: timestamp('expires', { withTimezone: true }).notNull(),
-}, (t) => ({ pk: primaryKey({ columns: [t.identifier, t.token] }) }));
+export const verificationTokens = pgTable(
+  'verification_tokens',
+  {
+    identifier: text('identifier').notNull(),
+    token: text('token').notNull(),
+    expires: timestamp('expires', { withTimezone: true }).notNull(),
+  },
+  (t) => ({ pk: primaryKey({ columns: [t.identifier, t.token] }) }),
+);
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/lib/postgres/schema/{users,auth}.ts apps/web/drizzle.config.ts
 git commit -m "feat(db): add identity + NextAuth Drizzle schema"
@@ -1166,16 +1252,20 @@ git commit -m "feat(db): add identity + NextAuth Drizzle schema"
 **Lane:** C · **Depends on:** T14 · **Parallel with:** T16-T22
 
 **Files:**
+
 - Create: `apps/web/src/lib/postgres/schema/dashboards.ts`
 
 - [ ] **Step 1:** Create schema
+
 ```typescript
 import { pgTable, text, jsonb, timestamp, uuid, boolean } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
 
 export const dashboards = pgTable('dashboards', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
   ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   description: text('description'),
@@ -1190,14 +1280,20 @@ export const dashboards = pgTable('dashboards', {
 });
 
 export const dashboardCharts = pgTable('dashboard_charts', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
-  dashboardId: uuid('dashboard_id').notNull().references(() => dashboards.id, { onDelete: 'cascade' }),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
+  dashboardId: uuid('dashboard_id')
+    .notNull()
+    .references(() => dashboards.id, { onDelete: 'cascade' }),
   chartType: text('chart_type').notNull(),
   title: text('title').notNull(),
   queryConfig: jsonb('query_config').notNull(),
   displayConfig: jsonb('display_config').default({}),
   position: jsonb('position').notNull(),
-  source: text('source', { enum: ['system', 'user', 'ai'] }).notNull().default('user'),
+  source: text('source', { enum: ['system', 'user', 'ai'] })
+    .notNull()
+    .default('user'),
   generatedChartId: uuid('generated_chart_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
@@ -1208,6 +1304,7 @@ export type DashboardChart = typeof dashboardCharts.$inferSelect;
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/lib/postgres/schema/dashboards.ts
 git commit -m "feat(db): add dashboards + dashboard_charts schema"
@@ -1220,9 +1317,11 @@ git commit -m "feat(db): add dashboards + dashboard_charts schema"
 **Lane:** C · **Depends on:** T15 · **Parallel with:** T17-T22
 
 **Files:**
+
 - Create: `apps/web/src/lib/postgres/schema/chat.ts`
 
 - [ ] **Step 1:** Create schema
+
 ```typescript
 import { pgTable, text, jsonb, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
@@ -1230,18 +1329,28 @@ import { users } from './users';
 import { dashboards } from './dashboards';
 
 export const conversations = pgTable('conversations', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
-  ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
+  ownerId: uuid('owner_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
   title: text('title').notNull(),
-  activeDashboardId: uuid('active_dashboard_id').references(() => dashboards.id, { onDelete: 'set null' }),
+  activeDashboardId: uuid('active_dashboard_id').references(() => dashboards.id, {
+    onDelete: 'set null',
+  }),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const messages = pgTable('messages', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
-  conversationId: uuid('conversation_id').notNull().references(() => conversations.id, { onDelete: 'cascade' }),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
+  conversationId: uuid('conversation_id')
+    .notNull()
+    .references(() => conversations.id, { onDelete: 'cascade' }),
   role: text('role', { enum: ['user', 'assistant', 'tool'] }).notNull(),
   content: jsonb('content').notNull(),
   tokenUsage: jsonb('token_usage'),
@@ -1249,9 +1358,15 @@ export const messages = pgTable('messages', {
 });
 
 export const generatedCharts = pgTable('generated_charts', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
-  conversationId: uuid('conversation_id').notNull().references(() => conversations.id, { onDelete: 'cascade' }),
-  messageId: uuid('message_id').notNull().references(() => messages.id, { onDelete: 'cascade' }),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
+  conversationId: uuid('conversation_id')
+    .notNull()
+    .references(() => conversations.id, { onDelete: 'cascade' }),
+  messageId: uuid('message_id')
+    .notNull()
+    .references(() => messages.id, { onDelete: 'cascade' }),
   chartType: text('chart_type').notNull(),
   queryConfig: jsonb('query_config').notNull(),
   displayConfig: jsonb('display_config').default({}),
@@ -1262,6 +1377,7 @@ export const generatedCharts = pgTable('generated_charts', {
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/lib/postgres/schema/chat.ts
 git commit -m "feat(db): add conversations + messages + generated_charts"
@@ -1274,16 +1390,29 @@ git commit -m "feat(db): add conversations + messages + generated_charts"
 **Lane:** C · **Depends on:** T14 · **Parallel with:** T15-T16, T18-T22
 
 **Files:**
+
 - Create: `apps/web/src/lib/postgres/schema/tag-quality.ts`, `apps/web/src/lib/postgres/schema/filters.ts`, `apps/web/src/lib/postgres/schema/audit.ts`, `apps/web/src/lib/postgres/schema/index.ts`
 
 - [ ] **Step 1:** Create `tag-quality.ts`
+
 ```typescript
-import { pgTable, text, jsonb, timestamp, uuid, integer, numeric, boolean } from 'drizzle-orm/pg-core';
+import {
+  pgTable,
+  text,
+  jsonb,
+  timestamp,
+  uuid,
+  integer,
+  numeric,
+  boolean,
+} from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
 
 export const consistencyFindings = pgTable('consistency_findings', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
   tagKey: text('tag_key').notNull(),
   scopeSubAccountId: text('scope_sub_account_id'),
   scopePeriodStart: timestamp('scope_period_start', { withTimezone: true, mode: 'date' }).notNull(),
@@ -1294,7 +1423,9 @@ export const consistencyFindings = pgTable('consistency_findings', {
   confidence: integer('confidence').notNull(),
   aiRationale: text('ai_rationale'),
   estimatedImpactUsd: numeric('estimated_impact_usd', { precision: 14, scale: 2 }),
-  userDecision: text('user_decision', { enum: ['pending', 'confirmed', 'rejected', 'modified'] }).notNull().default('pending'),
+  userDecision: text('user_decision', { enum: ['pending', 'confirmed', 'rejected', 'modified'] })
+    .notNull()
+    .default('pending'),
   userCanonicalOverride: text('user_canonical_override'),
   userDecidedBy: uuid('user_decided_by').references(() => users.id),
   userDecidedAt: timestamp('user_decided_at', { withTimezone: true }),
@@ -1302,7 +1433,9 @@ export const consistencyFindings = pgTable('consistency_findings', {
 });
 
 export const tagQualityRuns = pgTable('tag_quality_runs', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
   scope: jsonb('scope').notNull(),
   score: integer('score'),
   findingsCount: integer('findings_count').notNull().default(0),
@@ -1312,7 +1445,9 @@ export const tagQualityRuns = pgTable('tag_quality_runs', {
 });
 
 export const tagValidationRules = pgTable('tag_validation_rules', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
   ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
   tagKey: text('tag_key').notNull(),
   isRequired: boolean('is_required').notNull().default(false),
@@ -1325,14 +1460,19 @@ export const tagValidationRules = pgTable('tag_validation_rules', {
 ```
 
 - [ ] **Step 2:** Create `filters.ts`
+
 ```typescript
 import { pgTable, text, jsonb, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
 
 export const savedFilters = pgTable('saved_filters', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
-  ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
+  ownerId: uuid('owner_id')
+    .notNull()
+    .references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   scope: text('scope').notNull(),
   filterState: jsonb('filter_state').notNull(),
@@ -1342,13 +1482,16 @@ export const savedFilters = pgTable('saved_filters', {
 ```
 
 - [ ] **Step 3:** Create `audit.ts`
+
 ```typescript
 import { pgTable, text, jsonb, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
 
 export const auditLog = pgTable('audit_log', {
-  id: uuid('id').primaryKey().default(sql`uuid_generate_v7()`),
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v7()`),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
   entityType: text('entity_type').notNull(),
   entityId: text('entity_id'),
@@ -1360,6 +1503,7 @@ export const auditLog = pgTable('audit_log', {
 ```
 
 - [ ] **Step 4:** Create `index.ts` re-export
+
 ```typescript
 export * from './users';
 export * from './auth';
@@ -1371,6 +1515,7 @@ export * from './audit';
 ```
 
 - [ ] **Step 5:** Commit
+
 ```bash
 git add apps/web/src/lib/postgres/schema/
 git commit -m "feat(db): add tag-quality, saved_filters, audit_log schema"
@@ -1383,10 +1528,12 @@ git commit -m "feat(db): add tag-quality, saved_filters, audit_log schema"
 **Lane:** C · **Depends on:** T17 · **Parallel with:** T19-T22
 
 **Files:**
+
 - Create: `apps/web/drizzle/0000_initial.sql` (generated then edited)
 - Modify: `apps/web/package.json` (add db scripts)
 
 - [ ] **Step 1:** Add db scripts to `apps/web/package.json`
+
 ```json
 {
   "scripts": {
@@ -1399,13 +1546,15 @@ git commit -m "feat(db): add tag-quality, saved_filters, audit_log schema"
 ```
 
 - [ ] **Step 2:** Generate initial migration
+
 ```bash
 cd apps/web
 pnpm db:generate
 ```
 
 - [ ] **Step 3:** Edit the generated migration to prepend uuid v7 extension
-Add at top of `apps/web/drizzle/0000_*.sql`:
+      Add at top of `apps/web/drizzle/0000_*.sql`:
+
 ```sql
 CREATE EXTENSION IF NOT EXISTS "pg_uuidv7";
 -- If pg_uuidv7 unavailable on Azure Postgres Flex, fallback:
@@ -1414,6 +1563,7 @@ CREATE EXTENSION IF NOT EXISTS "pg_uuidv7";
 ```
 
 - [ ] **Step 4:** Document in `apps/web/drizzle/README.md`:
+
 ```markdown
 # Migrations
 
@@ -1422,10 +1572,12 @@ CREATE EXTENSION IF NOT EXISTS "pg_uuidv7";
 - Quick local sync (dev): `pnpm db:push`
 
 ## Postgres extensions required
+
 - `pg_uuidv7` (preferred). If not allowed on Azure Flex, swap to `uuid-ossp` + `uuid_generate_v4()`.
 ```
 
 - [ ] **Step 5:** Commit
+
 ```bash
 git add apps/web/drizzle/ apps/web/package.json
 git commit -m "feat(db): generate initial migration + document uuid extension"
@@ -1438,9 +1590,11 @@ git commit -m "feat(db): generate initial migration + document uuid extension"
 **Lane:** C · **Depends on:** T13, T17 · **Parallel with:** T20-T22
 
 **Files:**
+
 - Create: `apps/web/src/lib/postgres/client.ts`, `apps/web/tests/integration/postgres.test.ts`
 
 - [ ] **Step 1:** Create client
+
 ```typescript
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
@@ -1473,6 +1627,7 @@ export async function closeDb() {
 ```
 
 - [ ] **Step 2:** Create integration test (using testcontainers)
+
 ```typescript
 import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 import { PostgreSqlContainer, StartedPostgreSqlContainer } from 'testcontainers';
@@ -1487,7 +1642,9 @@ beforeAll(async () => {
   }));
 }, 60000);
 
-afterAll(async () => { await container.stop(); });
+afterAll(async () => {
+  await container.stop();
+});
 
 describe('postgres client', () => {
   it('connects and runs a SELECT 1', async () => {
@@ -1500,12 +1657,14 @@ describe('postgres client', () => {
 ```
 
 - [ ] **Step 3:** Run test
+
 ```bash
 cd apps/web && pnpm test postgres
 # Expected: PASS
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/lib/postgres/client.ts apps/web/tests/integration/postgres.test.ts
 git commit -m "feat(db): add Postgres client with testcontainer integration test"
@@ -1518,9 +1677,11 @@ git commit -m "feat(db): add Postgres client with testcontainer integration test
 **Lane:** C · **Depends on:** T13 · **Parallel with:** T19, T21-T22
 
 **Files:**
+
 - Create: `apps/web/src/lib/fabric/pool.ts`, `apps/web/tests/unit/fabric-pool.test.ts`
 
 - [ ] **Step 1:** Create pool
+
 ```typescript
 import sql from 'mssql';
 import { loadSecrets } from '../secrets';
@@ -1549,7 +1710,10 @@ export async function getFabricPool(): Promise<sql.ConnectionPool> {
 }
 
 export async function closeFabricPool() {
-  if (pool) { await pool.close(); pool = null; }
+  if (pool) {
+    await pool.close();
+    pool = null;
+  }
 }
 
 export async function fabricQuery<T = unknown>(query: string): Promise<T[]> {
@@ -1560,6 +1724,7 @@ export async function fabricQuery<T = unknown>(query: string): Promise<T[]> {
 ```
 
 - [ ] **Step 2:** Unit test (mocked) `apps/web/tests/unit/fabric-pool.test.ts`
+
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
 
@@ -1575,7 +1740,9 @@ vi.mock('mssql', () => {
 });
 
 vi.mock('../../src/lib/secrets', () => ({
-  loadSecrets: async () => ({ fabric: { clientId: 'c', clientSecret: 's', tenantId: 't', sqlEndpoint: 'sql.endpoint' } }),
+  loadSecrets: async () => ({
+    fabric: { clientId: 'c', clientSecret: 's', tenantId: 't', sqlEndpoint: 'sql.endpoint' },
+  }),
 }));
 
 describe('fabric pool', () => {
@@ -1588,11 +1755,13 @@ describe('fabric pool', () => {
 ```
 
 - [ ] **Step 3:** Run test, verify pass
+
 ```bash
 pnpm test fabric-pool
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/lib/fabric/pool.ts apps/web/tests/unit/fabric-pool.test.ts
 git commit -m "feat(fabric): add mssql pool with SP authentication"
@@ -1605,9 +1774,11 @@ git commit -m "feat(fabric): add mssql pool with SP authentication"
 **Lane:** C · **Depends on:** T13 · **Parallel with:** T19-T20, T22
 
 **Files:**
+
 - Create: `apps/web/src/lib/anthropic/client.ts`
 
 - [ ] **Step 1:** Create client
+
 ```typescript
 import Anthropic from '@anthropic-ai/sdk';
 import { loadSecrets } from '../secrets';
@@ -1628,6 +1799,7 @@ export const MODELS = {
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/lib/anthropic/client.ts
 git commit -m "feat(anthropic): add SDK client + model constants"
@@ -1640,9 +1812,11 @@ git commit -m "feat(anthropic): add SDK client + model constants"
 **Lane:** C · **Depends on:** T13 · **Parallel with:** T19-T21
 
 **Files:**
+
 - Create: `apps/web/src/instrumentation.ts`
 
 - [ ] **Step 1:** Create startup
+
 ```typescript
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
@@ -1659,6 +1833,7 @@ export async function register() {
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/instrumentation.ts
 git commit -m "feat(boot): preload secrets at startup with fail-fast"
@@ -1675,9 +1850,11 @@ git commit -m "feat(boot): preload secrets at startup with fail-fast"
 **Lane:** D · **Depends on:** T13, T14, T18
 
 **Files:**
+
 - Create: `apps/web/src/lib/auth/config.ts`, `apps/web/src/app/api/auth/[...nextauth]/route.ts`
 
 - [ ] **Step 1:** Create `apps/web/src/lib/auth/config.ts`
+
 ```typescript
 import NextAuth from 'next-auth';
 import AzureAD from 'next-auth/providers/azure-ad';
@@ -1721,6 +1898,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth(async () => {
 ```
 
 - [ ] **Step 2:** Create route handler `apps/web/src/app/api/auth/[...nextauth]/route.ts`
+
 ```typescript
 export { GET, POST } from '@/lib/auth/config';
 import { handlers } from '@/lib/auth/config';
@@ -1728,6 +1906,7 @@ export const { GET, POST } = handlers;
 ```
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/lib/auth/ apps/web/src/app/api/auth/
 git commit -m "feat(auth): add NextAuth Azure AD config + Drizzle adapter + allowlist"
@@ -1740,9 +1919,11 @@ git commit -m "feat(auth): add NextAuth Azure AD config + Drizzle adapter + allo
 **Lane:** D · **Depends on:** T23
 
 **Files:**
+
 - Create: `apps/web/src/app/(auth)/sign-in/page.tsx`, `apps/web/src/middleware.ts`
 
 - [ ] **Step 1:** Create sign-in page
+
 ```tsx
 import { signIn } from '@/lib/auth/config';
 import { Button } from '@/components/ui/button';
@@ -1752,16 +1933,21 @@ export default function SignInPage({ searchParams }: { searchParams: { error?: s
     <div className="flex min-h-screen items-center justify-center">
       <div className="w-full max-w-sm rounded-lg border p-8 shadow">
         <h1 className="mb-2 text-2xl font-semibold">FinAiOps</h1>
-        <p className="mb-6 text-sm text-muted-foreground">
-          Sign in with your Microsoft account.
-        </p>
+        <p className="text-muted-foreground mb-6 text-sm">Sign in with your Microsoft account.</p>
         {searchParams.error && (
           <p className="mb-4 text-sm text-red-600">
             Acceso denegado. Tu email no está en la allowlist.
           </p>
         )}
-        <form action={async () => { 'use server'; await signIn('azure-ad', { redirectTo: '/' }); }}>
-          <Button type="submit" className="w-full">Continuar con Microsoft</Button>
+        <form
+          action={async () => {
+            'use server';
+            await signIn('azure-ad', { redirectTo: '/' });
+          }}
+        >
+          <Button type="submit" className="w-full">
+            Continuar con Microsoft
+          </Button>
         </form>
       </div>
     </div>
@@ -1770,13 +1956,17 @@ export default function SignInPage({ searchParams }: { searchParams: { error?: s
 ```
 
 - [ ] **Step 2:** Create middleware
+
 ```typescript
 import { auth } from '@/lib/auth/config';
 import { NextResponse } from 'next/server';
 
 export default auth((req) => {
   const { pathname } = req.nextUrl;
-  const isPublic = pathname.startsWith('/sign-in') || pathname.startsWith('/api/auth') || pathname.startsWith('/api/health');
+  const isPublic =
+    pathname.startsWith('/sign-in') ||
+    pathname.startsWith('/api/auth') ||
+    pathname.startsWith('/api/health');
   if (!req.auth && !isPublic) {
     const url = req.nextUrl.clone();
     url.pathname = '/sign-in';
@@ -1791,6 +1981,7 @@ export const config = {
 ```
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/app/(auth)/ apps/web/src/middleware.ts
 git commit -m "feat(auth): add sign-in page + middleware to protect routes"
@@ -1807,9 +1998,11 @@ git commit -m "feat(auth): add sign-in page + middleware to protect routes"
 **Lane:** E · **Depends on:** T20 · **Parallel with:** T26-T29
 
 **Files:**
+
 - Create: `apps/web/src/lib/fabric/queries/spend.ts`, `apps/web/tests/unit/spend-queries.test.ts`
 
 - [ ] **Step 1:** Create queries module
+
 ```typescript
 import { fabricQuery } from '../pool';
 
@@ -1840,7 +2033,9 @@ function buildWhere(f: SpendFilters): { sql: string; params: Record<string, unkn
   if (f.to) clauses.push('charge_period_start <= @to');
   if (f.currency) clauses.push('billing_currency = @currency');
   if (f.subAccountIds?.length) {
-    f.subAccountIds.forEach((id, i) => { params[`sub${i}`] = id; });
+    f.subAccountIds.forEach((id, i) => {
+      params[`sub${i}`] = id;
+    });
     clauses.push(`sub_account_id IN (${f.subAccountIds.map((_, i) => `@sub${i}`).join(',')})`);
   }
   if (f.from) params.from = f.from;
@@ -1863,7 +2058,9 @@ export async function getDailySpend(f: SpendFilters): Promise<DailySpendRow[]> {
   `);
 }
 
-export async function getMonthlySpendByService(f: SpendFilters & { topN?: number }): Promise<Array<{ service_name: string; total: number }>> {
+export async function getMonthlySpendByService(
+  f: SpendFilters & { topN?: number },
+): Promise<Array<{ service_name: string; total: number }>> {
   const limit = f.topN ?? 10;
   const { sql } = buildWhere(f);
   return fabricQuery(`
@@ -1875,7 +2072,9 @@ export async function getMonthlySpendByService(f: SpendFilters & { topN?: number
   `);
 }
 
-export async function getMoMComparison(f: SpendFilters): Promise<{ current: number; previous: number; deltaPct: number }> {
+export async function getMoMComparison(
+  f: SpendFilters,
+): Promise<{ current: number; previous: number; deltaPct: number }> {
   // Implementation: query current month total + previous month total via two CTE.
   const { sql: where } = buildWhere(f);
   const r = await fabricQuery<{ period: string; total: number }>(`
@@ -1897,13 +2096,18 @@ export async function getMoMComparison(f: SpendFilters): Promise<{ current: numb
 ```
 
 - [ ] **Step 2:** Unit test (mocked pool) `tests/unit/spend-queries.test.ts`
+
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../../src/lib/fabric/pool', () => ({
   fabricQuery: vi.fn(async (q: string) => {
     if (q.includes('TOP 10')) return [{ service_name: 'Storage', total: 1000 }];
-    if (q.includes('UNION ALL')) return [{ period: 'current', total: 1000 }, { period: 'previous', total: 800 }];
+    if (q.includes('UNION ALL'))
+      return [
+        { period: 'current', total: 1000 },
+        { period: 'previous', total: 800 },
+      ];
     return [];
   }),
 }));
@@ -1924,6 +2128,7 @@ describe('spend queries', () => {
 ```
 
 - [ ] **Step 3:** Run test, commit
+
 ```bash
 pnpm test spend-queries
 git add apps/web/src/lib/fabric/queries/spend.ts apps/web/tests/unit/spend-queries.test.ts
@@ -1937,9 +2142,11 @@ git commit -m "feat(fabric): add spend query helpers + tests"
 **Lane:** E · **Depends on:** T20 · **Parallel with:** T25, T27-T29
 
 **Files:**
+
 - Create: `apps/web/src/lib/fabric/queries/anomalies.ts`
 
 - [ ] **Step 1:** Create module
+
 ```typescript
 import { fabricQuery } from '../pool';
 
@@ -1967,7 +2174,9 @@ export async function listAnomalies(f: AnomalyFilters): Promise<AnomalyRow[]> {
   const subFilter = f.subAccountIds?.length
     ? `AND sub_account_id IN (${f.subAccountIds.map((s) => `'${s.replace(/'/g, "''")}'`).join(',')})`
     : '';
-  const fromClause = f.from ? `AND charge_period_start >= '${f.from.toISOString().slice(0, 10)}'` : '';
+  const fromClause = f.from
+    ? `AND charge_period_start >= '${f.from.toISOString().slice(0, 10)}'`
+    : '';
   const toClause = f.to ? `AND charge_period_start <= '${f.to.toISOString().slice(0, 10)}'` : '';
   return fabricQuery<AnomalyRow>(`
     SELECT TOP ${top}
@@ -1989,6 +2198,7 @@ export function severityFromZ(z: number): 'low' | 'medium' | 'high' {
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/lib/fabric/queries/anomalies.ts
 git commit -m "feat(fabric): add anomaly listing + severity helper"
@@ -2001,9 +2211,11 @@ git commit -m "feat(fabric): add anomaly listing + severity helper"
 **Lane:** E · **Depends on:** T20 · **Parallel with:** T25-T26, T28-T29
 
 **Files:**
+
 - Create: `apps/web/src/lib/fabric/queries/tags.ts`
 
 - [ ] **Step 1:** Create module
+
 ```typescript
 import { fabricQuery } from '../pool';
 
@@ -2041,7 +2253,18 @@ export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]
   `);
 }
 
-export async function getCoverageByService(tagKey: string, period: Date, subAccountIds?: string[]): Promise<Array<{ service_category: string; tagged_cost: number; untagged_cost: number; coverage_pct: number }>> {
+export async function getCoverageByService(
+  tagKey: string,
+  period: Date,
+  subAccountIds?: string[],
+): Promise<
+  Array<{
+    service_category: string;
+    tagged_cost: number;
+    untagged_cost: number;
+    coverage_pct: number;
+  }>
+> {
   const subFilter = subAccountIds?.length
     ? `AND sub_account_id IN (${subAccountIds.map((s) => `'${s.replace(/'/g, "''")}'`).join(',')})`
     : '';
@@ -2063,7 +2286,10 @@ export async function getCoverageByService(tagKey: string, period: Date, subAcco
   `);
 }
 
-export async function getDistinctTagValues(tagKey: string, period: Date): Promise<Array<{ tag_value: string; resources: number; cost: number }>> {
+export async function getDistinctTagValues(
+  tagKey: string,
+  period: Date,
+): Promise<Array<{ tag_value: string; resources: number; cost: number }>> {
   const periodStr = period.toISOString().slice(0, 10);
   return fabricQuery(`
     SELECT tag_value,
@@ -2080,6 +2306,7 @@ export async function getDistinctTagValues(tagKey: string, period: Date): Promis
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/lib/fabric/queries/tags.ts
 git commit -m "feat(fabric): add tag spend + coverage + distinct-values queries"
@@ -2092,13 +2319,17 @@ git commit -m "feat(fabric): add tag spend + coverage + distinct-values queries"
 **Lane:** E · **Depends on:** T20 · **Parallel with:** T25-T27, T29
 
 **Files:**
+
 - Create: `apps/web/src/lib/fabric/queries/dimensions.ts`
 
 - [ ] **Step 1:** Create
+
 ```typescript
 import { fabricQuery } from '../pool';
 
-export async function listSubAccounts(): Promise<Array<{ sub_account_id: string; sub_account_name: string }>> {
+export async function listSubAccounts(): Promise<
+  Array<{ sub_account_id: string; sub_account_name: string }>
+> {
   return fabricQuery(`
     SELECT DISTINCT sub_account_id, sub_account_name
     FROM monthly_spend_fact
@@ -2106,7 +2337,9 @@ export async function listSubAccounts(): Promise<Array<{ sub_account_id: string;
   `);
 }
 
-export async function listServices(): Promise<Array<{ service_name: string; service_category: string }>> {
+export async function listServices(): Promise<
+  Array<{ service_name: string; service_category: string }>
+> {
   return fabricQuery(`
     SELECT DISTINCT service_name, service_category
     FROM monthly_spend_fact
@@ -2123,6 +2356,7 @@ export async function listCurrencies(): Promise<string[]> {
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/lib/fabric/queries/dimensions.ts
 git commit -m "feat(fabric): add dimension listing helpers"
@@ -2135,9 +2369,11 @@ git commit -m "feat(fabric): add dimension listing helpers"
 **Lane:** E · **Depends on:** T20 · **Parallel with:** T25-T28
 
 **Files:**
+
 - Create: `apps/web/src/lib/anthropic/prompts/schema.ts`
 
 - [ ] **Step 1:** Create static schema description
+
 ```typescript
 export const FOCUS_SCHEMA_PROMPT = `You have access to the following SQL Server tables in the FOCUS data layer (Microsoft Fabric, read-only):
 
@@ -2187,6 +2423,7 @@ export const FOCUS_SCHEMA_PROMPT = `You have access to the following SQL Server 
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/lib/anthropic/prompts/schema.ts
 git commit -m "feat(anthropic): add FOCUS schema prompt for cache hint"
@@ -2203,10 +2440,12 @@ git commit -m "feat(anthropic): add FOCUS schema prompt for cache hint"
 **Lane:** F · **Depends on:** T24
 
 **Files:**
+
 - Modify: `apps/web/src/app/layout.tsx`
 - Create: `apps/web/src/app/(dashboard)/layout.tsx`, `apps/web/src/components/layout/sidebar.tsx`, `apps/web/src/components/layout/topbar.tsx`, `apps/web/src/components/layout/chat-panel-container.tsx`, `apps/web/src/components/layout/theme-provider.tsx`
 
 - [ ] **Step 1:** Replace `apps/web/src/app/layout.tsx`
+
 ```tsx
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
@@ -2231,6 +2470,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 ```
 
 - [ ] **Step 2:** Create `theme-provider.tsx`
+
 ```tsx
 'use client';
 import * as React from 'react';
@@ -2244,6 +2484,7 @@ export function ThemeProvider({ children, ...props }: ThemeProviderProps) {
 Install: `pnpm add next-themes`
 
 - [ ] **Step 3:** Create `apps/web/src/app/(dashboard)/layout.tsx`
+
 ```tsx
 import { Sidebar } from '@/components/layout/sidebar';
 import { Topbar } from '@/components/layout/topbar';
@@ -2264,6 +2505,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 ```
 
 - [ ] **Step 4:** Create `sidebar.tsx`
+
 ```tsx
 'use client';
 import Link from 'next/link';
@@ -2282,15 +2524,20 @@ const items = [
 export function Sidebar() {
   const path = usePathname();
   return (
-    <aside className="w-60 border-r bg-muted/30 p-4">
+    <aside className="bg-muted/30 w-60 border-r p-4">
       <nav className="space-y-1">
         {items.map((it) => {
           const Icon = it.icon;
           const active = path.startsWith(it.href.split('/').slice(0, 2).join('/'));
           return (
-            <Link key={it.href} href={it.href}
-              className={cn('flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent',
-                active && 'bg-accent font-medium')}>
+            <Link
+              key={it.href}
+              href={it.href}
+              className={cn(
+                'hover:bg-accent flex items-center gap-2 rounded-md px-3 py-2 text-sm',
+                active && 'bg-accent font-medium',
+              )}
+            >
               <Icon className="h-4 w-4" />
               <span>{it.label}</span>
             </Link>
@@ -2298,8 +2545,11 @@ export function Sidebar() {
         })}
       </nav>
       <div className="mt-6 border-t pt-4">
-        <h3 className="mb-2 px-3 text-xs font-medium text-muted-foreground">Mis tableros</h3>
-        <Link href="/dashboards/new" className="flex items-center gap-2 rounded-md px-3 py-2 text-sm hover:bg-accent">
+        <h3 className="text-muted-foreground mb-2 px-3 text-xs font-medium">Mis tableros</h3>
+        <Link
+          href="/dashboards/new"
+          className="hover:bg-accent flex items-center gap-2 rounded-md px-3 py-2 text-sm"
+        >
           <Plus className="h-4 w-4" /> Nuevo
         </Link>
       </div>
@@ -2309,6 +2559,7 @@ export function Sidebar() {
 ```
 
 - [ ] **Step 5:** Create `topbar.tsx` (skeleton — chips de filtros completos van en T31)
+
 ```tsx
 import { auth, signOut } from '@/lib/auth/config';
 import { Button } from '@/components/ui/button';
@@ -2319,11 +2570,20 @@ export async function Topbar() {
   return (
     <header className="flex h-14 items-center gap-4 border-b px-6">
       <div className="font-semibold">FinAiOps</div>
-      <div className="flex-1"><GlobalFiltersBar /></div>
+      <div className="flex-1">
+        <GlobalFiltersBar />
+      </div>
       <div className="flex items-center gap-2">
-        <span className="text-sm text-muted-foreground">{session?.user?.email}</span>
-        <form action={async () => { 'use server'; await signOut({ redirectTo: '/sign-in' }); }}>
-          <Button type="submit" variant="ghost" size="sm">Salir</Button>
+        <span className="text-muted-foreground text-sm">{session?.user?.email}</span>
+        <form
+          action={async () => {
+            'use server';
+            await signOut({ redirectTo: '/sign-in' });
+          }}
+        >
+          <Button type="submit" variant="ghost" size="sm">
+            Salir
+          </Button>
         </form>
       </div>
     </header>
@@ -2332,6 +2592,7 @@ export async function Topbar() {
 ```
 
 - [ ] **Step 6:** Create `chat-panel-container.tsx` (placeholder; real impl in Phase 8)
+
 ```tsx
 'use client';
 import { useState } from 'react';
@@ -2342,8 +2603,13 @@ export function ChatPanelContainer() {
   const [open, setOpen] = useState(false);
   if (!open) {
     return (
-      <Button variant="outline" size="icon" className="fixed bottom-6 right-6"
-        onClick={() => setOpen(true)} aria-label="Abrir chat">
+      <Button
+        variant="outline"
+        size="icon"
+        className="fixed right-6 bottom-6"
+        onClick={() => setOpen(true)}
+        aria-label="Abrir chat"
+      >
         <MessageSquare className="h-4 w-4" />
       </Button>
     );
@@ -2356,7 +2622,7 @@ export function ChatPanelContainer() {
           <X className="h-4 w-4" />
         </Button>
       </div>
-      <div className="flex h-[calc(100vh-3rem)] items-center justify-center p-4 text-sm text-muted-foreground">
+      <div className="text-muted-foreground flex h-[calc(100vh-3rem)] items-center justify-center p-4 text-sm">
         Chat panel — implementación en Phase 8.
       </div>
     </aside>
@@ -2365,12 +2631,16 @@ export function ChatPanelContainer() {
 ```
 
 - [ ] **Step 7:** Add root redirect to `/overview` — modify `apps/web/src/app/page.tsx`
+
 ```tsx
 import { redirect } from 'next/navigation';
-export default function Home() { redirect('/overview'); }
+export default function Home() {
+  redirect('/overview');
+}
 ```
 
 - [ ] **Step 8:** Commit
+
 ```bash
 git add apps/web/src/app/ apps/web/src/components/layout/
 git commit -m "feat(layout): add root + dashboard layout with sidebar/topbar/chat shell"
@@ -2383,10 +2653,12 @@ git commit -m "feat(layout): add root + dashboard layout with sidebar/topbar/cha
 **Lane:** F · **Depends on:** T28, T30 · **Parallel with:** T32-T35
 
 **Files:**
+
 - Create: `apps/web/src/lib/filters/global.ts`, `apps/web/src/components/filters/global-filters-bar.tsx`, `apps/web/src/components/filters/sub-account-filter.tsx`, `apps/web/src/components/filters/date-range-filter.tsx`, `apps/web/src/components/filters/currency-filter.tsx`
 - Modify: `apps/web/src/app/layout.tsx` (wrap with NuqsAdapter)
 
 - [ ] **Step 1:** Create `lib/filters/global.ts`
+
 ```typescript
 import { parseAsArrayOf, parseAsIsoDate, parseAsString, useQueryStates } from 'nuqs';
 
@@ -2410,15 +2682,17 @@ export interface GlobalFilters {
 ```
 
 - [ ] **Step 2:** Update root layout to wrap children
+
 ```tsx
 // In apps/web/src/app/layout.tsx, import and wrap:
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 
 // inside <ThemeProvider>:
-<NuqsAdapter>{children}</NuqsAdapter>
+<NuqsAdapter>{children}</NuqsAdapter>;
 ```
 
 - [ ] **Step 3:** Create `global-filters-bar.tsx`
+
 ```tsx
 'use client';
 import { SubAccountFilter } from './sub-account-filter';
@@ -2439,6 +2713,7 @@ export function GlobalFiltersBar() {
 - [ ] **Step 4:** Implement each filter component (multi-select for subs, popover with calendar for date, simple select for currency). Use shadcn `Popover` + `Command` + `Checkbox` for sub-account; `Calendar` for date range; `Select` for currency. Each filter reads from `useGlobalFilters()` and updates via setter.
 
 (Provide an example for sub-account; the others follow the same pattern):
+
 ```tsx
 'use client';
 import { useEffect, useState } from 'react';
@@ -2452,13 +2727,22 @@ export function SubAccountFilter() {
   const [filters, setFilters] = useGlobalFilters();
   const [subs, setSubs] = useState<Array<{ sub_account_id: string; sub_account_name: string }>>([]);
 
-  useEffect(() => { fetch('/api/dimensions/subs').then((r) => r.json()).then(setSubs); }, []);
+  useEffect(() => {
+    fetch('/api/dimensions/subs')
+      .then((r) => r.json())
+      .then(setSubs);
+  }, []);
 
-  const label = filters.subs.length === 0 ? 'Todas las subs' : `${filters.subs.length} seleccionadas`;
+  const label =
+    filters.subs.length === 0 ? 'Todas las subs' : `${filters.subs.length} seleccionadas`;
 
   return (
     <Popover>
-      <PopoverTrigger asChild><Button variant="outline" size="sm">{label}</Button></PopoverTrigger>
+      <PopoverTrigger asChild>
+        <Button variant="outline" size="sm">
+          {label}
+        </Button>
+      </PopoverTrigger>
       <PopoverContent className="w-72 p-0">
         <Command>
           <CommandInput placeholder="Buscar sub..." />
@@ -2466,11 +2750,16 @@ export function SubAccountFilter() {
             {subs.map((s) => {
               const checked = filters.subs.includes(s.sub_account_id);
               return (
-                <CommandItem key={s.sub_account_id} onSelect={() => {
-                  setFilters({ subs: checked
-                    ? filters.subs.filter((x) => x !== s.sub_account_id)
-                    : [...filters.subs, s.sub_account_id] });
-                }}>
+                <CommandItem
+                  key={s.sub_account_id}
+                  onSelect={() => {
+                    setFilters({
+                      subs: checked
+                        ? filters.subs.filter((x) => x !== s.sub_account_id)
+                        : [...filters.subs, s.sub_account_id],
+                    });
+                  }}
+                >
                   <Checkbox checked={checked} className="mr-2" />
                   {s.sub_account_name}
                 </CommandItem>
@@ -2485,6 +2774,7 @@ export function SubAccountFilter() {
 ```
 
 - [ ] **Step 5:** Add `apps/web/src/app/api/dimensions/subs/route.ts`
+
 ```typescript
 import { NextResponse } from 'next/server';
 import { listSubAccounts } from '@/lib/fabric/queries/dimensions';
@@ -2496,6 +2786,7 @@ export async function GET() {
 ```
 
 - [ ] **Step 6:** Commit
+
 ```bash
 git add apps/web/src/lib/filters/ apps/web/src/components/filters/ apps/web/src/app/api/dimensions/ apps/web/src/app/layout.tsx
 git commit -m "feat(filters): add global filters bar with nuqs URL state"
@@ -2508,9 +2799,11 @@ git commit -m "feat(filters): add global filters bar with nuqs URL state"
 **Lane:** F · **Depends on:** T17, T31 · **Parallel with:** T33-T35
 
 **Files:**
+
 - Create: `apps/web/src/server/actions/saved-filters.ts`, `apps/web/src/components/filters/save-view-button.tsx`
 
 - [ ] **Step 1:** Server action
+
 ```typescript
 'use server';
 import { auth } from '@/lib/auth/config';
@@ -2545,7 +2838,9 @@ export async function listFilters(scope?: string) {
   if (!session?.user) return [];
   const db = await getDb();
   const ownerId = (session.user as any).id;
-  const where = scope ? and(eq(savedFilters.ownerId, ownerId), eq(savedFilters.scope, scope)) : eq(savedFilters.ownerId, ownerId);
+  const where = scope
+    ? and(eq(savedFilters.ownerId, ownerId), eq(savedFilters.scope, scope))
+    : eq(savedFilters.ownerId, ownerId);
   return db.select().from(savedFilters).where(where);
 }
 
@@ -2553,22 +2848,28 @@ export async function deleteFilter(id: string) {
   const session = await auth();
   if (!session?.user) throw new Error('Unauthorized');
   const db = await getDb();
-  await db.delete(savedFilters).where(and(
-    eq(savedFilters.id, id),
-    eq(savedFilters.ownerId, (session.user as any).id),
-  ));
+  await db
+    .delete(savedFilters)
+    .where(and(eq(savedFilters.id, id), eq(savedFilters.ownerId, (session.user as any).id)));
   revalidatePath('/');
 }
 ```
 
 - [ ] **Step 2:** UI button
+
 ```tsx
 'use client';
 import { useState } from 'react';
 import { useGlobalFilters } from '@/lib/filters/global';
 import { saveFilter } from '@/server/actions/saved-filters';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 
 export function SaveViewButton({ scope }: { scope: string }) {
@@ -2576,11 +2877,28 @@ export function SaveViewButton({ scope }: { scope: string }) {
   const [name, setName] = useState('');
   return (
     <Dialog>
-      <DialogTrigger asChild><Button variant="outline" size="sm">💾 Guardar</Button></DialogTrigger>
+      <DialogTrigger asChild>
+        <Button variant="outline" size="sm">
+          💾 Guardar
+        </Button>
+      </DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>Guardar vista</DialogTitle></DialogHeader>
-        <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre de la vista" />
-        <Button onClick={async () => { await saveFilter({ name, scope, filterState: filters }); setName(''); }}>Guardar</Button>
+        <DialogHeader>
+          <DialogTitle>Guardar vista</DialogTitle>
+        </DialogHeader>
+        <Input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="Nombre de la vista"
+        />
+        <Button
+          onClick={async () => {
+            await saveFilter({ name, scope, filterState: filters });
+            setName('');
+          }}
+        >
+          Guardar
+        </Button>
       </DialogContent>
     </Dialog>
   );
@@ -2588,6 +2906,7 @@ export function SaveViewButton({ scope }: { scope: string }) {
 ```
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/server/actions/ apps/web/src/components/filters/save-view-button.tsx
 git commit -m "feat(filters): add saved filters CRUD"
@@ -2600,26 +2919,41 @@ git commit -m "feat(filters): add saved filters CRUD"
 **Lane:** F · **Depends on:** T30 · **Parallel with:** T31-T32, T34-T35
 
 **Files:**
+
 - Create: `apps/web/src/components/layout/command-palette.tsx`
 
 - [ ] **Step 1:** Create palette
+
 ```tsx
 'use client';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import {
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from '@/components/ui/command';
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); setOpen((o) => !o); }
+      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setOpen((o) => !o);
+      }
     };
     document.addEventListener('keydown', down);
     return () => document.removeEventListener('keydown', down);
   }, []);
-  const go = (path: string) => { router.push(path); setOpen(false); };
+  const go = (path: string) => {
+    router.push(path);
+    setOpen(false);
+  };
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput placeholder="Buscar tableros, conversaciones, acciones..." />
@@ -2644,6 +2978,7 @@ export function CommandPalette() {
 - [ ] **Step 2:** Mount in dashboard layout — add `<CommandPalette />` next to `<ChatPanelContainer />`.
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/components/layout/command-palette.tsx apps/web/src/app/(dashboard)/layout.tsx
 git commit -m "feat(layout): add Cmd+K command palette"
@@ -2656,9 +2991,11 @@ git commit -m "feat(layout): add Cmd+K command palette"
 **Lane:** F · **Depends on:** T30 · **Parallel with:** T31-T33, T35
 
 **Files:**
+
 - Create: `apps/web/src/lib/hooks/use-keyboard-shortcuts.ts`
 
 - [ ] **Step 1:**
+
 ```typescript
 'use client';
 import { useEffect } from 'react';
@@ -2671,17 +3008,39 @@ export function useKeyboardShortcuts() {
     let leaderTimeout: ReturnType<typeof setTimeout> | null = null;
     const onKey = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey) {
-        if (e.key === '1') { e.preventDefault(); router.push('/overview'); }
-        if (e.key === '2') { e.preventDefault(); router.push('/trends'); }
-        if (e.key === '3') { e.preventDefault(); router.push('/anomalies'); }
-        if (e.key === '4') { e.preventDefault(); router.push('/tag-quality/overview'); }
-        if (e.key === '5') { e.preventDefault(); router.push('/spending'); }
+        if (e.key === '1') {
+          e.preventDefault();
+          router.push('/overview');
+        }
+        if (e.key === '2') {
+          e.preventDefault();
+          router.push('/trends');
+        }
+        if (e.key === '3') {
+          e.preventDefault();
+          router.push('/anomalies');
+        }
+        if (e.key === '4') {
+          e.preventDefault();
+          router.push('/tag-quality/overview');
+        }
+        if (e.key === '5') {
+          e.preventDefault();
+          router.push('/spending');
+        }
         return;
       }
       const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)
+        return;
       if (leader) {
-        const map: Record<string, string> = { o: '/overview', t: '/trends', a: '/anomalies', q: '/tag-quality/overview', s: '/spending' };
+        const map: Record<string, string> = {
+          o: '/overview',
+          t: '/trends',
+          a: '/anomalies',
+          q: '/tag-quality/overview',
+          s: '/spending',
+        };
         if (map[e.key]) router.push(map[e.key]);
         leader = false;
         if (leaderTimeout) clearTimeout(leaderTimeout);
@@ -2689,7 +3048,9 @@ export function useKeyboardShortcuts() {
       }
       if (e.key === 'g') {
         leader = true;
-        leaderTimeout = setTimeout(() => { leader = false; }, 1500);
+        leaderTimeout = setTimeout(() => {
+          leader = false;
+        }, 1500);
       }
     };
     document.addEventListener('keydown', onKey);
@@ -2699,6 +3060,7 @@ export function useKeyboardShortcuts() {
 ```
 
 - [ ] **Step 2:** Mount in dashboard layout via a wrapper client component. Commit:
+
 ```bash
 git add apps/web/src/lib/hooks/use-keyboard-shortcuts.ts
 git commit -m "feat(layout): add keyboard shortcuts (Cmd+1..5, g-then-letter)"
@@ -2711,9 +3073,11 @@ git commit -m "feat(layout): add keyboard shortcuts (Cmd+1..5, g-then-letter)"
 **Lane:** F · **Depends on:** T30 · **Parallel with:** T31-T34
 
 **Files:**
+
 - Create: `apps/web/src/components/charts/{kpi-tile.tsx, area-chart.tsx, bar-list.tsx, line-chart.tsx, treemap.tsx, table.tsx, chart-renderer.tsx}`
 
 - [ ] **Step 1:** Create `kpi-tile.tsx`
+
 ```tsx
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
@@ -2728,7 +3092,7 @@ interface KpiTileProps {
 export function KpiTile({ label, value, delta }: KpiTileProps) {
   return (
     <Card className="p-4">
-      <div className="text-xs text-muted-foreground">{label}</div>
+      <div className="text-muted-foreground text-xs">{label}</div>
       <div className="mt-2 text-2xl font-semibold">{value}</div>
       {delta && (
         <div className={cn('mt-1 text-sm', delta.positive ? 'text-emerald-600' : 'text-red-600')}>
@@ -2743,6 +3107,7 @@ export function KpiTile({ label, value, delta }: KpiTileProps) {
 - [ ] **Step 2:** Create remaining wrappers using Tremor components (`<AreaChart>`, `<BarList>`, `<LineChart>`, treemap via Recharts, simple Table). Each accepts plain data props and a `formatter` for currency.
 
 - [ ] **Step 3:** Create `chart-renderer.tsx` — universal renderer based on `chartType` prop (used by `dashboard_charts.chartType` and AI-generated charts):
+
 ```tsx
 import { KpiTile } from './kpi-tile';
 import { AreaChartCard } from './area-chart';
@@ -2751,20 +3116,36 @@ import { LineChartCard } from './line-chart';
 import { TreemapCard } from './treemap';
 import { DataTableCard } from './table';
 
-export function ChartRenderer({ type, data, config }: { type: string; data: unknown; config: Record<string, unknown> }) {
+export function ChartRenderer({
+  type,
+  data,
+  config,
+}: {
+  type: string;
+  data: unknown;
+  config: Record<string, unknown>;
+}) {
   switch (type) {
-    case 'kpi': return <KpiTile {...(config as any)} value={(data as any).value} />;
-    case 'area': return <AreaChartCard data={data as any} {...(config as any)} />;
-    case 'bar': return <BarListCard data={data as any} {...(config as any)} />;
-    case 'line': return <LineChartCard data={data as any} {...(config as any)} />;
-    case 'treemap': return <TreemapCard data={data as any} {...(config as any)} />;
-    case 'table': return <DataTableCard data={data as any} {...(config as any)} />;
-    default: return <div>Tipo de chart no soportado: {type}</div>;
+    case 'kpi':
+      return <KpiTile {...(config as any)} value={(data as any).value} />;
+    case 'area':
+      return <AreaChartCard data={data as any} {...(config as any)} />;
+    case 'bar':
+      return <BarListCard data={data as any} {...(config as any)} />;
+    case 'line':
+      return <LineChartCard data={data as any} {...(config as any)} />;
+    case 'treemap':
+      return <TreemapCard data={data as any} {...(config as any)} />;
+    case 'table':
+      return <DataTableCard data={data as any} {...(config as any)} />;
+    default:
+      return <div>Tipo de chart no soportado: {type}</div>;
   }
 }
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/components/charts/
 git commit -m "feat(charts): add Tremor + Recharts wrapper components"
@@ -2781,25 +3162,43 @@ git commit -m "feat(charts): add Tremor + Recharts wrapper components"
 **Lane:** G · **Depends on:** T25, T31, T35
 
 **Files:**
+
 - Create: `apps/web/src/app/(dashboard)/overview/page.tsx`, `apps/web/src/server/services/overview.ts`
 
 - [ ] **Step 1:** Create service `server/services/overview.ts`
+
 ```typescript
-import { getMonthlySpendByService, getMoMComparison, getDailySpend } from '@/lib/fabric/queries/spend';
+import {
+  getMonthlySpendByService,
+  getMoMComparison,
+  getDailySpend,
+} from '@/lib/fabric/queries/spend';
 import { listAnomalies } from '@/lib/fabric/queries/anomalies';
 import { getMonthlySpendByTag } from '@/lib/fabric/queries/tags';
 import type { GlobalFilters } from '@/lib/filters/global';
 
 export async function getOverviewData(f: GlobalFilters) {
-  const filters = { subAccountIds: f.subs, from: f.from ?? undefined, to: f.to ?? undefined, currency: f.cur };
+  const filters = {
+    subAccountIds: f.subs,
+    from: f.from ?? undefined,
+    to: f.to ?? undefined,
+    currency: f.cur,
+  };
   const [mom, top10, daily, anomalies, tagSpend] = await Promise.all([
     getMoMComparison(filters),
     getMonthlySpendByService({ ...filters, topN: 10 }),
     getDailySpend({ ...filters, from: lastNDays(90) }),
     listAnomalies({ from: lastNDays(7), subAccountIds: f.subs, minZScore: 2, topN: 50 }),
-    getMonthlySpendByTag({ tagKey: 'Application', from: f.from ?? undefined, to: f.to ?? undefined, subAccountIds: f.subs }),
+    getMonthlySpendByTag({
+      tagKey: 'Application',
+      from: f.from ?? undefined,
+      to: f.to ?? undefined,
+      subAccountIds: f.subs,
+    }),
   ]);
-  const taggedTotal = tagSpend.filter((r) => r.tag_value !== '_untagged_').reduce((a, b) => a + Number(b.total_cost), 0);
+  const taggedTotal = tagSpend
+    .filter((r) => r.tag_value !== '_untagged_')
+    .reduce((a, b) => a + Number(b.total_cost), 0);
   const allTotal = tagSpend.reduce((a, b) => a + Number(b.total_cost), 0);
   const coveragePct = allTotal === 0 ? 0 : (taggedTotal / allTotal) * 100;
   return { mom, top10, daily, anomaliesCount: anomalies.length, coveragePct };
@@ -2813,6 +3212,7 @@ function lastNDays(n: number) {
 ```
 
 - [ ] **Step 2:** Create page `app/(dashboard)/overview/page.tsx`
+
 ```tsx
 import { getOverviewData } from '@/server/services/overview';
 import { KpiTile } from '@/components/charts/kpi-tile';
@@ -2820,17 +3220,28 @@ import { AreaChartCard } from '@/components/charts/area-chart';
 import { BarListCard } from '@/components/charts/bar-list';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 
-export default async function OverviewPage({ searchParams }: { searchParams: Record<string, string | string[] | undefined> }) {
+export default async function OverviewPage({
+  searchParams,
+}: {
+  searchParams: Record<string, string | string[] | undefined>;
+}) {
   const filters = parseGlobalFiltersFromSearchParams(searchParams);
   const data = await getOverviewData(filters);
-  const formatUsd = (n: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: filters.cur }).format(n);
+  const formatUsd = (n: number) =>
+    new Intl.NumberFormat('en-US', { style: 'currency', currency: filters.cur }).format(n);
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Overview</h1>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <KpiTile label="Total mes" value={formatUsd(data.mom.current)} />
-        <KpiTile label="vs mes anterior" value={`${data.mom.deltaPct.toFixed(1)}%`}
-          delta={{ value: formatUsd(data.mom.current - data.mom.previous), positive: data.mom.deltaPct < 0 }} />
+        <KpiTile
+          label="vs mes anterior"
+          value={`${data.mom.deltaPct.toFixed(1)}%`}
+          delta={{
+            value: formatUsd(data.mom.current - data.mom.previous),
+            positive: data.mom.deltaPct < 0,
+          }}
+        />
         <KpiTile label="Anomalías 7d" value={String(data.anomaliesCount)} />
         <KpiTile label="Cobertura tags" value={`${data.coveragePct.toFixed(1)}%`} />
       </div>
@@ -2852,10 +3263,13 @@ export default async function OverviewPage({ searchParams }: { searchParams: Rec
 ```
 
 - [ ] **Step 3:** Create `lib/filters/parse.ts` (server-side filter parser since pages use server components)
+
 ```typescript
 import type { GlobalFilters } from './global';
 
-export function parseGlobalFiltersFromSearchParams(sp: Record<string, string | string[] | undefined>): GlobalFilters {
+export function parseGlobalFiltersFromSearchParams(
+  sp: Record<string, string | string[] | undefined>,
+): GlobalFilters {
   const get = (k: string) => (Array.isArray(sp[k]) ? sp[k]?.[0] : sp[k]) as string | undefined;
   const subs = get('subs')?.split(',').filter(Boolean) ?? [];
   const from = get('from') ? new Date(get('from')!) : null;
@@ -2866,6 +3280,7 @@ export function parseGlobalFiltersFromSearchParams(sp: Record<string, string | s
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/app/(dashboard)/overview/ apps/web/src/server/services/overview.ts apps/web/src/lib/filters/parse.ts
 git commit -m "feat(dashboard): implement Overview tablero"
@@ -2878,6 +3293,7 @@ git commit -m "feat(dashboard): implement Overview tablero"
 **Lane:** G · **Depends on:** T36 · **Parallel with:** T38-T40
 
 **Files:**
+
 - Create: `apps/web/src/app/(dashboard)/trends/page.tsx`, `apps/web/src/server/services/trends.ts`, local filter component for granularity & stack-by
 
 - [ ] **Step 1:** Service exposes `getTrendSeries(filters, granularity, stackBy)` — chooses `daily_spend_fact` vs `monthly_spend_fact`, GROUP BY `stackBy`. Returns rows shaped `{ period, [category]: total, ... }` for stacked area chart.
@@ -2887,12 +3303,21 @@ import { fabricQuery } from '@/lib/fabric/pool';
 import type { GlobalFilters } from '@/lib/filters/global';
 
 type Granularity = 'day' | 'week' | 'month';
-type StackBy = 'service_name' | 'service_category' | 'sub_account_name' | 'region' | 'charge_category';
+type StackBy =
+  | 'service_name'
+  | 'service_category'
+  | 'sub_account_name'
+  | 'region'
+  | 'charge_category';
 
 export async function getTrendSeries(f: GlobalFilters, granularity: Granularity, stackBy: StackBy) {
   const table = granularity === 'month' ? 'monthly_spend_fact' : 'daily_spend_fact';
-  const subFilter = f.subs.length ? `AND sub_account_id IN (${f.subs.map((s) => `'${s.replace(/'/g, "''")}'`).join(',')})` : '';
-  const fromClause = f.from ? `AND charge_period_start >= '${f.from.toISOString().slice(0, 10)}'` : '';
+  const subFilter = f.subs.length
+    ? `AND sub_account_id IN (${f.subs.map((s) => `'${s.replace(/'/g, "''")}'`).join(',')})`
+    : '';
+  const fromClause = f.from
+    ? `AND charge_period_start >= '${f.from.toISOString().slice(0, 10)}'`
+    : '';
   const toClause = f.to ? `AND charge_period_start <= '${f.to.toISOString().slice(0, 10)}'` : '';
   // For week granularity, aggregate daily into ISO weeks in app code.
   const rows = await fabricQuery<{ period: string; category: string; total: number }>(`
@@ -2906,12 +3331,15 @@ export async function getTrendSeries(f: GlobalFilters, granularity: Granularity,
   return pivotToStacked(rows, granularity);
 }
 
-function pivotToStacked(rows: Array<{ period: string; category: string; total: number }>, granularity: Granularity) {
+function pivotToStacked(
+  rows: Array<{ period: string; category: string; total: number }>,
+  granularity: Granularity,
+) {
   const map = new Map<string, Record<string, number | string>>();
   for (const r of rows) {
     const key = granularity === 'week' ? toIsoWeek(new Date(r.period)) : r.period;
     if (!map.has(key)) map.set(key, { period: key });
-    map.get(key)![r.category] = (map.get(key)![r.category] as number ?? 0) + Number(r.total);
+    map.get(key)![r.category] = ((map.get(key)![r.category] as number) ?? 0) + Number(r.total);
   }
   return Array.from(map.values()).sort((a, b) => String(a.period).localeCompare(String(b.period)));
 }
@@ -2921,7 +3349,9 @@ function toIsoWeek(d: Date): string {
   target.setUTCDate(target.getUTCDate() - ((target.getUTCDay() + 6) % 7));
   const year = target.getUTCFullYear();
   const onejan = new Date(Date.UTC(year, 0, 1));
-  const week = Math.ceil(((target.getTime() - onejan.getTime()) / 86400000 + onejan.getUTCDay() + 1) / 7);
+  const week = Math.ceil(
+    ((target.getTime() - onejan.getTime()) / 86400000 + onejan.getUTCDay() + 1) / 7,
+  );
   return `${year}-W${String(week).padStart(2, '0')}`;
 }
 ```
@@ -2929,6 +3359,7 @@ function toIsoWeek(d: Date): string {
 - [ ] **Step 2:** Page renders `<AreaChartCard stackedAreas={categories} />` and a comparison overlay (previous period offset). Add a client-side toolbar component that updates `?gran=...&stack=...` via nuqs.
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/app/(dashboard)/trends/ apps/web/src/server/services/trends.ts
 git commit -m "feat(dashboard): implement Cost Trends tablero with stack-by toggle"
@@ -2941,6 +3372,7 @@ git commit -m "feat(dashboard): implement Cost Trends tablero with stack-by togg
 **Lane:** G · **Depends on:** T26, T36 · **Parallel with:** T37, T39-T40
 
 **Files:**
+
 - Create: `apps/web/src/app/(dashboard)/anomalies/page.tsx`, `apps/web/src/server/services/anomalies.ts`, `apps/web/src/components/anomalies/anomalies-table.tsx`
 
 - [ ] **Step 1:** Service: `getAnomaliesData(filters, severity?, status?)`. Reads from `listAnomalies()`, computes severity per row.
@@ -2973,6 +3405,7 @@ export async function dismissAnomaly(anomalyKey: string) {
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/app/(dashboard)/anomalies/ apps/web/src/server/services/anomalies.ts apps/web/src/components/anomalies/
 git commit -m "feat(dashboard): implement Anomalies tablero with dismiss action"
@@ -2985,6 +3418,7 @@ git commit -m "feat(dashboard): implement Anomalies tablero with dismiss action"
 **Lane:** G · **Depends on:** T27, T36 · **Parallel with:** T37-T38, T40
 
 **Files:**
+
 - Create: `apps/web/src/app/(dashboard)/spending/page.tsx`, `apps/web/src/server/services/spending.ts`
 
 - [ ] **Step 1:** Service: `getSpendingByTag(filters, tagKey)`. Returns rows sorted by current cost desc, with prev-month delta and resource_count.
@@ -2994,8 +3428,18 @@ import { getMonthlySpendByTag } from '@/lib/fabric/queries/tags';
 import type { GlobalFilters } from '@/lib/filters/global';
 
 export async function getSpendingByTag(f: GlobalFilters, tagKey: string) {
-  const cur = await getMonthlySpendByTag({ tagKey, from: firstOfThisMonth(), to: today(), subAccountIds: f.subs });
-  const prev = await getMonthlySpendByTag({ tagKey, from: firstOfPrevMonth(), to: lastOfPrevMonth(), subAccountIds: f.subs });
+  const cur = await getMonthlySpendByTag({
+    tagKey,
+    from: firstOfThisMonth(),
+    to: today(),
+    subAccountIds: f.subs,
+  });
+  const prev = await getMonthlySpendByTag({
+    tagKey,
+    from: firstOfPrevMonth(),
+    to: lastOfPrevMonth(),
+    subAccountIds: f.subs,
+  });
   const prevMap = new Map(prev.map((r) => [r.tag_value, Number(r.total_cost)]));
   return cur.map((r) => {
     const prevCost = prevMap.get(r.tag_value) ?? 0;
@@ -3010,10 +3454,21 @@ export async function getSpendingByTag(f: GlobalFilters, tagKey: string) {
   });
 }
 
-function firstOfThisMonth() { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
-function today() { return new Date(); }
-function firstOfPrevMonth() { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)); }
-function lastOfPrevMonth() { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0)); }
+function firstOfThisMonth() {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+}
+function today() {
+  return new Date();
+}
+function firstOfPrevMonth() {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
+}
+function lastOfPrevMonth() {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0));
+}
 ```
 
 - [ ] **Step 2:** Page renders `<TreemapCard>` (size = cost, color = delta_pct) + summary table.
@@ -3021,6 +3476,7 @@ function lastOfPrevMonth() { const d = new Date(); return new Date(Date.UTC(d.ge
 - [ ] **Step 3:** Page accepts `?view=Application|Environment|...` to switch tag key. Default `Application`.
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/app/(dashboard)/spending/ apps/web/src/server/services/spending.ts
 git commit -m "feat(dashboard): implement Spending by App tablero with treemap + table"
@@ -3033,9 +3489,11 @@ git commit -m "feat(dashboard): implement Spending by App tablero with treemap +
 **Lane:** G · **Depends on:** T17 · **Parallel with:** T36-T39
 
 **Files:**
+
 - Create: `scripts/seed-dashboards.ts`
 
 - [ ] **Step 1:**
+
 ```typescript
 import 'dotenv/config';
 import { getDb } from '../apps/web/src/lib/postgres/client';
@@ -3046,42 +3504,55 @@ const PREFAB = [
   { slug: 'overview', name: 'Overview', description: 'Vista ejecutiva del mes en curso' },
   { slug: 'trends', name: 'Cost Trends', description: 'Tendencias de gasto con drill-down' },
   { slug: 'anomalies', name: 'Anomalies', description: 'Outliers detectados (z-score)' },
-  { slug: 'tag-quality', name: 'Tag Quality', description: 'Cobertura, consistencia y gobernanza de tags' },
+  {
+    slug: 'tag-quality',
+    name: 'Tag Quality',
+    description: 'Cobertura, consistencia y gobernanza de tags',
+  },
   { slug: 'spending', name: 'Spending by App / Team', description: 'Asignación por tag value' },
 ];
 
 async function main() {
   const db = await getDb();
   for (const d of PREFAB) {
-    await db.insert(dashboards).values({
-      ownerId: null as any,
-      name: d.name,
-      description: d.description,
-      slug: d.slug,
-      isSystem: true,
-      isPinned: true,
-      defaultFilters: {},
-      layout: {},
-    }).onConflictDoNothing();
+    await db
+      .insert(dashboards)
+      .values({
+        ownerId: null as any,
+        name: d.name,
+        description: d.description,
+        slug: d.slug,
+        isSystem: true,
+        isPinned: true,
+        defaultFilters: {},
+        layout: {},
+      })
+      .onConflictDoNothing();
   }
   console.log('seed: ok');
   process.exit(0);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
 ```
 
 - [ ] **Step 2:** Add script entry to `package.json`
+
 ```json
 { "scripts": { "db:seed": "tsx scripts/seed-dashboards.ts" } }
 ```
 
 - [ ] **Step 3:** Install tsx
+
 ```bash
 pnpm add -Dw tsx
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add scripts/seed-dashboards.ts package.json pnpm-lock.yaml
 git commit -m "feat(seed): add prefab dashboards seed script"
@@ -3098,15 +3569,17 @@ git commit -m "feat(seed): add prefab dashboards seed script"
 **Lane:** H · **Depends on:** T27
 
 **Files:**
+
 - Create: `apps/web/src/lib/tag-quality/coverage.ts`, `apps/web/src/lib/tag-quality/specificity.ts`, `apps/web/src/lib/tag-quality/sprawl.ts`, `apps/web/src/lib/tag-quality/completeness.ts`, `apps/web/src/lib/tag-quality/naming.ts`, `apps/web/src/lib/tag-quality/drift.ts`, `apps/web/src/lib/tag-quality/score.ts`, `apps/web/src/lib/tag-quality/types.ts`
 - Tests: `apps/web/tests/unit/tag-quality-{coverage,specificity,sprawl,completeness,naming,score}.test.ts`
 
 - [ ] **Step 1:** Create `types.ts`
+
 ```typescript
 export interface CoverageResult {
   tagKey: string;
-  byCost: number;          // 0-100
-  byResources: number;     // 0-100
+  byCost: number; // 0-100
+  byResources: number; // 0-100
   taggedCost: number;
   untaggedCost: number;
   byService: Array<{ service_category: string; coveragePct: number; untaggedCost: number }>;
@@ -3151,24 +3624,37 @@ export interface DriftEvent {
 ```
 
 - [ ] **Step 2:** Implement `coverage.ts`
+
 ```typescript
 import { getCoverageByService, getMonthlySpendByTag } from '@/lib/fabric/queries/tags';
 import type { CoverageResult } from './types';
 
-export async function computeCoverage(tagKey: string, period: Date, subAccountIds?: string[]): Promise<CoverageResult> {
+export async function computeCoverage(
+  tagKey: string,
+  period: Date,
+  subAccountIds?: string[],
+): Promise<CoverageResult> {
   const [tagSpend, byService] = await Promise.all([
     getMonthlySpendByTag({ tagKey, from: period, to: period, subAccountIds }),
     getCoverageByService(tagKey, period, subAccountIds),
   ]);
-  const tagged = tagSpend.filter((r) => r.tag_value !== '_untagged_').reduce((a, b) => a + Number(b.total_cost), 0);
-  const untagged = tagSpend.filter((r) => r.tag_value === '_untagged_').reduce((a, b) => a + Number(b.total_cost), 0);
+  const tagged = tagSpend
+    .filter((r) => r.tag_value !== '_untagged_')
+    .reduce((a, b) => a + Number(b.total_cost), 0);
+  const untagged = tagSpend
+    .filter((r) => r.tag_value === '_untagged_')
+    .reduce((a, b) => a + Number(b.total_cost), 0);
   const total = tagged + untagged;
-  const taggedRes = tagSpend.filter((r) => r.tag_value !== '_untagged_').reduce((a, b) => a + Number(b.resource_count), 0);
-  const untaggedRes = tagSpend.filter((r) => r.tag_value === '_untagged_').reduce((a, b) => a + Number(b.resource_count), 0);
+  const taggedRes = tagSpend
+    .filter((r) => r.tag_value !== '_untagged_')
+    .reduce((a, b) => a + Number(b.resource_count), 0);
+  const untaggedRes = tagSpend
+    .filter((r) => r.tag_value === '_untagged_')
+    .reduce((a, b) => a + Number(b.resource_count), 0);
   return {
     tagKey,
     byCost: total === 0 ? 0 : (tagged / total) * 100,
-    byResources: (taggedRes + untaggedRes) === 0 ? 0 : (taggedRes / (taggedRes + untaggedRes)) * 100,
+    byResources: taggedRes + untaggedRes === 0 ? 0 : (taggedRes / (taggedRes + untaggedRes)) * 100,
     taggedCost: tagged,
     untaggedCost: untagged,
     byService: byService.map((s) => ({
@@ -3181,6 +3667,7 @@ export async function computeCoverage(tagKey: string, period: Date, subAccountId
 ```
 
 Test:
+
 ```typescript
 import { describe, it, expect, vi } from 'vitest';
 vi.mock('../../src/lib/fabric/queries/tags', () => ({
@@ -3201,14 +3688,28 @@ describe('coverage', () => {
 ```
 
 - [ ] **Step 3:** Implement `specificity.ts`
+
 ```typescript
 import { getDistinctTagValues } from '@/lib/fabric/queries/tags';
 import type { SpecificityFinding } from './types';
 
-const PLACEHOLDER_PATTERNS = [/^tbd$/i, /^test$/i, /^null$/i, /^na$/i, /^none$/i, /^temp$/i, /^xxx+$/i, /^todo$/i, /^placeholder$/i];
+const PLACEHOLDER_PATTERNS = [
+  /^tbd$/i,
+  /^test$/i,
+  /^null$/i,
+  /^na$/i,
+  /^none$/i,
+  /^temp$/i,
+  /^xxx+$/i,
+  /^todo$/i,
+  /^placeholder$/i,
+];
 const GUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function findSpecificityIssues(tagKey: string, period: Date): Promise<SpecificityFinding[]> {
+export async function findSpecificityIssues(
+  tagKey: string,
+  period: Date,
+): Promise<SpecificityFinding[]> {
   const values = await getDistinctTagValues(tagKey, period);
   const issues: SpecificityFinding[] = [];
   for (const v of values) {
@@ -3217,33 +3718,49 @@ export async function findSpecificityIssues(tagKey: string, period: Date): Promi
     else if (GUID_REGEX.test(v.tag_value)) reason = 'guid';
     else if (v.tag_value.length === 1) reason = 'single_char';
     else if (/^\d+$/.test(v.tag_value)) reason = 'numeric_only';
-    if (reason) issues.push({ tag_value: v.tag_value, reason, resources: v.resources, cost: Number(v.cost) });
+    if (reason)
+      issues.push({ tag_value: v.tag_value, reason, resources: v.resources, cost: Number(v.cost) });
   }
   return issues.sort((a, b) => b.cost - a.cost);
 }
 ```
 
 - [ ] **Step 4:** Implement `sprawl.ts`
+
 ```typescript
 import { getDistinctTagValues } from '@/lib/fabric/queries/tags';
 import type { SprawlAlert } from './types';
 
-export async function checkSprawl(tagKey: string, period: Date, threshold = 50): Promise<SprawlAlert | null> {
+export async function checkSprawl(
+  tagKey: string,
+  period: Date,
+  threshold = 50,
+): Promise<SprawlAlert | null> {
   const values = await getDistinctTagValues(tagKey, period);
   if (values.length <= threshold) return null;
   const sorted = [...values].sort((a, b) => Number(b.cost) - Number(a.cost));
   const top10 = sorted.slice(0, 10).reduce((a, b) => a + Number(b.cost), 0);
   const total = sorted.reduce((a, b) => a + Number(b.cost), 0);
-  return { tagKey, uniqueValues: values.length, threshold, topConcentration: { top10Cost: top10, totalCost: total } };
+  return {
+    tagKey,
+    uniqueValues: values.length,
+    threshold,
+    topConcentration: { top10Cost: top10, totalCost: total },
+  };
 }
 ```
 
 - [ ] **Step 5:** Implement `completeness.ts`
+
 ```typescript
 import { fabricQuery } from '@/lib/fabric/pool';
 import type { CompletenessFinding } from './types';
 
-export async function findIncompleteResources(requiredTags: string[], period: Date, limit = 200): Promise<CompletenessFinding[]> {
+export async function findIncompleteResources(
+  requiredTags: string[],
+  period: Date,
+  limit = 200,
+): Promise<CompletenessFinding[]> {
   // Approach: from monthly_spend_by_tag, find resource_ids that have some required tags but not others.
   // For Fase 0 we approximate at the tag_value granularity since silver_focus_cost has the row-level tags map.
   // This requires querying silver. Implementation note: we use OPENJSON if tags_json view exists; else, list resources from monthly_spend_by_tag.
@@ -3281,25 +3798,40 @@ export async function findIncompleteResources(requiredTags: string[], period: Da
 ```
 
 - [ ] **Step 6:** Implement `naming.ts`
+
 ```typescript
 import { getDistinctTagValues } from '@/lib/fabric/queries/tags';
 import type { NamingViolation } from './types';
 
-export async function findNamingViolations(tagKey: string, regex: string, period: Date): Promise<NamingViolation[]> {
+export async function findNamingViolations(
+  tagKey: string,
+  regex: string,
+  period: Date,
+): Promise<NamingViolation[]> {
   const re = new RegExp(regex);
   const values = await getDistinctTagValues(tagKey, period);
   return values
     .filter((v) => !re.test(v.tag_value))
-    .map((v) => ({ tag_key: tagKey, tag_value: v.tag_value, pattern: regex, cost: Number(v.cost) }));
+    .map((v) => ({
+      tag_key: tagKey,
+      tag_value: v.tag_value,
+      pattern: regex,
+      cost: Number(v.cost),
+    }));
 }
 ```
 
 - [ ] **Step 7:** Implement `drift.ts`
+
 ```typescript
 import { fabricQuery } from '@/lib/fabric/pool';
 import type { DriftEvent } from './types';
 
-export async function detectDrift(tagKey: string, prevPeriod: Date, currPeriod: Date): Promise<DriftEvent[]> {
+export async function detectDrift(
+  tagKey: string,
+  prevPeriod: Date,
+  currPeriod: Date,
+): Promise<DriftEvent[]> {
   return fabricQuery<DriftEvent>(`
     WITH prev AS (
       SELECT resource_id, tag_value FROM monthly_spend_by_tag
@@ -3321,12 +3853,13 @@ export async function detectDrift(tagKey: string, prevPeriod: Date, currPeriod: 
 ```
 
 - [ ] **Step 8:** Implement `score.ts` (composite 0-100)
+
 ```typescript
 export interface ScoreInput {
-  coveragePct: number;          // 0-100
+  coveragePct: number; // 0-100
   consistencyVariations: number; // count of detected unresolved clusters
-  specificityIssues: number;     // count
-  completenessRate: number;      // 0-100 (% resources with full required set)
+  specificityIssues: number; // count
+  completenessRate: number; // 0-100 (% resources with full required set)
   sprawlAlerts: number;
   namingViolations: number;
   driftEvents: number;
@@ -3342,7 +3875,15 @@ export interface ScoreWeights {
   drift: number;
 }
 
-const DEFAULT_WEIGHTS: ScoreWeights = { coverage: 30, consistency: 20, specificity: 10, completeness: 15, sprawl: 10, naming: 10, drift: 5 };
+const DEFAULT_WEIGHTS: ScoreWeights = {
+  coverage: 30,
+  consistency: 20,
+  specificity: 10,
+  completeness: 15,
+  sprawl: 10,
+  naming: 10,
+  drift: 5,
+};
 
 export function computeScore(input: ScoreInput, weights: ScoreWeights = DEFAULT_WEIGHTS): number {
   const norm = (raw: number, max: number) => Math.max(0, 100 - (raw / max) * 100);
@@ -3360,21 +3901,34 @@ export function computeScore(input: ScoreInput, weights: ScoreWeights = DEFAULT_
 ```
 
 Tests:
+
 ```typescript
 import { describe, it, expect } from 'vitest';
 import { computeScore } from '../../src/lib/tag-quality/score';
 
 describe('computeScore', () => {
   it('returns 100 for perfect input', () => {
-    expect(computeScore({
-      coveragePct: 100, consistencyVariations: 0, specificityIssues: 0,
-      completenessRate: 100, sprawlAlerts: 0, namingViolations: 0, driftEvents: 0,
-    })).toBe(100);
+    expect(
+      computeScore({
+        coveragePct: 100,
+        consistencyVariations: 0,
+        specificityIssues: 0,
+        completenessRate: 100,
+        sprawlAlerts: 0,
+        namingViolations: 0,
+        driftEvents: 0,
+      }),
+    ).toBe(100);
   });
   it('penalizes missing coverage proportionally', () => {
     const r = computeScore({
-      coveragePct: 50, consistencyVariations: 0, specificityIssues: 0,
-      completenessRate: 100, sprawlAlerts: 0, namingViolations: 0, driftEvents: 0,
+      coveragePct: 50,
+      consistencyVariations: 0,
+      specificityIssues: 0,
+      completenessRate: 100,
+      sprawlAlerts: 0,
+      namingViolations: 0,
+      driftEvents: 0,
     });
     expect(r).toBeGreaterThan(70);
     expect(r).toBeLessThan(95);
@@ -3383,6 +3937,7 @@ describe('computeScore', () => {
 ```
 
 - [ ] **Step 9:** Run tests + commit
+
 ```bash
 pnpm test tag-quality
 git add apps/web/src/lib/tag-quality/ apps/web/tests/unit/tag-quality-*
@@ -3396,9 +3951,11 @@ git commit -m "feat(tag-quality): add 7 dimension calculators + composite score"
 **Lane:** H · **Depends on:** T27 · **Parallel with:** T41
 
 **Files:**
+
 - Create: `apps/web/src/lib/tag-quality/consistency-algo.ts`, `apps/web/tests/unit/consistency-algo.test.ts`
 
 - [ ] **Step 1:** Create algo module
+
 ```typescript
 export interface PreCluster {
   members: Array<{ value: string; resources: number; cost: number }>;
@@ -3409,17 +3966,20 @@ export function normalize(s: string): string {
 }
 
 export function levenshtein(a: string, b: string): number {
-  const m = a.length, n = b.length;
+  const m = a.length,
+    n = b.length;
   if (m === 0) return n;
   if (n === 0) return m;
   const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
   for (let i = 0; i <= m; i++) dp[i][0] = i;
   for (let j = 0; j <= n; j++) dp[0][j] = j;
-  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) {
-    dp[i][j] = a[i - 1] === b[j - 1]
-      ? dp[i - 1][j - 1]
-      : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-  }
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] =
+        a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+    }
   return dp[m][n];
 }
 
@@ -3430,7 +3990,10 @@ export function similarity(a: string, b: string): number {
   return max === 0 ? 0 : 1 - dist / max;
 }
 
-export function preCluster(values: Array<{ value: string; resources: number; cost: number }>, threshold = 0.75): PreCluster[] {
+export function preCluster(
+  values: Array<{ value: string; resources: number; cost: number }>,
+  threshold = 0.75,
+): PreCluster[] {
   const remaining = [...values];
   const clusters: PreCluster[] = [];
   while (remaining.length > 0) {
@@ -3450,6 +4013,7 @@ export function preCluster(values: Array<{ value: string; resources: number; cos
 ```
 
 - [ ] **Step 2:** Tests
+
 ```typescript
 import { describe, it, expect } from 'vitest';
 import { normalize, similarity, preCluster } from '../../src/lib/tag-quality/consistency-algo';
@@ -3476,10 +4040,10 @@ describe('preCluster', () => {
   it('groups variations of "Production"', () => {
     const r = preCluster([
       { value: 'production', resources: 342, cost: 8200 },
-      { value: 'Production', resources: 89,  cost: 2100 },
-      { value: 'prod',       resources: 45,  cost: 1400 },
-      { value: 'Prod',       resources: 23,  cost: 500 },
-      { value: 'staging',    resources: 12,  cost: 200 },
+      { value: 'Production', resources: 89, cost: 2100 },
+      { value: 'prod', resources: 45, cost: 1400 },
+      { value: 'Prod', resources: 23, cost: 500 },
+      { value: 'staging', resources: 12, cost: 200 },
     ]);
     const big = r.find((c) => c.members.some((m) => m.value === 'production'));
     expect(big?.members.length).toBeGreaterThanOrEqual(4);
@@ -3489,6 +4053,7 @@ describe('preCluster', () => {
 ```
 
 - [ ] **Step 3:** Run + commit
+
 ```bash
 pnpm test consistency-algo
 git add apps/web/src/lib/tag-quality/consistency-algo.ts apps/web/tests/unit/consistency-algo.test.ts
@@ -3502,9 +4067,11 @@ git commit -m "feat(tag-quality): add Levenshtein + normalize + pre-clustering"
 **Lane:** H · **Depends on:** T21, T42
 
 **Files:**
+
 - Create: `apps/web/src/lib/tag-quality/consistency-llm.ts`
 
 - [ ] **Step 1:**
+
 ```typescript
 import { getAnthropicClient, MODELS } from '@/lib/anthropic/client';
 import type { PreCluster } from './consistency-algo';
@@ -3527,12 +4094,17 @@ export interface RefinedCluster {
   rationale: string;
 }
 
-export async function refineWithLLM(tagKey: string, preClusters: PreCluster[]): Promise<RefinedCluster[]> {
+export async function refineWithLLM(
+  tagKey: string,
+  preClusters: PreCluster[],
+): Promise<RefinedCluster[]> {
   if (preClusters.length === 0) return [];
   const anthropic = await getAnthropicClient();
   const userMsg = JSON.stringify({
     tag_key: tagKey,
-    clusters: preClusters.map((c) => ({ values: c.members.map((m) => ({ value: m.value, resources: m.resources, cost: m.cost })) })),
+    clusters: preClusters.map((c) => ({
+      values: c.members.map((m) => ({ value: m.value, resources: m.resources, cost: m.cost })),
+    })),
   });
   const response = await anthropic.messages.create({
     model: MODELS.default,
@@ -3552,6 +4124,7 @@ export async function refineWithLLM(tagKey: string, preClusters: PreCluster[]): 
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/lib/tag-quality/consistency-llm.ts
 git commit -m "feat(tag-quality): add LLM refinement for consistency clusters"
@@ -3564,9 +4137,11 @@ git commit -m "feat(tag-quality): add LLM refinement for consistency clusters"
 **Lane:** H · **Depends on:** T17, T42, T43
 
 **Files:**
+
 - Create: `apps/web/src/server/services/tag-quality-consistency.ts`
 
 - [ ] **Step 1:**
+
 ```typescript
 import { getDb } from '@/lib/postgres/client';
 import { consistencyFindings } from '@/lib/postgres/schema';
@@ -3577,7 +4152,9 @@ import { refineWithLLM } from '@/lib/tag-quality/consistency-llm';
 export async function runConsistencyAnalysis(tagKey: string, period: Date, subAccountId?: string) {
   const values = await getDistinctTagValues(tagKey, period);
   if (values.length < 5) return { tagKey, clusters: [] };
-  const limited = values.slice(0, 200).map((v) => ({ value: v.tag_value, resources: v.resources, cost: Number(v.cost) }));
+  const limited = values
+    .slice(0, 200)
+    .map((v) => ({ value: v.tag_value, resources: v.resources, cost: Number(v.cost) }));
   const pre = preCluster(limited);
   if (pre.length === 0) return { tagKey, clusters: [] };
   const refined = await refineWithLLM(tagKey, pre);
@@ -3585,7 +4162,9 @@ export async function runConsistencyAnalysis(tagKey: string, period: Date, subAc
   for (const cluster of refined) {
     if (cluster.confidence < 50) continue;
     const memberRecords = limited.filter((v) => cluster.members.includes(v.value));
-    const impact = memberRecords.reduce((a, b) => a + b.cost, 0) - (memberRecords.find((m) => m.value === cluster.proposed_canonical)?.cost ?? 0);
+    const impact =
+      memberRecords.reduce((a, b) => a + b.cost, 0) -
+      (memberRecords.find((m) => m.value === cluster.proposed_canonical)?.cost ?? 0);
     await db.insert(consistencyFindings).values({
       tagKey,
       scopeSubAccountId: subAccountId,
@@ -3604,6 +4183,7 @@ export async function runConsistencyAnalysis(tagKey: string, period: Date, subAc
 ```
 
 - [ ] **Step 2:** Server actions for confirm/reject/edit
+
 ```typescript
 'use server';
 import { auth } from '@/lib/auth/config';
@@ -3612,22 +4192,31 @@ import { consistencyFindings } from '@/lib/postgres/schema';
 import { eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 
-export async function decideFinding(id: string, decision: 'confirmed' | 'rejected' | 'modified', canonicalOverride?: string, notes?: string) {
+export async function decideFinding(
+  id: string,
+  decision: 'confirmed' | 'rejected' | 'modified',
+  canonicalOverride?: string,
+  notes?: string,
+) {
   const session = await auth();
   if (!session?.user) throw new Error('Unauthorized');
   const db = await getDb();
-  await db.update(consistencyFindings).set({
-    userDecision: decision,
-    userCanonicalOverride: canonicalOverride,
-    userDecidedBy: (session.user as any).id,
-    userDecidedAt: new Date(),
-    userNotes: notes,
-  }).where(eq(consistencyFindings.id, id));
+  await db
+    .update(consistencyFindings)
+    .set({
+      userDecision: decision,
+      userCanonicalOverride: canonicalOverride,
+      userDecidedBy: (session.user as any).id,
+      userDecidedAt: new Date(),
+      userNotes: notes,
+    })
+    .where(eq(consistencyFindings.id, id));
   revalidatePath('/tag-quality/consistency');
 }
 ```
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/server/services/tag-quality-consistency.ts apps/web/src/server/actions/
 git commit -m "feat(tag-quality): orchestrate consistency analysis + persistence"
@@ -3640,9 +4229,11 @@ git commit -m "feat(tag-quality): orchestrate consistency analysis + persistence
 **Lane:** H · **Depends on:** T44
 
 **Files:**
+
 - Create: `apps/web/src/app/api/cron/tag-quality/route.ts`, `apps/web/src/server/services/tag-quality-run.ts`
 
 - [ ] **Step 1:** Create job orchestrator
+
 ```typescript
 import { runConsistencyAnalysis } from './tag-quality-consistency';
 import { computeCoverage } from '@/lib/tag-quality/coverage';
@@ -3679,10 +4270,14 @@ export async function runNightlyTagQuality() {
   });
 }
 
-function firstOfThisMonth() { const d = new Date(); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1)); }
+function firstOfThisMonth() {
+  const d = new Date();
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+}
 ```
 
 - [ ] **Step 2:** Cron route handler (Container Apps job or Vercel-style cron)
+
 ```typescript
 import { NextRequest, NextResponse } from 'next/server';
 import { runNightlyTagQuality } from '@/server/services/tag-quality-run';
@@ -3700,6 +4295,7 @@ export async function POST(req: NextRequest) {
 - [ ] **Step 3:** Add Container Apps Job in Bicep (post-deploy task) — document in `infra/README.md` for now, or create `infra/modules/cron-job.bicep` that invokes `POST /api/cron/tag-quality` daily at 07:00 UTC.
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/app/api/cron/ apps/web/src/server/services/tag-quality-run.ts
 git commit -m "feat(tag-quality): add nightly orchestration + cron route"
@@ -3712,6 +4308,7 @@ git commit -m "feat(tag-quality): add nightly orchestration + cron route"
 **Lane:** H · **Depends on:** T41, T44 · **Parallel with:** T47-T49
 
 **Files:**
+
 - Create: `apps/web/src/app/(dashboard)/tag-quality/[tab]/page.tsx`, `apps/web/src/components/tag-quality/{tab-bar,coverage-tab,overview-tab}.tsx`
 
 - [ ] **Step 1:** Tab bar (Overview, Cobertura, Consistencia, Alineación, Tendencias, Plan IA), reading `params.tab`.
@@ -3721,6 +4318,7 @@ git commit -m "feat(tag-quality): add nightly orchestration + cron route"
 - [ ] **Step 3:** Cobertura tab: heatmap (recharts) `service_category × tag_key`, BarList by sub_account, Pareto chart (sort untaggedCost desc, cumulative line).
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/app/(dashboard)/tag-quality/ apps/web/src/components/tag-quality/
 git commit -m "feat(tag-quality): add Overview + Cobertura tabs"
@@ -3733,6 +4331,7 @@ git commit -m "feat(tag-quality): add Overview + Cobertura tabs"
 **Lane:** H · **Depends on:** T44 · **Parallel with:** T46, T48-T49
 
 **Files:**
+
 - Create: `apps/web/src/components/tag-quality/consistency-tab.tsx`, `apps/web/src/components/tag-quality/cluster-card.tsx`
 
 - [ ] **Step 1:** ClusterCard with table of variants, AI rationale, action buttons (Confirmar/Editar/Rechazar/Pendiente). Each calls `decideFinding` server action.
@@ -3742,6 +4341,7 @@ git commit -m "feat(tag-quality): add Overview + Cobertura tabs"
 - [ ] **Step 3:** Trigger button "Re-analizar ahora" that POSTs to `/api/cron/tag-quality` (with on-demand auth bypass for the user).
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/components/tag-quality/consistency-tab.tsx apps/web/src/components/tag-quality/cluster-card.tsx
 git commit -m "feat(tag-quality): add Consistencia tab with cluster cards + decisions"
@@ -3754,6 +4354,7 @@ git commit -m "feat(tag-quality): add Consistencia tab with cluster cards + deci
 **Lane:** H · **Depends on:** T41 · **Parallel with:** T46-T47, T49
 
 **Files:**
+
 - Create: `apps/web/src/components/tag-quality/alignment-tab.tsx`, `apps/web/src/components/tag-quality/trends-tab.tsx`
 
 - [ ] **Step 1:** Alignment tab: 4 sections (placeholder values, completeness, sprawl, naming) — each calls one of the calculators from T41 and renders a sortable table with cost impact.
@@ -3761,6 +4362,7 @@ git commit -m "feat(tag-quality): add Consistencia tab with cluster cards + deci
 - [ ] **Step 2:** Trends tab: time-series of coverage % + score history (read from `tag_quality_runs` table, not Fabric).
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/components/tag-quality/alignment-tab.tsx apps/web/src/components/tag-quality/trends-tab.tsx
 git commit -m "feat(tag-quality): add Alineación + Tendencias tabs"
@@ -3773,6 +4375,7 @@ git commit -m "feat(tag-quality): add Alineación + Tendencias tabs"
 **Lane:** H · **Depends on:** T44, T21 (chat tools — see Phase 8)
 
 **Files:**
+
 - Create: `apps/web/src/components/tag-quality/plan-ai-tab.tsx`
 
 - [ ] **Step 1:** Embed mini chat interface targeted at tag-quality scope. Reuses `/api/chat` endpoint with a `system` modifier indicating "tag-quality assistant mode". Use the same UI from Phase 8.
@@ -3780,6 +4383,7 @@ git commit -m "feat(tag-quality): add Alineación + Tendencias tabs"
 - [ ] **Step 2:** Suggested prompts as chips ("¿Cuál es mi mayor problema de gobernanza?", "Plan de tagging Q2", etc).
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/components/tag-quality/plan-ai-tab.tsx
 git commit -m "feat(tag-quality): add Plan IA tab with scoped chat"
@@ -3796,31 +4400,61 @@ git commit -m "feat(tag-quality): add Plan IA tab with scoped chat"
 **Lane:** I · **Depends on:** T05
 
 **Files:**
+
 - Create: `apps/web/src/lib/sql-guard/index.ts`, `apps/web/tests/unit/sql-guard.test.ts`
 
 - [ ] **Step 1:** Create guard module
+
 ```typescript
 import { Parser } from 'node-sql-parser';
 
 const FABRIC_WHITELIST = new Set([
-  'silver_focus_cost', 'v_focus_cost',
-  'daily_spend_fact', 'daily_anomaly_baseline',
-  'monthly_spend_fact', 'monthly_spend_by_tag', 'monthly_commitment',
-  'monthly_marketplace', 'monthly_invoice', 'monthly_unit_cost',
-  'monthly_savings_rate', 'monthly_carbon_per_spend',
+  'silver_focus_cost',
+  'v_focus_cost',
+  'daily_spend_fact',
+  'daily_anomaly_baseline',
+  'monthly_spend_fact',
+  'monthly_spend_by_tag',
+  'monthly_commitment',
+  'monthly_marketplace',
+  'monthly_invoice',
+  'monthly_unit_cost',
+  'monthly_savings_rate',
+  'monthly_carbon_per_spend',
 ]);
 
 const APP_WHITELIST = new Set([
-  'users', 'dashboards', 'dashboard_charts', 'conversations', 'messages',
-  'generated_charts', 'consistency_findings', 'tag_quality_runs',
-  'tag_validation_rules', 'saved_filters', 'audit_log',
+  'users',
+  'dashboards',
+  'dashboard_charts',
+  'conversations',
+  'messages',
+  'generated_charts',
+  'consistency_findings',
+  'tag_quality_runs',
+  'tag_validation_rules',
+  'saved_filters',
+  'audit_log',
 ]);
 
-const FORBIDDEN_KEYWORDS = ['xp_cmdshell', 'openrowset', 'openquery', 'sp_executesql', 'exec ', 'execute '];
+const FORBIDDEN_KEYWORDS = [
+  'xp_cmdshell',
+  'openrowset',
+  'openquery',
+  'sp_executesql',
+  'exec ',
+  'execute ',
+];
 
-export interface GuardOptions { target: 'fabric' | 'app'; maxRows?: number; }
+export interface GuardOptions {
+  target: 'fabric' | 'app';
+  maxRows?: number;
+}
 
-export function guardSql(sql: string, opts: GuardOptions): { ok: true; sql: string } | { ok: false; reason: string } {
+export function guardSql(
+  sql: string,
+  opts: GuardOptions,
+): { ok: true; sql: string } | { ok: false; reason: string } {
   const lower = sql.toLowerCase();
   for (const kw of FORBIDDEN_KEYWORDS) {
     if (lower.includes(kw)) return { ok: false, reason: `Forbidden keyword: ${kw.trim()}` };
@@ -3836,7 +4470,8 @@ export function guardSql(sql: string, opts: GuardOptions): { ok: true; sql: stri
 
   const stmts = Array.isArray(ast) ? ast : [ast];
   for (const stmt of stmts) {
-    if (stmt.type !== 'select') return { ok: false, reason: `Only SELECT allowed (got ${stmt.type})` };
+    if (stmt.type !== 'select')
+      return { ok: false, reason: `Only SELECT allowed (got ${stmt.type})` };
   }
 
   const tablesSeen = collectTables(ast);
@@ -3863,7 +4498,10 @@ function collectTables(ast: unknown): string[] {
   const tables: string[] = [];
   const visit = (n: any) => {
     if (!n || typeof n !== 'object') return;
-    if (Array.isArray(n)) { n.forEach(visit); return; }
+    if (Array.isArray(n)) {
+      n.forEach(visit);
+      return;
+    }
     if (n.table && typeof n.table === 'string') tables.push(n.table);
     for (const k of Object.keys(n)) visit(n[k]);
   };
@@ -3873,6 +4511,7 @@ function collectTables(ast: unknown): string[] {
 ```
 
 - [ ] **Step 2:** Tests
+
 ```typescript
 import { describe, it, expect } from 'vitest';
 import { guardSql } from '../../src/lib/sql-guard';
@@ -3885,7 +4524,9 @@ describe('guardSql', () => {
     expect(guardSql('SELECT * FROM secrets', { target: 'app' })).toMatchObject({ ok: false });
   });
   it('rejects xp_cmdshell', () => {
-    expect(guardSql("SELECT * FROM x; EXEC xp_cmdshell 'whoami'", { target: 'fabric' })).toMatchObject({ ok: false });
+    expect(
+      guardSql("SELECT * FROM x; EXEC xp_cmdshell 'whoami'", { target: 'fabric' }),
+    ).toMatchObject({ ok: false });
   });
   it('accepts valid SELECT and injects TOP', () => {
     const r = guardSql('SELECT service_name FROM monthly_spend_fact', { target: 'fabric' });
@@ -3896,6 +4537,7 @@ describe('guardSql', () => {
 ```
 
 - [ ] **Step 3:** Run + commit
+
 ```bash
 pnpm test sql-guard
 git add apps/web/src/lib/sql-guard/ apps/web/tests/unit/sql-guard.test.ts
@@ -3909,9 +4551,11 @@ git commit -m "feat(sql-guard): add parser-based whitelist + TOP/LIMIT injection
 **Lane:** I · **Depends on:** T50, T20, T19 · **Parallel with:** T52-T56
 
 **Files:**
+
 - Create: `apps/web/src/lib/anthropic/tools/run-focus-query.ts`, `apps/web/src/lib/anthropic/tools/run-app-query.ts`, `apps/web/src/lib/anthropic/tools/types.ts`
 
 - [ ] **Step 1:** Tool types
+
 ```typescript
 export interface ToolDefinition {
   name: string;
@@ -3928,6 +4572,7 @@ export interface ToolContext {
 ```
 
 - [ ] **Step 2:** `run-focus-query.ts`
+
 ```typescript
 import { fabricQuery } from '@/lib/fabric/pool';
 import { guardSql } from '@/lib/sql-guard';
@@ -3937,12 +4582,16 @@ import type { ToolDefinition } from './types';
 
 export const runFocusQueryTool: ToolDefinition = {
   name: 'run_focus_query',
-  description: 'Execute a SELECT statement against the FOCUS data layer (Fabric SQL endpoint). Read-only. Use whitelisted tables only.',
+  description:
+    'Execute a SELECT statement against the FOCUS data layer (Fabric SQL endpoint). Read-only. Use whitelisted tables only.',
   input_schema: {
     type: 'object',
     properties: {
       sql: { type: 'string', description: 'A T-SQL SELECT statement' },
-      label: { type: 'string', description: 'Short label to identify this result in subsequent steps' },
+      label: {
+        type: 'string',
+        description: 'Short label to identify this result in subsequent steps',
+      },
     },
     required: ['sql', 'label'],
   },
@@ -3959,7 +4608,13 @@ export const runFocusQueryTool: ToolDefinition = {
         entityType: 'query',
         entityId: ctx.conversationId,
         action: 'query',
-        after: { sql: guarded.sql, label, duration_ms: duration, rows: rows.length, target: 'fabric' },
+        after: {
+          sql: guarded.sql,
+          label,
+          duration_ms: duration,
+          rows: rows.length,
+          target: 'fabric',
+        },
       });
       return { label, rows: rows.slice(0, 1000), totalRows: rows.length, durationMs: duration };
     } catch (e) {
@@ -3972,6 +4627,7 @@ export const runFocusQueryTool: ToolDefinition = {
 - [ ] **Step 3:** `run-app-query.ts` — same shape but uses Drizzle's raw query against Postgres with `target: 'app'` guard.
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/lib/anthropic/tools/
 git commit -m "feat(chat-tools): add run_focus_query + run_app_query with audit log"
@@ -3984,9 +4640,11 @@ git commit -m "feat(chat-tools): add run_focus_query + run_app_query with audit 
 **Lane:** I · **Depends on:** T35, T51 · **Parallel with:** T53-T56
 
 **Files:**
+
 - Create: `apps/web/src/lib/anthropic/tools/propose-chart.ts`
 
 - [ ] **Step 1:**
+
 ```typescript
 import { getDb } from '@/lib/postgres/client';
 import { generatedCharts } from '@/lib/postgres/schema';
@@ -3994,16 +4652,28 @@ import type { ToolDefinition } from './types';
 
 export const proposeChartTool: ToolDefinition = {
   name: 'propose_chart',
-  description: 'Render a previously-fetched query result as a chart. Use after run_focus_query / run_app_query.',
+  description:
+    'Render a previously-fetched query result as a chart. Use after run_focus_query / run_app_query.',
   input_schema: {
     type: 'object',
     properties: {
       query_label: { type: 'string', description: 'Label of a prior query result' },
-      chart_type: { type: 'string', enum: ['line', 'bar', 'area', 'pie', 'table', 'kpi', 'treemap'] },
+      chart_type: {
+        type: 'string',
+        enum: ['line', 'bar', 'area', 'pie', 'table', 'kpi', 'treemap'],
+      },
       title: { type: 'string' },
       x_field: { type: 'string', description: 'Column for x-axis (or category for bar)' },
-      y_fields: { type: 'array', items: { type: 'string' }, description: 'Columns for y-axis (multiple for stacked/grouped)' },
-      formatter: { type: 'string', enum: ['currency', 'number', 'percent'], description: 'Value formatter' },
+      y_fields: {
+        type: 'array',
+        items: { type: 'string' },
+        description: 'Columns for y-axis (multiple for stacked/grouped)',
+      },
+      formatter: {
+        type: 'string',
+        enum: ['currency', 'number', 'percent'],
+        description: 'Value formatter',
+      },
     },
     required: ['query_label', 'chart_type', 'title'],
   },
@@ -4011,20 +4681,28 @@ export const proposeChartTool: ToolDefinition = {
     // Caller (route handler) must have stored the query result by label in conversation memory.
     // We persist a generated_chart record with query_config and display_config.
     const db = await getDb();
-    const [chart] = await db.insert(generatedCharts).values({
-      conversationId: ctx.conversationId,
-      messageId: '00000000-0000-0000-0000-000000000000', // overridden by caller after message persistence
-      chartType: input.chart_type,
-      queryConfig: { query_label: input.query_label, x_field: input.x_field, y_fields: input.y_fields },
-      displayConfig: { title: input.title, formatter: input.formatter ?? 'number' },
-      executedAt: new Date(),
-    }).returning();
+    const [chart] = await db
+      .insert(generatedCharts)
+      .values({
+        conversationId: ctx.conversationId,
+        messageId: '00000000-0000-0000-0000-000000000000', // overridden by caller after message persistence
+        chartType: input.chart_type,
+        queryConfig: {
+          query_label: input.query_label,
+          x_field: input.x_field,
+          y_fields: input.y_fields,
+        },
+        displayConfig: { title: input.title, formatter: input.formatter ?? 'number' },
+        executedAt: new Date(),
+      })
+      .returning();
     return { chart_id: chart.id, ready: true };
   },
 };
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/lib/anthropic/tools/propose-chart.ts
 git commit -m "feat(chat-tools): add propose_chart with persistence"
@@ -4037,9 +4715,11 @@ git commit -m "feat(chat-tools): add propose_chart with persistence"
 **Lane:** I · **Depends on:** T15, T44 · **Parallel with:** T51-T52, T54-T56
 
 **Files:**
+
 - Create: `apps/web/src/lib/anthropic/tools/save-chart-to-dashboard.ts`, `list-dashboards.ts`, `read-dashboard.ts`, `compute-tag-quality-findings.ts`
 
 - [ ] **Step 1:** save-chart-to-dashboard
+
 ```typescript
 import { getDb } from '@/lib/postgres/client';
 import { dashboards, dashboardCharts, generatedCharts } from '@/lib/postgres/schema';
@@ -4064,25 +4744,35 @@ export const saveChartToDashboardTool: ToolDefinition = {
     let dashboardId: string;
     if (target.startsWith('new:')) {
       const name = target.slice(4);
-      const [created] = await db.insert(dashboards).values({
-        ownerId: ctx.userId, name, isSystem: false, isPinned: true, layout: {},
-      }).returning();
+      const [created] = await db
+        .insert(dashboards)
+        .values({
+          ownerId: ctx.userId,
+          name,
+          isSystem: false,
+          isPinned: true,
+          layout: {},
+        })
+        .returning();
       dashboardId = created.id;
     } else if (target.startsWith('existing:')) {
       dashboardId = target.slice(9);
     } else {
       return { error: 'Invalid target' };
     }
-    const [dc] = await db.insert(dashboardCharts).values({
-      dashboardId,
-      chartType: gc.chartType,
-      title: (gc.displayConfig as any)?.title ?? 'Untitled',
-      queryConfig: gc.queryConfig as any,
-      displayConfig: gc.displayConfig as any,
-      position: { x: 0, y: 0, w: 6, h: 4 },
-      source: 'ai',
-      generatedChartId: gc.id,
-    }).returning();
+    const [dc] = await db
+      .insert(dashboardCharts)
+      .values({
+        dashboardId,
+        chartType: gc.chartType,
+        title: (gc.displayConfig as any)?.title ?? 'Untitled',
+        queryConfig: gc.queryConfig as any,
+        displayConfig: gc.displayConfig as any,
+        position: { x: 0, y: 0, w: 6, h: 4 },
+        source: 'ai',
+        generatedChartId: gc.id,
+      })
+      .returning();
     await db.update(generatedCharts).set({ dashboardId }).where(eq(generatedCharts.id, chart_id));
     return { dashboard_id: dashboardId, dashboard_chart_id: dc.id };
   },
@@ -4094,6 +4784,7 @@ export const saveChartToDashboardTool: ToolDefinition = {
 - [ ] **Step 3:** compute-tag-quality-findings — wrapper that invokes the Phase 7 services per dimension. Returns structured JSON the LLM can reason over.
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/lib/anthropic/tools/
 git commit -m "feat(chat-tools): add save_chart, list/read dashboards, tag-quality findings"
@@ -4106,13 +4797,18 @@ git commit -m "feat(chat-tools): add save_chart, list/read dashboards, tag-quali
 **Lane:** I · **Depends on:** T29, T51-T53 · **Parallel with:** T55-T56
 
 **Files:**
+
 - Create: `apps/web/src/lib/anthropic/prompts/system.ts`, `apps/web/src/lib/anthropic/tools/registry.ts`
 
 - [ ] **Step 1:** `system.ts`
+
 ```typescript
 import { FOCUS_SCHEMA_PROMPT } from './schema';
 
-export function buildSystemPrompt(opts: { userEmail: string; activeDashboard?: { name: string; filters: unknown } }) {
+export function buildSystemPrompt(opts: {
+  userEmail: string;
+  activeDashboard?: { name: string; filters: unknown };
+}) {
   return `Sos un asistente FinOps que trabaja con el FinOps Practitioner. Tu tono es conciso, con números concretos, en español. Sugerís charts cuando aplique y siempre citás la query SQL.
 
 Usuario: ${opts.userEmail}
@@ -4131,6 +4827,7 @@ Cuando el usuario pregunta algo:
 ```
 
 - [ ] **Step 2:** `registry.ts`
+
 ```typescript
 import { runFocusQueryTool } from './run-focus-query';
 import { runAppQueryTool } from './run-app-query';
@@ -4142,8 +4839,12 @@ import { computeTagQualityFindingsTool } from './compute-tag-quality-findings';
 import type { ToolDefinition } from './types';
 
 export const TOOLS: ToolDefinition[] = [
-  runFocusQueryTool, runAppQueryTool, proposeChartTool,
-  saveChartToDashboardTool, listDashboardsTool, readDashboardTool,
+  runFocusQueryTool,
+  runAppQueryTool,
+  proposeChartTool,
+  saveChartToDashboardTool,
+  listDashboardsTool,
+  readDashboardTool,
   computeTagQualityFindingsTool,
 ];
 
@@ -4155,6 +4856,7 @@ export function toolsToAnthropicFormat() {
 ```
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/lib/anthropic/prompts/system.ts apps/web/src/lib/anthropic/tools/registry.ts
 git commit -m "feat(chat): add system prompt builder + tool registry"
@@ -4167,9 +4869,11 @@ git commit -m "feat(chat): add system prompt builder + tool registry"
 **Lane:** I · **Depends on:** T54
 
 **Files:**
+
 - Create: `apps/web/src/app/api/chat/route.ts`, `apps/web/src/server/services/chat.ts`
 
 - [ ] **Step 1:** Service
+
 ```typescript
 import { getAnthropicClient, MODELS } from '@/lib/anthropic/client';
 import { TOOLS_BY_NAME, toolsToAnthropicFormat } from '@/lib/anthropic/tools/registry';
@@ -4187,16 +4891,35 @@ export async function* runChatTurn(opts: {
 }) {
   const db = await getDb();
   // Persist user message
-  const [conv] = await db.select().from(conversations).where(eq(conversations.id, opts.conversationId));
+  const [conv] = await db
+    .select()
+    .from(conversations)
+    .where(eq(conversations.id, opts.conversationId));
   if (!conv) throw new Error('Conversation not found');
-  await db.insert(messages).values({ conversationId: opts.conversationId, role: 'user', content: { text: opts.userMessage } });
+  await db.insert(messages).values({
+    conversationId: opts.conversationId,
+    role: 'user',
+    content: { text: opts.userMessage },
+  });
 
   // Build conversation history
-  const history = await db.select().from(messages).where(eq(messages.conversationId, opts.conversationId)).orderBy(messages.createdAt).limit(40);
-  const anthropicMessages = history.map((m) => ({ role: m.role as any, content: (m.content as any).text ?? m.content }));
+  const history = await db
+    .select()
+    .from(messages)
+    .where(eq(messages.conversationId, opts.conversationId))
+    .orderBy(messages.createdAt)
+    .limit(40);
+  const anthropicMessages = history.map((m) => ({
+    role: m.role as any,
+    content: (m.content as any).text ?? m.content,
+  }));
 
   const anthropic = await getAnthropicClient();
-  const ctx = { userId: opts.userId, conversationId: opts.conversationId, activeDashboardId: conv.activeDashboardId };
+  const ctx = {
+    userId: opts.userId,
+    conversationId: opts.conversationId,
+    activeDashboardId: conv.activeDashboardId,
+  };
   const system = buildSystemPrompt({ userEmail: opts.userEmail });
 
   let turn = 0;
@@ -4225,17 +4948,26 @@ export async function* runChatTurn(opts: {
     for (const tu of toolUses) {
       const tool = TOOLS_BY_NAME[tu.name];
       const result = tool ? await tool.handler(tu.input, ctx) : { error: 'Unknown tool' };
-      toolResults.push({ type: 'tool_result', tool_use_id: tu.id, content: JSON.stringify(result) });
+      toolResults.push({
+        type: 'tool_result',
+        tool_use_id: tu.id,
+        content: JSON.stringify(result),
+      });
     }
     anthropicMessages.push({ role: 'assistant', content: finalMessage.content as any });
     anthropicMessages.push({ role: 'user', content: toolResults as any });
-    await db.insert(messages).values({ conversationId: opts.conversationId, role: 'tool', content: { tool_results: toolResults } });
+    await db.insert(messages).values({
+      conversationId: opts.conversationId,
+      role: 'tool',
+      content: { tool_results: toolResults },
+    });
     turn++;
   }
 }
 ```
 
 - [ ] **Step 2:** Route handler
+
 ```typescript
 import { NextRequest } from 'next/server';
 import { auth } from '@/lib/auth/config';
@@ -4254,7 +4986,8 @@ export async function POST(req: NextRequest) {
         for await (const event of runChatTurn({
           userId: (session.user as any).id,
           userEmail: session.user.email!,
-          conversationId, userMessage,
+          conversationId,
+          userMessage,
           modelMode: modelMode === 'deep' ? 'deep' : 'default',
         })) {
           controller.enqueue(encoder.encode(`data: ${JSON.stringify(event)}\n\n`));
@@ -4262,16 +4995,21 @@ export async function POST(req: NextRequest) {
         controller.enqueue(encoder.encode(`data: [DONE]\n\n`));
         controller.close();
       } catch (e) {
-        controller.enqueue(encoder.encode(`data: ${JSON.stringify({ error: (e as Error).message })}\n\n`));
+        controller.enqueue(
+          encoder.encode(`data: ${JSON.stringify({ error: (e as Error).message })}\n\n`),
+        );
         controller.close();
       }
     },
   });
-  return new Response(stream, { headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' } });
+  return new Response(stream, {
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' },
+  });
 }
 ```
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/app/api/chat/ apps/web/src/server/services/chat.ts
 git commit -m "feat(chat): implement streaming /api/chat with tool-use loop"
@@ -4284,12 +5022,14 @@ git commit -m "feat(chat): implement streaming /api/chat with tool-use loop"
 **Lane:** I · **Depends on:** T55
 
 **Files:**
+
 - Create: `apps/web/src/components/chat/{chat-panel.tsx, message-list.tsx, message-bubble.tsx, chart-message.tsx, tool-status.tsx, chat-input.tsx, conversation-store.ts}`
 - Replace: `apps/web/src/components/layout/chat-panel-container.tsx` (with real impl)
 
 - [ ] **Step 1:** Conversation store using Zustand or React `useReducer`. Holds messages, streaming state, tool call status.
 
 - [ ] **Step 2:** ChatPanel composition:
+
 ```tsx
 'use client';
 import { MessageList } from './message-list';
@@ -4299,13 +5039,17 @@ import { useEffect } from 'react';
 
 export function ChatPanel({ conversationId }: { conversationId: string }) {
   const { messages, send, streaming, modelMode, setModelMode, loadHistory } = useChat();
-  useEffect(() => { loadHistory(conversationId); }, [conversationId, loadHistory]);
+  useEffect(() => {
+    loadHistory(conversationId);
+  }, [conversationId, loadHistory]);
   return (
     <div className="flex h-full flex-col">
       <div className="flex h-12 items-center justify-between border-b px-4">
         <span className="text-sm font-medium">Asistente IA</span>
-        <button onClick={() => setModelMode(modelMode === 'deep' ? 'default' : 'deep')}
-          className="text-xs text-muted-foreground">
+        <button
+          onClick={() => setModelMode(modelMode === 'deep' ? 'default' : 'deep')}
+          className="text-muted-foreground text-xs"
+        >
           {modelMode === 'deep' ? '🧠 Profundo' : '⚡ Rápido'}
         </button>
       </div>
@@ -4325,6 +5069,7 @@ export function ChatPanel({ conversationId }: { conversationId: string }) {
 - [ ] **Step 6:** Slash commands handled in input: `/clear` (new conversation), `/explain` (triggers a "explicame el chart actual" prompt), `/dashboard <name>` (focus context).
 
 - [ ] **Step 7:** Commit
+
 ```bash
 git add apps/web/src/components/chat/ apps/web/src/components/layout/chat-panel-container.tsx
 git commit -m "feat(chat): add chat panel UI with streaming, tool status, citations"
@@ -4337,6 +5082,7 @@ git commit -m "feat(chat): add chat panel UI with streaming, tool status, citati
 **Lane:** I · **Depends on:** T55 · **Parallel with:** T56
 
 **Files:**
+
 - Create: `apps/web/src/app/chat/[[...id]]/page.tsx`, `apps/web/src/server/actions/conversations.ts`
 
 - [ ] **Step 1:** Conversations list (sidebar section): `listConversations(ownerId)`, with archive button (`updateConversationArchivedAt`).
@@ -4344,6 +5090,7 @@ git commit -m "feat(chat): add chat panel UI with streaming, tool status, citati
 - [ ] **Step 2:** Page route renders ChatPanel with the requested conversationId or creates a new one.
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/app/chat/ apps/web/src/server/actions/conversations.ts
 git commit -m "feat(chat): add conversation list + new/archive actions"
@@ -4360,9 +5107,11 @@ git commit -m "feat(chat): add conversation list + new/archive actions"
 **Lane:** J · **Depends on:** T19, T20, T21
 
 **Files:**
+
 - Create: `apps/web/src/app/api/health/route.ts`
 
 - [ ] **Step 1:**
+
 ```typescript
 import { NextResponse } from 'next/server';
 import { fabricQuery } from '@/lib/fabric/pool';
@@ -4370,20 +5119,34 @@ import { getDb } from '@/lib/postgres/client';
 
 export async function GET() {
   const checks = { fabric: 'unknown', postgres: 'unknown', anthropic: 'ok', key_vault: 'ok' };
-  try { await fabricQuery('SELECT 1 AS x'); checks.fabric = 'ok'; }
-  catch { checks.fabric = 'down'; }
-  try { const db = await getDb(); await db.execute('SELECT 1'); checks.postgres = 'ok'; }
-  catch { checks.postgres = 'down'; }
+  try {
+    await fabricQuery('SELECT 1 AS x');
+    checks.fabric = 'ok';
+  } catch {
+    checks.fabric = 'down';
+  }
+  try {
+    const db = await getDb();
+    await db.execute('SELECT 1');
+    checks.postgres = 'ok';
+  } catch {
+    checks.postgres = 'down';
+  }
   const status = Object.values(checks).every((s) => s === 'ok') ? 'healthy' : 'degraded';
-  return NextResponse.json({
-    status, checks,
-    version: process.env.GIT_SHA ?? 'dev',
-    uptime_s: Math.round(process.uptime()),
-  }, { status: status === 'healthy' ? 200 : 503 });
+  return NextResponse.json(
+    {
+      status,
+      checks,
+      version: process.env.GIT_SHA ?? 'dev',
+      uptime_s: Math.round(process.uptime()),
+    },
+    { status: status === 'healthy' ? 200 : 503 },
+  );
 }
 ```
 
 - [ ] **Step 2:** Commit
+
 ```bash
 git add apps/web/src/app/api/health/route.ts
 git commit -m "feat(ops): add /api/health with Fabric + Postgres checks"
@@ -4396,9 +5159,11 @@ git commit -m "feat(ops): add /api/health with Fabric + Postgres checks"
 **Lane:** J · **Depends on:** T05 · **Parallel with:** T58, T60-T62
 
 **Files:**
+
 - Create: `apps/web/src/lib/logger.ts`
 
 - [ ] **Step 1:**
+
 ```typescript
 import pino from 'pino';
 
@@ -4406,7 +5171,10 @@ export const logger = pino({
   level: process.env.LOG_LEVEL ?? 'info',
   timestamp: pino.stdTimeFunctions.isoTime,
   base: { service: 'finaiops-web', env: process.env.NODE_ENV },
-  redact: { paths: ['password', 'token', 'authorization', 'clientSecret', '*.password', '*.secret'], remove: true },
+  redact: {
+    paths: ['password', 'token', 'authorization', 'clientSecret', '*.password', '*.secret'],
+    remove: true,
+  },
 });
 
 export function withRequestId(requestId: string) {
@@ -4417,6 +5185,7 @@ export function withRequestId(requestId: string) {
 - [ ] **Step 2:** Replace `console.log/error` calls in `secrets.ts`, `instrumentation.ts`, route handlers with `logger.info/error`.
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/lib/logger.ts apps/web/src/instrumentation.ts apps/web/src/lib/secrets.ts
 git commit -m "feat(ops): add pino structured logger + replace console calls"
@@ -4429,23 +5198,31 @@ git commit -m "feat(ops): add pino structured logger + replace console calls"
 **Lane:** J · **Depends on:** T59 · **Parallel with:** T58, T61-T62
 
 **Files:**
+
 - Modify: `apps/web/src/instrumentation.ts`
 
 - [ ] **Step 1:** Add Application Insights init for Node runtime
+
 ```bash
 pnpm add @azure/monitor-opentelemetry
 ```
+
 ```typescript
 // In instrumentation.ts (extend existing register())
 if (process.env.APPLICATIONINSIGHTS_CONNECTION_STRING) {
   const { useAzureMonitor } = await import('@azure/monitor-opentelemetry');
-  useAzureMonitor({ azureMonitorExporterOptions: { connectionString: process.env.APPLICATIONINSIGHTS_CONNECTION_STRING } });
+  useAzureMonitor({
+    azureMonitorExporterOptions: {
+      connectionString: process.env.APPLICATIONINSIGHTS_CONNECTION_STRING,
+    },
+  });
 }
 ```
 
 - [ ] **Step 2:** Add custom metric for token usage in `chat.ts` after each Anthropic response (`logger.info({ event: 'llm_usage', usage })`).
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/instrumentation.ts apps/web/src/server/services/chat.ts
 git commit -m "feat(ops): wire Application Insights via OpenTelemetry"
@@ -4458,12 +5235,15 @@ git commit -m "feat(ops): wire Application Insights via OpenTelemetry"
 **Lane:** J · **Depends on:** T05 · **Parallel with:** T58-T60, T62
 
 **Files:**
+
 - Create: `apps/web/src/lib/cache/lru.ts`
 
 - [ ] **Step 1:**
+
 ```bash
 pnpm add lru-cache
 ```
+
 ```typescript
 import { LRUCache } from 'lru-cache';
 
@@ -4482,6 +5262,7 @@ export function cacheKey(parts: unknown[]): string {
 - [ ] **Step 2:** Wrap `fabricQuery` (in `lib/fabric/pool.ts`) with optional cache. Add `fabricQueryCached(sql, opts?)` variant used by service layer for predictable read-only queries.
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add apps/web/src/lib/cache/ apps/web/src/lib/fabric/pool.ts
 git commit -m "feat(cache): add in-memory LRU for fabric queries (15min TTL, 100MB)"
@@ -4494,23 +5275,39 @@ git commit -m "feat(cache): add in-memory LRU for fabric queries (15min TTL, 100
 **Lane:** J · **Depends on:** T59 · **Parallel with:** T58, T60-T61
 
 **Files:**
+
 - Create: `apps/web/src/app/error.tsx`, `apps/web/src/app/global-error.tsx`
 
 - [ ] **Step 1:** Create error boundary
+
 ```tsx
 'use client';
 import { useEffect } from 'react';
 
-export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function Error({
+  error,
+  reset,
+}: {
+  error: Error & { digest?: string };
+  reset: () => void;
+}) {
   useEffect(() => {
-    fetch('/api/log/client-error', { method: 'POST', body: JSON.stringify({ message: error.message, digest: error.digest, stack: error.stack }) });
+    fetch('/api/log/client-error', {
+      method: 'POST',
+      body: JSON.stringify({ message: error.message, digest: error.digest, stack: error.stack }),
+    });
   }, [error]);
   return (
     <div className="flex h-screen items-center justify-center">
       <div className="max-w-md rounded-lg border p-8 text-center">
         <h2 className="mb-2 text-lg font-semibold">Algo salió mal</h2>
-        <p className="mb-4 text-sm text-muted-foreground">{error.message}</p>
-        <button onClick={reset} className="rounded bg-primary px-4 py-2 text-sm text-primary-foreground">Reintentar</button>
+        <p className="text-muted-foreground mb-4 text-sm">{error.message}</p>
+        <button
+          onClick={reset}
+          className="bg-primary text-primary-foreground rounded px-4 py-2 text-sm"
+        >
+          Reintentar
+        </button>
       </div>
     </div>
   );
@@ -4522,6 +5319,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
 - [ ] **Step 3:** Add `/api/log/client-error` route that forwards to logger.
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/src/app/error.tsx apps/web/src/app/global-error.tsx apps/web/src/app/api/log/
 git commit -m "feat(ops): add error boundaries + client error logging"
@@ -4538,15 +5336,18 @@ git commit -m "feat(ops): add error boundaries + client error logging"
 **Lane:** K · **Depends on:** T02
 
 **Files:**
+
 - Create: `apps/web/playwright.config.ts`, `apps/web/tests/e2e/smoke.spec.ts`
 
 - [ ] **Step 1:** Init
+
 ```bash
 cd apps/web
 pnpm dlx playwright install --with-deps chromium
 ```
 
 - [ ] **Step 2:** Config
+
 ```typescript
 import { defineConfig, devices } from '@playwright/test';
 
@@ -4565,6 +5366,7 @@ export default defineConfig({
 ```
 
 - [ ] **Step 3:** Smoke spec (auth-bypassed via env-set test cookie OR mocked NextAuth)
+
 ```typescript
 import { test, expect } from '@playwright/test';
 
@@ -4581,6 +5383,7 @@ test('navigates between dashboards', async ({ page }) => {
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/playwright.config.ts apps/web/tests/e2e/
 git commit -m "test(e2e): set up Playwright with smoke tests"
@@ -4593,9 +5396,11 @@ git commit -m "test(e2e): set up Playwright with smoke tests"
 **Lane:** K · **Depends on:** T55
 
 **Files:**
+
 - Create: `apps/web/tests/evals/dataset.json`, `apps/web/tests/evals/run.ts`
 
 - [ ] **Step 1:** Curate ~30 prompts in dataset
+
 ```json
 [
   {
@@ -4615,11 +5420,18 @@ git commit -m "test(e2e): set up Playwright with smoke tests"
 ```
 
 - [ ] **Step 2:** Eval runner
+
 ```typescript
 import { readFile } from 'node:fs/promises';
 import { runChatTurn } from '../../src/server/services/chat';
 
-interface EvalCase { id: string; user: string; expected_tool_calls: string[]; expected_chart_types?: string[]; expected_entities?: string[]; }
+interface EvalCase {
+  id: string;
+  user: string;
+  expected_tool_calls: string[];
+  expected_chart_types?: string[];
+  expected_entities?: string[];
+}
 
 async function run() {
   const dataset: EvalCase[] = JSON.parse(await readFile('tests/evals/dataset.json', 'utf8'));
@@ -4628,12 +5440,20 @@ async function run() {
     const calls: string[] = [];
     const charts: string[] = [];
     let text = '';
-    for await (const ev of runChatTurn({ /* test user/conv */ } as any)) {
-      if ((ev as any).type === 'content_block_start' && (ev as any).content_block?.type === 'tool_use') calls.push((ev as any).content_block.name);
+    for await (const ev of runChatTurn({
+      /* test user/conv */
+    } as any)) {
+      if (
+        (ev as any).type === 'content_block_start' &&
+        (ev as any).content_block?.type === 'tool_use'
+      )
+        calls.push((ev as any).content_block.name);
       if ((ev as any).type === 'content_block_delta') text += (ev as any).delta?.text ?? '';
     }
     const callsOk = c.expected_tool_calls.every((t) => calls.includes(t));
-    const entitiesOk = !c.expected_entities || c.expected_entities.every((e) => text.toLowerCase().includes(e.toLowerCase()));
+    const entitiesOk =
+      !c.expected_entities ||
+      c.expected_entities.every((e) => text.toLowerCase().includes(e.toLowerCase()));
     if (callsOk && entitiesOk) pass++;
     else console.error(`FAIL ${c.id}`, { calls, text: text.slice(0, 200) });
   }
@@ -4647,6 +5467,7 @@ run();
 - [ ] **Step 3:** Add script `pnpm eval` to `package.json`. Document threshold (80%) in README.
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/tests/evals/ apps/web/package.json
 git commit -m "test(evals): add LLM eval dataset + runner with 80% threshold"
@@ -4659,9 +5480,11 @@ git commit -m "test(evals): add LLM eval dataset + runner with 80% threshold"
 **Lane:** K · **Depends on:** T02
 
 **Files:**
+
 - Create: `apps/web/Dockerfile`, `apps/web/.dockerignore`
 
 - [ ] **Step 1:** Multistage Dockerfile
+
 ```dockerfile
 FROM node:20-alpine AS base
 RUN apk add --no-cache libc6-compat
@@ -4694,6 +5517,7 @@ CMD ["node", "apps/web/server.js"]
 ```
 
 - [ ] **Step 2:** `.dockerignore`
+
 ```
 node_modules
 .next
@@ -4706,6 +5530,7 @@ tests
 ```
 
 - [ ] **Step 3:** Test local build
+
 ```bash
 docker build -f apps/web/Dockerfile -t finaiops-web:local .
 docker run --rm -p 3000:3000 finaiops-web:local
@@ -4713,6 +5538,7 @@ docker run --rm -p 3000:3000 finaiops-web:local
 ```
 
 - [ ] **Step 4:** Commit
+
 ```bash
 git add apps/web/Dockerfile apps/web/.dockerignore
 git commit -m "build: add multistage Dockerfile for Container Apps deployment"
@@ -4725,10 +5551,12 @@ git commit -m "build: add multistage Dockerfile for Container Apps deployment"
 **Lane:** K · **Depends on:** T01
 
 **Files:**
+
 - Modify: `README.md`
 - Create: `docs/onboarding.md`
 
 - [ ] **Step 1:** Replace skeleton README
+
 ```markdown
 # FinAiOps
 
@@ -4766,6 +5594,7 @@ GitHub Actions pipeline builds on `main` push and rolls out to Azure Container A
 - [ ] **Step 2:** Onboarding doc (`docs/onboarding.md`) — first-day checklist for a new contributor: tools to install, accounts needed (Azure AD, Anthropic key), allowlist policy, how to add yourself to AUTH_ALLOWED_EMAILS.
 
 - [ ] **Step 3:** Commit
+
 ```bash
 git add README.md docs/onboarding.md
 git commit -m "docs: replace README + add onboarding guide"
@@ -4778,6 +5607,7 @@ git commit -m "docs: replace README + add onboarding guide"
 **Lane:** K · **Depends on:** all above
 
 **Files:**
+
 - Modify: `docs/superpowers/specs/2026-04-27-finaiops-fase0-design.md` (mark DoD checks)
 
 - [ ] **Step 1:** Walk through Section 9.3 of the spec (DoD checklist). For each item, verify with a concrete command:
@@ -4794,12 +5624,14 @@ git commit -m "docs: replace README + add onboarding guide"
 - [ ] **Step 2:** Update spec checklist with `[x]` marks per item passed; for items failed, open follow-up issues.
 
 - [ ] **Step 3:** Run smoke against prod
+
 ```bash
 FQDN=$(az containerapp show -n finaiops-web -g rg-finaiops-prod --query properties.configuration.ingress.fqdn -o tsv)
 curl -fsSL https://$FQDN/api/health
 ```
 
 - [ ] **Step 4:** Tag release + commit
+
 ```bash
 git tag -a v0.1.0 -m "Fase 0 MVP launch"
 git add docs/superpowers/specs/
@@ -4849,6 +5681,7 @@ Phase 0 (T01-T05) — strict sequential bootstrap (Lane root)
 ```
 
 **Key parallelization opportunities:**
+
 - **Phase 1 vs Phase 2** — infra and code are fully independent. Two developers (or two subagents) can take all 6 infra tasks (T06-T11) and all 11 foundation tasks (T12-T22) at the same time.
 - **Phase 4 (T25-T29)** — 5 query modules can each be a separate task with no shared state.
 - **Phase 6 (T37-T40)** — once Overview pattern (T36) is established, the other 3 dashboards plus the seed script run in parallel.
@@ -4857,6 +5690,7 @@ Phase 0 (T01-T05) — strict sequential bootstrap (Lane root)
 - **Phase 9 (T58-T62)** — all cross-cutting work runs in parallel.
 
 **Suggested execution roles** (when working with subagent-driven-development):
+
 - **Worker A**: Phase 1 (infra) → Phase 9 (cross-cutting)
 - **Worker B**: Phase 2 (foundation) → Phase 4 (queries) → Phase 6 (tableros)
 - **Worker C**: Phase 3 (auth) → Phase 5 (layout) → Phase 7 (tag quality)
@@ -4869,24 +5703,24 @@ Phase 0 (T01-T05) — strict sequential bootstrap (Lane root)
 
 Quick check against the spec sections:
 
-| Spec section | Plan task(s) |
-|---|---|
-| 1. Contexto y motivación | (informational, no task) |
-| 2. Decisiones registradas | All tasks together honor the 16 decisions |
-| 3. Arquitectura general | T13, T19, T20, T21, T22 (foundational adapters) |
-| 4. Modelo de datos Postgres | T14, T15, T16, T17, T18 |
-| 5. Tableros prefab — navegación | T30, T31, T32, T33, T34, T35 |
-| 5.2-5.6 Tableros 1-5 | T36, T37, T38, T39 (T40 seeds), T46-T49 (Tag Quality) |
-| 5.5 Tag Quality (8 dim, 6 tabs) | T41, T42, T43, T44, T45, T46, T47, T48, T49 |
-| 6. Chat IA | T50, T51, T52, T53, T54, T55, T56, T57 |
-| 7. Filtros, navegación | T31, T32, T33, T34, T36 (parser) |
-| 8.1 Auth | T23, T24 |
-| 8.2 Secrets — dos vaults | T08 (kv-finaiops), T09 (role assignment), T13 (loader) |
-| 8.3 Deployment | T06, T09, T10, T11, T65 |
-| 8.4 Observability | T58, T59, T60, T62 |
-| 8.5 Costos | (operational, tracked via T60 token logging) |
-| 9. Repo + testing + DoD | T01-T05 (repo), T12 (vitest), T63 (playwright), T64 (evals), T66 (docs), T67 (DoD) |
-| 10. Riesgos | Mitigations spread across tasks (cache T61, retry in T55, guard T50, allowlist T23-T24) |
+| Spec section                    | Plan task(s)                                                                            |
+| ------------------------------- | --------------------------------------------------------------------------------------- |
+| 1. Contexto y motivación        | (informational, no task)                                                                |
+| 2. Decisiones registradas       | All tasks together honor the 16 decisions                                               |
+| 3. Arquitectura general         | T13, T19, T20, T21, T22 (foundational adapters)                                         |
+| 4. Modelo de datos Postgres     | T14, T15, T16, T17, T18                                                                 |
+| 5. Tableros prefab — navegación | T30, T31, T32, T33, T34, T35                                                            |
+| 5.2-5.6 Tableros 1-5            | T36, T37, T38, T39 (T40 seeds), T46-T49 (Tag Quality)                                   |
+| 5.5 Tag Quality (8 dim, 6 tabs) | T41, T42, T43, T44, T45, T46, T47, T48, T49                                             |
+| 6. Chat IA                      | T50, T51, T52, T53, T54, T55, T56, T57                                                  |
+| 7. Filtros, navegación          | T31, T32, T33, T34, T36 (parser)                                                        |
+| 8.1 Auth                        | T23, T24                                                                                |
+| 8.2 Secrets — dos vaults        | T08 (kv-finaiops), T09 (role assignment), T13 (loader)                                  |
+| 8.3 Deployment                  | T06, T09, T10, T11, T65                                                                 |
+| 8.4 Observability               | T58, T59, T60, T62                                                                      |
+| 8.5 Costos                      | (operational, tracked via T60 token logging)                                            |
+| 9. Repo + testing + DoD         | T01-T05 (repo), T12 (vitest), T63 (playwright), T64 (evals), T66 (docs), T67 (DoD)      |
+| 10. Riesgos                     | Mitigations spread across tasks (cache T61, retry in T55, guard T50, allowlist T23-T24) |
 
 **Placeholder scan:** Searching for "TBD", "TODO", "fill in", "etc"... none in the plan body. Each task has concrete code or a precise instruction.
 
@@ -4907,12 +5741,3 @@ Two execution options:
 **2. Inline Execution** — Execute tasks in this session sequentially using the executing-plans skill, with batch checkpoints for review. Slower but simpler.
 
 **Which approach?**
-
-
-
-
-
-
-
-
-

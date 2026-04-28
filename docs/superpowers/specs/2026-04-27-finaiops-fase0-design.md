@@ -32,13 +32,13 @@ Este spec cubre **Fase 0 (single-tenant)**. Las features 1-5 y 7 se entregan com
 
 ### Roadmap completo (referencia)
 
-| Fase | Scope | Spec |
-|---|---|---|
-| **Fase 0 (este doc)** | 6 de las 7 features. 5 tableros prefab + chat IA con creación de tableros. Single-tenant. | Este documento |
-| **Fase 0.5** | Etiquetas propias sticky (modalidades 1, 2, 3, 5: overlay, reglas, taxonomías, business mapping). Read-time enrichment. | Brainstorming separado |
-| **Fase 1** | Multi-tenant asistido (selector de cliente, RLS, roles, SP por cliente). Tableros 6-9 (Commitments, Unit Economics, Marketplace, Invoice). | Brainstorming separado |
-| **Fase 2** | Chat IA agentico (modificar reglas/taxonomías vía chat con guardrails). Forecast + Recommendations cuando estén `kpi-platform` y Azure Advisor disponibles. | Brainstorming separado |
-| **Fase 3** | SaaS público (signup self-serve, billing del producto, compliance, multicloud). | Brainstorming separado |
+| Fase                  | Scope                                                                                                                                                       | Spec                   |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| **Fase 0 (este doc)** | 6 de las 7 features. 5 tableros prefab + chat IA con creación de tableros. Single-tenant.                                                                   | Este documento         |
+| **Fase 0.5**          | Etiquetas propias sticky (modalidades 1, 2, 3, 5: overlay, reglas, taxonomías, business mapping). Read-time enrichment.                                     | Brainstorming separado |
+| **Fase 1**            | Multi-tenant asistido (selector de cliente, RLS, roles, SP por cliente). Tableros 6-9 (Commitments, Unit Economics, Marketplace, Invoice).                  | Brainstorming separado |
+| **Fase 2**            | Chat IA agentico (modificar reglas/taxonomías vía chat con guardrails). Forecast + Recommendations cuando estén `kpi-platform` y Azure Advisor disponibles. | Brainstorming separado |
+| **Fase 3**            | SaaS público (signup self-serve, billing del producto, compliance, multicloud).                                                                             | Brainstorming separado |
 
 ### Persona primaria
 
@@ -48,24 +48,24 @@ Este spec cubre **Fase 0 (single-tenant)**. Las features 1-5 y 7 se entregan com
 
 ## 2. Decisiones de diseño (registro)
 
-| # | Decisión | Elección |
-|---|---|---|
-| 1 | Filosofía del producto | Híbrido — tableros prefab + chat IA siempre presente como command palette |
-| 2 | Persona primaria | FinOps Practitioner |
-| 3 | Modelo de tenancy destino | SaaS multi-tenant (Fase 3); Fase 0 es single-tenant |
-| 4 | Scope del spec | Fase 0 (las 7 features menos sticky tags) |
-| 5 | Etiquetas propias sticky | Diferidas a Fase 0.5 con su propio brainstorming |
-| 6 | Tableros prefab Fase 0 | Overview, Cost Trends, Anomalies, Tag Quality (8 dimensiones, IA-asistido), Spending by App/Team |
-| 7 | Capacidad chat IA | Nivel C: Q&A + visualizaciones + crear tableros guardables (sin acciones agénticas) |
-| 8 | Stack frontend | Next.js 15 (App Router) + React + TypeScript + Tailwind + shadcn/ui + Tremor |
-| 9 | Charts | Tremor (FinOps-friendly, KPI/Area/BarList/Treemap nativos) |
-| 10 | Persistencia OLTP | Postgres en Azure Database for PostgreSQL Flexible Server |
-| 11 | ORM | Drizzle (SQL-first, integra con server actions) |
-| 12 | Driver Fabric | mssql (Node) sobre el SQL endpoint existente |
-| 13 | LLM | Claude Sonnet 4.6 default + toggle Opus 4.7 para "deep analysis"; prompt caching del schema |
-| 14 | Auth | NextAuth v5 + Azure AD provider + Drizzle adapter + allowlist de emails |
-| 15 | Plataforma de deploy | Azure Container Apps + Container Registry + Bicep |
-| 16 | Secrets | Dos Key Vaults: `kv-kpi-platform` (existente, scoped al secret `fabric-creds-test`) + `kv-finaiops` (nuevo, todo lo demás) |
+| #   | Decisión                  | Elección                                                                                                                   |
+| --- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Filosofía del producto    | Híbrido — tableros prefab + chat IA siempre presente como command palette                                                  |
+| 2   | Persona primaria          | FinOps Practitioner                                                                                                        |
+| 3   | Modelo de tenancy destino | SaaS multi-tenant (Fase 3); Fase 0 es single-tenant                                                                        |
+| 4   | Scope del spec            | Fase 0 (las 7 features menos sticky tags)                                                                                  |
+| 5   | Etiquetas propias sticky  | Diferidas a Fase 0.5 con su propio brainstorming                                                                           |
+| 6   | Tableros prefab Fase 0    | Overview, Cost Trends, Anomalies, Tag Quality (8 dimensiones, IA-asistido), Spending by App/Team                           |
+| 7   | Capacidad chat IA         | Nivel C: Q&A + visualizaciones + crear tableros guardables (sin acciones agénticas)                                        |
+| 8   | Stack frontend            | Next.js 15 (App Router) + React + TypeScript + Tailwind + shadcn/ui + Tremor                                               |
+| 9   | Charts                    | Tremor (FinOps-friendly, KPI/Area/BarList/Treemap nativos)                                                                 |
+| 10  | Persistencia OLTP         | Postgres en Azure Database for PostgreSQL Flexible Server                                                                  |
+| 11  | ORM                       | Drizzle (SQL-first, integra con server actions)                                                                            |
+| 12  | Driver Fabric             | mssql (Node) sobre el SQL endpoint existente                                                                               |
+| 13  | LLM                       | Claude Sonnet 4.6 default + toggle Opus 4.7 para "deep analysis"; prompt caching del schema                                |
+| 14  | Auth                      | NextAuth v5 + Azure AD provider + Drizzle adapter + allowlist de emails                                                    |
+| 15  | Plataforma de deploy      | Azure Container Apps + Container Registry + Bicep                                                                          |
+| 16  | Secrets                   | Dos Key Vaults: `kv-kpi-platform` (existente, scoped al secret `fabric-creds-test`) + `kv-finaiops` (nuevo, todo lo demás) |
 
 ---
 
@@ -133,6 +133,7 @@ Este spec cubre **Fase 0 (single-tenant)**. Las features 1-5 y 7 se entregan com
 ## 4. Modelo de datos Postgres
 
 **Convenciones:**
+
 - ORM Drizzle (SQL-first, migrations con `drizzle-kit`).
 - Naming `snake_case` (consistente con FOCUS).
 - IDs UUID v7 (sortable, mejor btree perf que v4).
@@ -141,46 +142,46 @@ Este spec cubre **Fase 0 (single-tenant)**. Las features 1-5 y 7 se entregan com
 
 ### 4.1 Identidad (NextAuth)
 
-| Tabla | Propósito | Columnas clave |
-|---|---|---|
-| `users` | Perfil del usuario | `id`, `azure_oid`, `email`, `name`, `preferences (jsonb)`, timestamps |
-| `accounts`, `sessions`, `verification_tokens` | NextAuth Drizzle adapter (estándar) | — |
+| Tabla                                         | Propósito                           | Columnas clave                                                        |
+| --------------------------------------------- | ----------------------------------- | --------------------------------------------------------------------- |
+| `users`                                       | Perfil del usuario                  | `id`, `azure_oid`, `email`, `name`, `preferences (jsonb)`, timestamps |
+| `accounts`, `sessions`, `verification_tokens` | NextAuth Drizzle adapter (estándar) | —                                                                     |
 
 ### 4.2 Tableros
 
-| Tabla | Propósito | Columnas clave |
-|---|---|---|
-| `dashboards` | Tablero (prefab del sistema o creado por usuario) | `id`, `owner_id`, `name`, `description`, `is_system (bool)`, `is_pinned`, `slug`, `default_filters (jsonb)`, `layout (jsonb)`, `archived_at`, timestamps |
-| `dashboard_charts` | Charts dentro de un tablero | `id`, `dashboard_id`, `chart_type`, `title`, `query_config (jsonb)`, `display_config (jsonb)`, `position (jsonb {x,y,w,h})`, `source (system\|user\|ai)`, `generated_chart_id (nullable)`, timestamps |
+| Tabla              | Propósito                                         | Columnas clave                                                                                                                                                                                        |
+| ------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dashboards`       | Tablero (prefab del sistema o creado por usuario) | `id`, `owner_id`, `name`, `description`, `is_system (bool)`, `is_pinned`, `slug`, `default_filters (jsonb)`, `layout (jsonb)`, `archived_at`, timestamps                                              |
+| `dashboard_charts` | Charts dentro de un tablero                       | `id`, `dashboard_id`, `chart_type`, `title`, `query_config (jsonb)`, `display_config (jsonb)`, `position (jsonb {x,y,w,h})`, `source (system\|user\|ai)`, `generated_chart_id (nullable)`, timestamps |
 
 Los 5 tableros prefab se seedean con `is_system=true` al deploy. Cuando el usuario los modifica, se crea una copia personal.
 
 ### 4.3 Chat IA
 
-| Tabla | Propósito | Columnas clave |
-|---|---|---|
-| `conversations` | Sesión de chat | `id`, `owner_id`, `title`, `active_dashboard_id (nullable)`, `archived_at`, timestamps |
-| `messages` | Turnos del chat (incluye tool_use blocks) | `id`, `conversation_id`, `role (user\|assistant\|tool)`, `content (jsonb)`, `token_usage (jsonb)`, `created_at` |
-| `generated_charts` | Charts producidos por la IA | `id`, `conversation_id`, `message_id`, `chart_type`, `query_config`, `display_config`, `sql_query`, `executed_at`, `dashboard_id (nullable)` |
+| Tabla              | Propósito                                 | Columnas clave                                                                                                                               |
+| ------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `conversations`    | Sesión de chat                            | `id`, `owner_id`, `title`, `active_dashboard_id (nullable)`, `archived_at`, timestamps                                                       |
+| `messages`         | Turnos del chat (incluye tool_use blocks) | `id`, `conversation_id`, `role (user\|assistant\|tool)`, `content (jsonb)`, `token_usage (jsonb)`, `created_at`                              |
+| `generated_charts` | Charts producidos por la IA               | `id`, `conversation_id`, `message_id`, `chart_type`, `query_config`, `display_config`, `sql_query`, `executed_at`, `dashboard_id (nullable)` |
 
 ### 4.4 Tag Quality
 
-| Tabla | Propósito | Columnas clave |
-|---|---|---|
-| `consistency_findings` | Clusters detectados (algoritmo + IA). Persisten para review progresivo. | `id`, `tag_key`, `scope_sub_account_id`, `scope_period_start`, `detected_at`, `detection_method`, `cluster_members (jsonb)`, `proposed_canonical`, `confidence`, `ai_rationale`, `estimated_impact_usd`, `user_decision (pending\|confirmed\|rejected\|modified)`, `user_canonical_override`, `user_decided_by`, `user_decided_at`, `user_notes` |
-| `tag_quality_runs` | Histórico de ejecuciones del análisis | `id`, `scope`, `score`, `findings_count`, `executed_at`, `duration_ms`, `cost_usd` |
-| `tag_validation_rules` | Configuración: tags requeridos, allowlist por key, naming regex, weights del score | `id`, `owner_id`, `tag_key`, `is_required`, `allowed_values (jsonb)`, `naming_regex`, `weight_in_score`, timestamps |
+| Tabla                  | Propósito                                                                          | Columnas clave                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `consistency_findings` | Clusters detectados (algoritmo + IA). Persisten para review progresivo.            | `id`, `tag_key`, `scope_sub_account_id`, `scope_period_start`, `detected_at`, `detection_method`, `cluster_members (jsonb)`, `proposed_canonical`, `confidence`, `ai_rationale`, `estimated_impact_usd`, `user_decision (pending\|confirmed\|rejected\|modified)`, `user_canonical_override`, `user_decided_by`, `user_decided_at`, `user_notes` |
+| `tag_quality_runs`     | Histórico de ejecuciones del análisis                                              | `id`, `scope`, `score`, `findings_count`, `executed_at`, `duration_ms`, `cost_usd`                                                                                                                                                                                                                                                               |
+| `tag_validation_rules` | Configuración: tags requeridos, allowlist por key, naming regex, weights del score | `id`, `owner_id`, `tag_key`, `is_required`, `allowed_values (jsonb)`, `naming_regex`, `weight_in_score`, timestamps                                                                                                                                                                                                                              |
 
 ### 4.5 Filtros y vistas guardadas
 
-| Tabla | Propósito | Columnas clave |
-|---|---|---|
+| Tabla           | Propósito                       | Columnas clave                                                                                     |
+| --------------- | ------------------------------- | -------------------------------------------------------------------------------------------------- |
 | `saved_filters` | Combinación de filtros nombrada | `id`, `owner_id`, `name`, `scope ('global'\|'dashboard:<id>')`, `filter_state (jsonb)`, timestamps |
 
 ### 4.6 Audit log
 
-| Tabla | Propósito | Columnas clave |
-|---|---|---|
+| Tabla       | Propósito                         | Columnas clave                                                                                                                        |
+| ----------- | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `audit_log` | Trail de cambios (no de lecturas) | `id`, `user_id`, `entity_type`, `entity_id`, `action ('create'\|'update'\|'delete')`, `before (jsonb)`, `after (jsonb)`, `created_at` |
 
 Retención: 6 meses. Volumen bajo (cambios de configuración, no queries).
@@ -232,6 +233,7 @@ Retención: 6 meses. Volumen bajo (cambios de configuración, no queries).
 **Propósito:** primera pantalla cuando aterrizás. Responde "¿cómo vamos este mes?".
 
 **Charts:**
+
 - KPI row (4 tiles): `Total mes en curso (USD)` | `vs mes anterior` (delta + sparkline) | `# anomalías abiertas` | `% cobertura de tags`.
 - Big chart: gasto diario últimos 90 días, área apilada por `service_category`. Marca anomalías con dots rojos.
 - Top 10 servicios del mes (BarList Tremor).
@@ -248,6 +250,7 @@ Retención: 6 meses. Volumen bajo (cambios de configuración, no queries).
 **Propósito:** análisis de gasto en el tiempo con drill-down completo.
 
 **Charts:**
+
 - Time-series principal: línea/área de gasto. Toggle granularidad (día/semana/mes). Toggle stack-by (`service_name`, `service_category`, `sub_account_name`, `region`, `charge_category`).
 - Tabla detalle: una fila por dimensión seleccionada con totales, promedio y tendencia (sparkline).
 - Comparador: superpone período anterior (línea punteada) para visualizar MoM/YoY.
@@ -263,6 +266,7 @@ Retención: 6 meses. Volumen bajo (cambios de configuración, no queries).
 **Propósito:** revisar outliers detectados, priorizarlos.
 
 **Charts:**
+
 - Tabla principal: anomalías ordenadas por `z_score` desc. Columnas: fecha, sub, servicio, gasto del día, baseline 30d, z-score, severity (low/medium/high calculada en frontend), estado (open/dismissed).
 - Mini-chart por fila (expandible): time-series del recurso/servicio con baseline + banda de confianza.
 - Filtros laterales: severity, sub_account, service, fecha.
@@ -279,16 +283,16 @@ Es el tablero más rico del MVP, con 8 dimensiones de calidad y asistencia IA. *
 
 #### 5.5.1 Modelo de calidad
 
-| # | Dimensión | Qué mide | Detección |
-|---|---|---|---|
-| 1 | **Cobertura** | % recursos / costo con tag clave presente | Determinística sobre `monthly_spend_by_tag` (bucket `_untagged_`) |
-| 2 | **Consistencia** | Variaciones del mismo concepto: `Prod`/`prod`/`PROD`/`Prd`/`Production`. Typos, case, separadores. | **IA + algoritmo** — clustering Levenshtein + LLM refinement |
-| 3 | **Alineación al negocio** | Valores corresponden a entidades reales | Comparación contra catálogo + patrones genéricos |
-| 4 | **Especificidad** | Tags vacíos/placeholder (`test`, `tbd`, `null`, single-char) | Lista de patrones + IA |
-| 5 | **Completitud del set** | Recursos con `Application` pero sin `Environment` | Determinística contra set de tags requeridos |
-| 6 | **Drift / Staleness** | Recursos que perdieron tags o cambiaron sin razón | Comparación temporal entre meses |
-| 7 | **Sprawl** | Cardinality alta (`Owner` con 500 valores únicos) | Conteo + thresholds configurables |
-| 8 | **Naming convention compliance** | Estándar de la org (lowercase + dash, prefijos) | Reglas regex configurables |
+| #   | Dimensión                        | Qué mide                                                                                           | Detección                                                         |
+| --- | -------------------------------- | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 1   | **Cobertura**                    | % recursos / costo con tag clave presente                                                          | Determinística sobre `monthly_spend_by_tag` (bucket `_untagged_`) |
+| 2   | **Consistencia**                 | Variaciones del mismo concepto: `Prod`/`prod`/`PROD`/`Prd`/`Production`. Typos, case, separadores. | **IA + algoritmo** — clustering Levenshtein + LLM refinement      |
+| 3   | **Alineación al negocio**        | Valores corresponden a entidades reales                                                            | Comparación contra catálogo + patrones genéricos                  |
+| 4   | **Especificidad**                | Tags vacíos/placeholder (`test`, `tbd`, `null`, single-char)                                       | Lista de patrones + IA                                            |
+| 5   | **Completitud del set**          | Recursos con `Application` pero sin `Environment`                                                  | Determinística contra set de tags requeridos                      |
+| 6   | **Drift / Staleness**            | Recursos que perdieron tags o cambiaron sin razón                                                  | Comparación temporal entre meses                                  |
+| 7   | **Sprawl**                       | Cardinality alta (`Owner` con 500 valores únicos)                                                  | Conteo + thresholds configurables                                 |
+| 8   | **Naming convention compliance** | Estándar de la org (lowercase + dash, prefijos)                                                    | Reglas regex configurables                                        |
 
 **Tag Quality Score (0-100):** compuesto con pesos configurables por dimensión. Aparece en KPI top y en sidebar como métrica de gobernanza.
 
@@ -323,10 +327,12 @@ Es el tablero más rico del MVP, con 8 dimensiones de calidad y asistencia IA. *
 4. **Persistencia**: `consistency_findings` con review progresivo del usuario.
 
 **División de trabajo:**
+
 - Algoritmo (sin LLM) maneja ~70% del problema: case, separadores, typos cortos.
 - IA maneja: validación de falsos positivos (`client-a` vs `client-b` no son lo mismo aunque Levenshtein bajo), detección semántica, selección de canonical, rationale legible.
 
 **Edge cases protegidos:**
+
 - `client-a` / `client-b` → IA detecta sufijos identificadores únicos, confidence baja.
 - `prod-us` / `prod-eu` → IA detecta sufijos regionales, los marca como intencionalmente distintos.
 - Confidence < 80% → finding queda `pending`, no se sugiere acción automática.
@@ -366,6 +372,7 @@ Es el tablero más rico del MVP, con 8 dimensiones de calidad y asistencia IA. *
 **Acción Fase 0.5+:** un click crea automáticamente la regla (modalidad 2): "if `Application IN [variantes]` then assign `Application = Production`".
 
 **Costo LLM:**
+
 - Cardinalities típicas: 5-50 valores únicos por tag_key importante.
 - Filtrado previo: tag_keys con cardinality < 5 no necesitan análisis. Cardinality > 500 → top 50 al LLM.
 - ~10-30 LLM calls por corrida nightly. ~$0.05-0.20/día con prompt caching.
@@ -395,6 +402,7 @@ Cubre las dimensiones **6 (Drift / Staleness)** y la evolución temporal de las 
 Prompts abiertos. La IA usa las tools del chat principal + `compute_tag_quality_findings(scope, dimension)`.
 
 Ejemplos:
+
 - _"¿Cuál es mi mayor problema de gobernanza ahora?"_
 - _"¿Qué arreglo primero por impacto?"_
 - _"Plan de tagging para subir score 20 puntos en Q2."_
@@ -410,6 +418,7 @@ Ejemplos:
 **Propósito:** asignación: "¿cuánto está gastando cada aplicación / equipo?". Vista que el Practitioner comparte con Engineering Leaders y Finance.
 
 **Charts:**
+
 - Treemap: gasto por valor de tag (configurable). Tamaño = $ del mes. Color = delta MoM.
 - Tabla resumen: una fila por valor con $ mes, $ mes anterior, delta %, # recursos, top servicio.
 - Selector de "vista" (Fase 0): `Application (tag)` | `Environment (tag)` | `<otra tag key disponible>`. **En Fase 0.5 se suman**: `Cost Center (mapping)` | `Team (mapping)` | `Taxonomía: <nombre>`.
@@ -454,15 +463,15 @@ Usuario ve:
 
 ### 6.2 Tools disponibles
 
-| Tool | Propósito | Contra qué corre |
-|---|---|---|
-| `run_focus_query(sql, label)` | SELECT contra Fabric | SQL endpoint Fabric (read-only) |
-| `run_app_query(sql, label)` | SELECT contra Postgres | Postgres |
-| `propose_chart(query_label, chart_type, config)` | Renderizar resultado anterior. `chart_type` ∈ `line\|bar\|area\|pie\|table\|kpi\|treemap` | Frontend (Tremor) |
-| `save_chart_to_dashboard(chart_id, target)` | Pinear chart. `target='existing:<id>'` o `target='new:<name>'` | Postgres |
-| `compute_tag_quality_findings(scope, dimension)` | Pipeline Tag Quality | Mix Fabric + Postgres + LLM interno |
-| `list_dashboards()` | Listar tableros del usuario | Postgres |
-| `read_dashboard(id)` | Leer config de tablero | Postgres |
+| Tool                                             | Propósito                                                                                 | Contra qué corre                    |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------- | ----------------------------------- |
+| `run_focus_query(sql, label)`                    | SELECT contra Fabric                                                                      | SQL endpoint Fabric (read-only)     |
+| `run_app_query(sql, label)`                      | SELECT contra Postgres                                                                    | Postgres                            |
+| `propose_chart(query_label, chart_type, config)` | Renderizar resultado anterior. `chart_type` ∈ `line\|bar\|area\|pie\|table\|kpi\|treemap` | Frontend (Tremor)                   |
+| `save_chart_to_dashboard(chart_id, target)`      | Pinear chart. `target='existing:<id>'` o `target='new:<name>'`                            | Postgres                            |
+| `compute_tag_quality_findings(scope, dimension)` | Pipeline Tag Quality                                                                      | Mix Fabric + Postgres + LLM interno |
+| `list_dashboards()`                              | Listar tableros del usuario                                                               | Postgres                            |
+| `read_dashboard(id)`                             | Leer config de tablero                                                                    | Postgres                            |
 
 **Sin tool de "modificar" en Fase 0.** Modificar reglas/taxonomías/mappings vía chat se introduce en Fase 0.5/1 con guardrails extra (confirmación, rollback, audit).
 
@@ -481,12 +490,14 @@ Si SQL inválido, tool retorna error estructurado y modelo reintenta (loop inter
 ### 6.4 Contexto y prompt caching
 
 **System prompt** (cached, ~3-4K tokens):
+
 - Identidad: "Asistente FinOps que ayuda al Practitioner."
 - Schema gold detallado: cada tabla con columnas, tipos, semántica, ejemplos.
-- Convenciones del data layer: snake_case, `_untagged_`, multi-currency, `sub_account_id` como discriminador.
+- Convenciones del data layer: snake*case, `\_untagged*`, multi-currency, `sub_account_id` como discriminador.
 - Estilo: conciso, números concretos, sugerir charts cuando aplique, citar la query.
 
 **User context** (no cached, ~500-2K tokens):
+
 - Últimos 20 turnos (truncados si largos).
 - Tablero activo: nombre, filtros aplicados, charts visibles (resumen).
 - Filtros globales activos.
@@ -508,6 +519,7 @@ Si SQL inválido, tool retorna error estructurado y modelo reintenta (loop inter
 - `generated_charts`: cada chart producido. Si se pinea (`save_chart_to_dashboard`), se crea `dashboard_charts` que referencia.
 
 **Lifecycle:**
+
 - Auto-creadas al primer mensaje.
 - Archivable (`archived_at`) — desaparece del sidebar pero persiste.
 - Sin auto-eliminación. Retención indefinida en Fase 0.
@@ -537,31 +549,31 @@ Si SQL inválido, tool retorna error estructurado y modelo reintenta (loop inter
 
 **Globales** (TopBar, viajan entre tableros):
 
-| Filtro | Tipo | Default |
-|---|---|---|
-| `sub_account_id` | multi-select | "Todas" |
-| `date_range` | preset + custom | "Mes en curso" |
-| `billing_currency` | single | "USD" |
+| Filtro             | Tipo            | Default        |
+| ------------------ | --------------- | -------------- |
+| `sub_account_id`   | multi-select    | "Todas"        |
+| `date_range`       | preset + custom | "Mes en curso" |
+| `billing_currency` | single          | "USD"          |
 
 **Locales** (varían por tablero):
 
-| Tablero | Filtros locales |
-|---|---|
-| Overview | (ninguno) |
-| Trends | granularidad, dimensión de stack |
-| Anomalies | severity, status, z_score min |
-| Tag Quality | tag_key activo, tab activo |
-| Spending by App | vista (tag key) |
+| Tablero         | Filtros locales                  |
+| --------------- | -------------------------------- |
+| Overview        | (ninguno)                        |
+| Trends          | granularidad, dimensión de stack |
+| Anomalies       | severity, status, z_score min    |
+| Tag Quality     | tag_key activo, tab activo       |
+| Spending by App | vista (tag key)                  |
 
 Globales se aplican automáticamente cuando aplican; user puede sobreescribir localmente; al navegar, globales vuelven al estado original.
 
 ### 7.2 Fuente de verdad
 
-| Capa | Qué guarda | Persistencia |
-|---|---|---|
-| URL querystring | Filtros activos | Por sesión (shareable) |
-| Postgres `saved_filters` | Combinaciones con nombre | Permanente |
-| localStorage | Preferencias UI (sidebar, tema) | Permanente local |
+| Capa                     | Qué guarda                      | Persistencia           |
+| ------------------------ | ------------------------------- | ---------------------- |
+| URL querystring          | Filtros activos                 | Por sesión (shareable) |
+| Postgres `saved_filters` | Combinaciones con nombre        | Permanente             |
+| localStorage             | Preferencias UI (sidebar, tema) | Permanente local       |
 
 **Library**: `nuqs` (Next.js URL state, typesafe, server+client).
 
@@ -591,26 +603,26 @@ Búsqueda fuzzy con `cmdk` (lib usada por shadcn/ui). Lista tableros prefab + cu
 
 ### 7.6 Atajos de teclado
 
-| Combo | Acción |
-|---|---|
-| `⌘+K` | Command palette |
-| `⌘+1`...`⌘+5` | Saltar a tablero prefab N |
-| `⌘+⇧+K` | Nueva conversación |
-| `⌘+/` | Foco en filtro fecha |
-| `⌘+S` | Guardar vista |
-| `⌘+\` | Toggle sidebar |
-| `⌘+J` | Toggle chat |
-| `Esc` | Cerrar modal/chat |
-| `?` | Overlay de atajos |
-| `g` luego `o/t/a/q/s` | Goto tablero (vim-style) |
+| Combo                 | Acción                    |
+| --------------------- | ------------------------- |
+| `⌘+K`                 | Command palette           |
+| `⌘+1`...`⌘+5`         | Saltar a tablero prefab N |
+| `⌘+⇧+K`               | Nueva conversación        |
+| `⌘+/`                 | Foco en filtro fecha      |
+| `⌘+S`                 | Guardar vista             |
+| `⌘+\`                 | Toggle sidebar            |
+| `⌘+J`                 | Toggle chat               |
+| `Esc`                 | Cerrar modal/chat         |
+| `?`                   | Overlay de atajos         |
+| `g` luego `o/t/a/q/s` | Goto tablero (vim-style)  |
 
 ### 7.7 Layout responsive
 
-| Breakpoint | Sidebar | Chat panel |
-|---|---|---|
-| ≥1280 | Expandido | Side-by-side (70/30) |
-| 768-1279 | Rail expandible | Overlay drawer |
-| <768 | Bottom nav | Full-screen modal |
+| Breakpoint | Sidebar         | Chat panel           |
+| ---------- | --------------- | -------------------- |
+| ≥1280      | Expandido       | Side-by-side (70/30) |
+| 768-1279   | Rail expandible | Overlay drawer       |
+| <768       | Bottom nav      | Full-screen modal    |
 
 ### 7.8 Theme
 
@@ -632,6 +644,7 @@ Modo claro / oscuro / sistema (shadcn defaults). Persistido en localStorage. Sin
 **Stack**: NextAuth v5 + Azure AD (Microsoft Entra) + Drizzle adapter sobre Postgres.
 
 **Configuración:**
+
 - **Tenant**: Azure AD corporativo (`tenantId` del Key Vault).
 - **App registration**: redirect `https://finaiops.<dominio>/api/auth/callback/azure-ad`. Permission `email + openid + profile`.
 - **Session storage**: Postgres (no JWT-only) — permite invalidar server-side y prepara multi-tenant.
@@ -641,12 +654,13 @@ Modo claro / oscuro / sistema (shadcn defaults). Persistido en localStorage. Sin
 
 **Decisión**: separación de blast radius con vault propio del frontend + reuso scoped del vault del data layer.
 
-| Vault | Existente/Nuevo | Contenido | Permiso del Container App |
-|---|---|---|---|
-| `kv-kpi-platform` | Existente (data layer) | `fabric-creds-test` | Rol `Key Vault Secrets User` **scoped al secret específico** (RBAC a nivel de secret) |
-| `kv-finaiops` | Nuevo | `postgres-connection-string`, `anthropic-api-key`, `nextauth-secret`, `azure-ad-client-secret` | Rol `Key Vault Secrets User` (full vault) |
+| Vault             | Existente/Nuevo        | Contenido                                                                                      | Permiso del Container App                                                             |
+| ----------------- | ---------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `kv-kpi-platform` | Existente (data layer) | `fabric-creds-test`                                                                            | Rol `Key Vault Secrets User` **scoped al secret específico** (RBAC a nivel de secret) |
+| `kv-finaiops`     | Nuevo                  | `postgres-connection-string`, `anthropic-api-key`, `nextauth-secret`, `azure-ad-client-secret` | Rol `Key Vault Secrets User` (full vault)                                             |
 
 **Razones:**
+
 - `fabric-creds-test` es del data layer; lo crea/rota/gobierna ese equipo.
 - Secretos del frontend son del frontend; aislamiento de blast radius.
 - Multi-tenant Fase 1: secretos por cliente irán en `kv-finaiops` (o en vaults por cliente). `kv-kpi-platform` queda limpio.
@@ -662,12 +676,14 @@ Modo claro / oscuro / sistema (shadcn defaults). Persistido en localStorage. Sin
 **Plataforma**: Azure Container Apps.
 
 **Pipeline GitHub Actions**:
+
 - PR: `pnpm typecheck && pnpm lint && pnpm test && pnpm build`
 - Main: build → push a ACR → `az containerapp update` (rolling).
 
 **Container Registry**: ACR Basic SKU.
 
 **Environments**:
+
 - `dev`: local, no deployed.
 - **`prod`**: único deployed en Fase 0.
 - `staging`: agregar en Fase 0.5.
@@ -675,6 +691,7 @@ Modo claro / oscuro / sistema (shadcn defaults). Persistido en localStorage. Sin
 **Build**: Dockerfile multistage con `output: 'standalone'` (~150 MB).
 
 **Networking**:
+
 - Container App con ingress público HTTPS (cert managed).
 - **Egress hacia Fabric**: agregar IP egress del Container App a firewall de workspace Fabric.
 - **Egress hacia Postgres**: Postgres Flex con Private Endpoint en VNet compartida.
@@ -687,12 +704,14 @@ Modo claro / oscuro / sistema (shadcn defaults). Persistido en localStorage. Sin
 ### 8.4 Observability
 
 **Logs estructurados** (pino → Log Analytics):
+
 - Cada request: método, ruta, status, duración, user_id, request_id.
 - Cada query Fabric: SQL, label, duración, rows.
 - Cada call Anthropic: model, input_tokens, cache_read/creation_tokens, output_tokens, duración.
 - Errores: stack + contexto.
 
 **Metrics** (Application Insights):
+
 - HTTP latency p50/p95/p99.
 - Fabric/Postgres query latency.
 - Anthropic API latency + token usage por día/usuario.
@@ -701,6 +720,7 @@ Modo claro / oscuro / sistema (shadcn defaults). Persistido en localStorage. Sin
 **Errors**: App Insights / Sentry opcional. Source maps subidos en build.
 
 **Health endpoint** `/api/health`:
+
 ```json
 {
   "status": "healthy",
@@ -712,16 +732,16 @@ Modo claro / oscuro / sistema (shadcn defaults). Persistido en localStorage. Sin
 
 ### 8.5 Costos estimados Fase 0
 
-| Item | USD/mes |
-|---|---|
-| Container Apps (1-2 replicas, 1 vCPU / 2 GB) | $30-60 |
-| Postgres Flex Server B1ms | $15-25 |
-| Container Registry Basic | $5 |
-| Key Vault (dos vaults, ops) | <$1 |
-| App Insights / Log Analytics (10 GB/mo) | $10-20 |
-| Anthropic Claude (Sonnet 4.6, caching, ~50 conv/día) | $15-40 |
-| Bandwidth + DNS | $5 |
-| **Total estimado** | **$80-160 USD/mes** |
+| Item                                                 | USD/mes             |
+| ---------------------------------------------------- | ------------------- |
+| Container Apps (1-2 replicas, 1 vCPU / 2 GB)         | $30-60              |
+| Postgres Flex Server B1ms                            | $15-25              |
+| Container Registry Basic                             | $5                  |
+| Key Vault (dos vaults, ops)                          | <$1                 |
+| App Insights / Log Analytics (10 GB/mo)              | $10-20              |
+| Anthropic Claude (Sonnet 4.6, caching, ~50 conv/día) | $15-40              |
+| Bandwidth + DNS                                      | $5                  |
+| **Total estimado**                                   | **$80-160 USD/mes** |
 
 Fabric capacity ya pago aparte. Cold start de Container App a `min=0` ahorra ~$30/mes con trade-off de 5s en primer request.
 
@@ -796,13 +816,13 @@ FinAiOps/
 
 ### 9.2 Testing
 
-| Capa | Herramienta | Alcance | Run |
-|---|---|---|---|
-| Unit | Vitest | SQL parser/whitelist, Tag Quality calculators, filter URL encoders, prompt builders, query builders | Cada PR |
-| Integration | Vitest + testcontainers | Postgres adapter (real testcontainer), Fabric adapter (mock), tools del LLM contra adapters mock, NextAuth con IDP mock | Cada PR |
-| E2E | Playwright | Login → cada tablero → filtros → chat (1 query simple) → pin chart | Pre-deploy |
-| LLM evals | Custom runner | ~30 preguntas con outputs esperados (tool calls + chart shape + entities) | Pre-release manual + nightly |
-| Smoke prod | Playwright | Health → login → overview → 1 chat query | Post-deploy |
+| Capa        | Herramienta             | Alcance                                                                                                                 | Run                          |
+| ----------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Unit        | Vitest                  | SQL parser/whitelist, Tag Quality calculators, filter URL encoders, prompt builders, query builders                     | Cada PR                      |
+| Integration | Vitest + testcontainers | Postgres adapter (real testcontainer), Fabric adapter (mock), tools del LLM contra adapters mock, NextAuth con IDP mock | Cada PR                      |
+| E2E         | Playwright              | Login → cada tablero → filtros → chat (1 query simple) → pin chart                                                      | Pre-deploy                   |
+| LLM evals   | Custom runner           | ~30 preguntas con outputs esperados (tool calls + chart shape + entities)                                               | Pre-release manual + nightly |
+| Smoke prod  | Playwright              | Health → login → overview → 1 chat query                                                                                | Post-deploy                  |
 
 **Coverage target**: >70% en `lib/` y `server/services/`.
 **LLM evals threshold**: 80% pass bloquea release.
@@ -812,29 +832,34 @@ FinAiOps/
 #### Por feature
 
 **1. Tableros prefab**
+
 - [ ] 5 tableros renderan con data real
 - [ ] Seed script crea los 5 con charts default
 - [ ] Drill-downs entre tableros funcionan
 - [ ] Tema claro/oscuro
 
 **2. Filtros**
+
 - [ ] Filtros globales (sub, fecha, currency)
 - [ ] Filtros locales por tablero
 - [ ] URL state sincronizado
 - [ ] Saved filters CRUD
 
 **3. Tendencias**
+
 - [ ] Granularidad día/semana/mes
 - [ ] Stack-by configurable
 - [ ] Comparador período anterior
 
 **4. Anomalías**
+
 - [ ] Ranking por z-score
 - [ ] Mini-chart expandible
 - [ ] Severity calculada y filtrable
 - [ ] Acción "dismiss" persistida
 
 **5. Tag Quality** (8 dimensiones)
+
 - [ ] Tag Quality Score 0-100
 - [ ] Cobertura, Consistencia, Alineación, Especificidad, Completitud, Drift, Sprawl, Naming
 - [ ] Pipeline Consistencia (algoritmo + LLM) nightly + on-demand
@@ -844,6 +869,7 @@ FinAiOps/
 **6. ~~Sticky tags~~** → Fase 0.5
 
 **7. Chat IA**
+
 - [ ] 7 tools implementadas
 - [ ] Streaming
 - [ ] SQL guardrails (parser, whitelist, limits)
@@ -882,15 +908,15 @@ FinAiOps/
 
 ## 10. Riesgos y mitigaciones
 
-| Riesgo | Mitigación |
-|---|---|
-| Latencia alta en Tag Quality con cardinality grande | Pre-clustering algorítmico filtra antes del LLM; cap de 50 valores al LLM; pre-computed nightly |
-| Costo LLM sale de control | Prompt caching del schema; tracking de tokens en App Insights; alerta si >$50 USD/día |
-| SP del frontend comprometido | Vault separado (`kv-finaiops`); permiso scoped al secret de Fabric; rotación inmediata vía Bicep |
-| Connection pool a Fabric se agota | Pool size 10 con queue; timeouts; circuit breaker; logs de connection events |
-| Modelo IA genera SQL inválido | Parser whitelist + retry loop máx 3; logs de errores; fallback a "no pude responder" |
-| Falsos positivos en Consistencia | Confidence threshold 80%; user nunca pierde control; decisiones rechazadas se persisten |
-| Migración futura a multi-tenant rompe schema | `owner_id` en cada tabla desde día 1; Drizzle migrations atómicas; tests de schema |
+| Riesgo                                              | Mitigación                                                                                       |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Latencia alta en Tag Quality con cardinality grande | Pre-clustering algorítmico filtra antes del LLM; cap de 50 valores al LLM; pre-computed nightly  |
+| Costo LLM sale de control                           | Prompt caching del schema; tracking de tokens en App Insights; alerta si >$50 USD/día            |
+| SP del frontend comprometido                        | Vault separado (`kv-finaiops`); permiso scoped al secret de Fabric; rotación inmediata vía Bicep |
+| Connection pool a Fabric se agota                   | Pool size 10 con queue; timeouts; circuit breaker; logs de connection events                     |
+| Modelo IA genera SQL inválido                       | Parser whitelist + retry loop máx 3; logs de errores; fallback a "no pude responder"             |
+| Falsos positivos en Consistencia                    | Confidence threshold 80%; user nunca pierde control; decisiones rechazadas se persisten          |
+| Migración futura a multi-tenant rompe schema        | `owner_id` en cada tabla desde día 1; Drizzle migrations atómicas; tests de schema               |
 
 ---
 

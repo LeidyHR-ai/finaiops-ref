@@ -1,0 +1,62 @@
+import { getSpendingByTag } from '@/server/services/spending';
+import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
+import { TreemapCard } from '@/components/charts/treemap';
+import { DataTableCard } from '@/components/charts/data-table';
+
+interface PageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+const VALID_VIEWS = ['Application', 'Environment'];
+
+export default async function SpendingPage({ searchParams }: PageProps) {
+  const sp = await searchParams;
+  const filters = parseGlobalFiltersFromSearchParams(sp);
+  const viewRaw = (Array.isArray(sp.view) ? sp.view[0] : sp.view) as string | undefined;
+  const tagKey = VALID_VIEWS.includes(viewRaw ?? '') ? viewRaw! : 'Application';
+
+  const rows = await getSpendingByTag(filters, tagKey);
+  const fmt = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: filters.cur || 'USD',
+    maximumFractionDigits: 0,
+  });
+
+  const display = rows.map((r) => ({
+    tag_value: r.tag_value,
+    cost_fmt: fmt.format(r.cost),
+    prev_cost_fmt: fmt.format(r.prev_cost),
+    delta_fmt:
+      r.delta_pct === null ? '—' : `${r.delta_pct > 0 ? '+' : ''}${r.delta_pct.toFixed(1)}%`,
+    resources_fmt: String(r.resources),
+  }));
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-end justify-between">
+        <h1 className="text-2xl font-semibold">Spending by App / Team</h1>
+        <div className="text-muted-foreground text-xs">
+          Vista: <strong>{tagKey}</strong>
+        </div>
+      </div>
+
+      <TreemapCard
+        title={`Gasto del mes en curso por ${tagKey}`}
+        data={rows.map((r) => ({ name: r.tag_value, size: r.cost }))}
+        currency={filters.cur || 'USD'}
+      />
+
+      <DataTableCard
+        title="Detalle"
+        data={display}
+        columns={[
+          { key: 'tag_value', header: tagKey },
+          { key: 'cost_fmt', header: 'Mes en curso', align: 'right' },
+          { key: 'prev_cost_fmt', header: 'Mes anterior', align: 'right' },
+          { key: 'delta_fmt', header: 'Δ %', align: 'right' },
+          { key: 'resources_fmt', header: '# recursos', align: 'right' },
+        ]}
+      />
+    </div>
+  );
+}

@@ -20,22 +20,23 @@ Documento autocontenido para que un proyecto **frontend nuevo** consuma los dato
 
 ### 2. Tablas gold — agregaciones listas para dashboards
 
-| Tabla | Granularidad | Para qué sirve |
-|---|---|---|
-| `daily_spend_fact` | día × subscription × región × servicio × charge_category × moneda | gráfico de gasto diario, drill-down por servicio/sub/región |
-| `daily_anomaly_baseline` | día × baseline rolling 30/90 días | detección de outliers (z-score, flag `is_anomaly`) |
-| `monthly_spend_fact` | mes × subscription × servicio × service_category × charge_category × moneda × pricing_currency | reporte mensual de gasto |
-| `monthly_spend_by_tag` | mes × tag explotado (incluye bucket `_untagged_`) | gasto por aplicación, por equipo, por proyecto |
-| `monthly_commitment` | mes × commitment | uso de Reserved Instances / Savings Plans (purchases/utilized/wasted/coverage_percent) |
-| `monthly_invoice` | mes × billing account | totales de factura: total_billed, corrections, taxes, credits |
-| `monthly_marketplace` | mes × publisher third-party | gasto en publishers de Azure Marketplace |
-| `monthly_unit_cost` | mes × resource_type × sku | costo unitario por recurso (cost / quantity) |
-| `monthly_savings_rate` | mes × servicio | (1 - effective_cost / list_cost) por servicio |
-| `monthly_carbon_per_spend` | mes × subscription × región (placeholder) | emisiones (hoy vacío, pendiente Carbon API real) |
+| Tabla                      | Granularidad                                                                                   | Para qué sirve                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `daily_spend_fact`         | día × subscription × región × servicio × charge_category × moneda                              | gráfico de gasto diario, drill-down por servicio/sub/región                            |
+| `daily_anomaly_baseline`   | día × baseline rolling 30/90 días                                                              | detección de outliers (z-score, flag `is_anomaly`)                                     |
+| `monthly_spend_fact`       | mes × subscription × servicio × service_category × charge_category × moneda × pricing_currency | reporte mensual de gasto                                                               |
+| `monthly_spend_by_tag`     | mes × tag explotado (incluye bucket `_untagged_`)                                              | gasto por aplicación, por equipo, por proyecto                                         |
+| `monthly_commitment`       | mes × commitment                                                                               | uso de Reserved Instances / Savings Plans (purchases/utilized/wasted/coverage_percent) |
+| `monthly_invoice`          | mes × billing account                                                                          | totales de factura: total_billed, corrections, taxes, credits                          |
+| `monthly_marketplace`      | mes × publisher third-party                                                                    | gasto en publishers de Azure Marketplace                                               |
+| `monthly_unit_cost`        | mes × resource_type × sku                                                                      | costo unitario por recurso (cost / quantity)                                           |
+| `monthly_savings_rate`     | mes × servicio                                                                                 | (1 - effective_cost / list_cost) por servicio                                          |
+| `monthly_carbon_per_spend` | mes × subscription × región (placeholder)                                                      | emisiones (hoy vacío, pendiente Carbon API real)                                       |
 
 ### 3. Acceso programático — endpoint SQL
 
 **SQL endpoint FQDN:**
+
 ```
 p3ujib3glrcuvkb5nr3vvcjxqu-nqvwv6nwbczevjia5re4p6rlpu.datawarehouse.fabric.microsoft.com
 ```
@@ -45,6 +46,7 @@ p3ujib3glrcuvkb5nr3vvcjxqu-nqvwv6nwbczevjia5re4p6rlpu.datawarehouse.fabric.micro
 **Protocolo:** TDS (SQL Server protocol). Requiere ODBC Driver 18 for SQL Server o equivalente.
 
 **Drivers compatibles:**
+
 - Node.js: [`tedious`](https://www.npmjs.com/package/tedious), [`mssql`](https://www.npmjs.com/package/mssql) (recomendado para Next.js)
 - Python: `pyodbc` con ODBC Driver 18
 - .NET: `Microsoft.Data.SqlClient`
@@ -58,6 +60,7 @@ El frontend nuevo **NO debe usar credenciales de usuario humano**. Debe autentic
 ### Credenciales del SP de prueba
 
 Hay un SP ya creado y listo para usar: **`sp_kpi_reader_test`**
+
 - Tiene rol **Viewer** sobre el workspace `ws-test` en Fabric
 - Las credenciales (clientId, clientSecret, tenantId, workspaceId, lakehouseId, sqlEndpoint) están en **Azure Key Vault**:
   - Vault: `kv-kpi-platform`
@@ -71,6 +74,7 @@ az keyvault secret show --vault-name kv-kpi-platform --name fabric-creds-test --
 ```
 
 Devuelve un JSON:
+
 ```json
 {
   "clientId": "e8aeabf7-b60c-4816-b190-61de876d2857",
@@ -143,6 +147,7 @@ Las 3 subs (FinOps, 12K, CLIENTES-PRODUCCION) viven juntas en `silver_focus_cost
 Los tags (etiquetas que se ponen a los recursos en la nube, ej: `Application=facturacion`) están en la columna `tags`, tipada como `MapType<string, string>` (estructura nativa de Spark Delta).
 
 **Atención:** desde el SQL endpoint (T-SQL), `MapType` no se consulta directamente con `tags['key']` — esa sintaxis es de Spark SQL. Para T-SQL hay dos caminos:
+
 1. **El frontend trae el row entero** y procesa los tags en código de aplicación (recomendado para UI).
 2. Activar pendiente `tags_json` (~10 min de trabajo nuestro) que serializa los tags a JSON string consultable con `JSON_VALUE(tags_json, '$.key')`.
 
@@ -156,14 +161,14 @@ Toda la data está en la moneda original que emite el proveedor (Azure usa USD p
 
 ## Lo que NO está en el data layer (no buscar acá)
 
-| Concepto | Dónde está / dónde irá |
-|---|---|
-| KPIs definidos (formula, target, alertas) | **kpi-platform** (Postgres). El data layer entrega la materia prima, kpi-platform calcula los KPIs. |
-| Presupuestos / forecast | kpi-platform / Cost Management Budgets API (no replicado acá) |
-| Alertas / notificaciones | kpi-platform |
-| Datos de negocio (revenue, headcount, etc.) | kpi-platform — ahí es donde se cruzan con los costos para hacer unit economics |
-| Recommendations / "save money" | Azure Advisor API (no replicado acá) |
-| Datos de otros clouds (GCP, AWS) | Pendiente — multicloud es la fase 2. Hoy solo Azure. |
+| Concepto                                    | Dónde está / dónde irá                                                                              |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| KPIs definidos (formula, target, alertas)   | **kpi-platform** (Postgres). El data layer entrega la materia prima, kpi-platform calcula los KPIs. |
+| Presupuestos / forecast                     | kpi-platform / Cost Management Budgets API (no replicado acá)                                       |
+| Alertas / notificaciones                    | kpi-platform                                                                                        |
+| Datos de negocio (revenue, headcount, etc.) | kpi-platform — ahí es donde se cruzan con los costos para hacer unit economics                      |
+| Recommendations / "save money"              | Azure Advisor API (no replicado acá)                                                                |
+| Datos de otros clouds (GCP, AWS)            | Pendiente — multicloud es la fase 2. Hoy solo Azure.                                                |
 
 El frontend debe **leer del data layer cosas crudas y agregadas** y, si necesita inteligencia derivada (KPIs, alertas, recomendaciones), consumir el API de kpi-platform.
 
@@ -267,6 +272,7 @@ Si devuelve un número > 0, todo OK.
 Este documento describe la **interfaz**. El **proyecto frontend NO debe modificar nada del data layer**.
 
 Si el frontend necesita:
+
 - Una columna nueva → pedir cambio acá (scope: ~30 min, una sesión técnica).
 - Un agregado nuevo → pedir nuevo gold table acá.
 - Más subscriptions / clientes → onboarding script en este repo.

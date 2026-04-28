@@ -1,0 +1,12 @@
+node_modules
+.next
+.env*.local
+.DS_Store
+*.log
+dist
+.turbo
+.superpowers/brainstorm/*/content
+.superpowers/brainstorm/*/state
+coverage
+playwright-report
+test-results

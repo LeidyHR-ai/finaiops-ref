@@ -29,12 +29,18 @@ export async function loadSecrets(): Promise<Secrets> {
   const finaiopsClient = new SecretClient(finaiopsUri, credential);
   const fabricClient = new SecretClient(fabricUri, credential);
 
+  // When KV_FINAIOPS_URI === KV_FABRIC_URI we share a single vault. To avoid
+  // colliding with secrets owned by other services (e.g. kpi-platform) we prefix
+  // FinAiOps-specific secrets with `finaiops-`. The Anthropic key is intentionally
+  // shared (no prefix) since it represents the same upstream API.
+  const sharedVault = finaiopsUri === fabricUri;
+  const prefix = sharedVault ? 'finaiops-' : '';
   const [fabricCreds, postgres, anthropic, nextSecret, azureSecret] = await Promise.all([
     fabricClient.getSecret('fabric-creds-test'),
-    finaiopsClient.getSecret('postgres-connection-string'),
+    finaiopsClient.getSecret(`${prefix}postgres-connection-string`),
     finaiopsClient.getSecret('anthropic-api-key'),
-    finaiopsClient.getSecret('nextauth-secret'),
-    finaiopsClient.getSecret('azure-ad-client-secret'),
+    finaiopsClient.getSecret(`${prefix}nextauth-secret`),
+    finaiopsClient.getSecret(`${prefix}azure-ad-client-secret`),
   ]);
 
   if (!fabricCreds.value) throw new Error('Secret fabric-creds-test is empty');

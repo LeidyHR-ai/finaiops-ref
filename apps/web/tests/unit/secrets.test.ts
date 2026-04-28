@@ -29,7 +29,7 @@ vi.mock('@azure/identity', () => ({
 describe('secrets loader', () => {
   beforeEach(() => vi.resetModules());
 
-  it('loads all required secrets from both vaults', async () => {
+  it('loads all required secrets from two distinct vaults (no prefix)', async () => {
     process.env.KV_FINAIOPS_URI = 'https://kv-finaiops.vault.azure.net';
     process.env.KV_FABRIC_URI = 'https://kv-kpi-platform.vault.azure.net';
     const { loadSecrets } = await import('../../src/lib/secrets');
@@ -40,6 +40,19 @@ describe('secrets loader', () => {
     expect(s.anthropic).toMatch(/anthropic-api-key/);
     expect(s.nextAuth.secret).toMatch(/nextauth-secret/);
     expect(s.nextAuth.azureClientSecret).toMatch(/azure-ad-client-secret/);
+  });
+
+  it('uses finaiops- prefix when both vault URIs are equal', async () => {
+    const sharedUri = 'https://kv-kpi-platform.vault.azure.net';
+    process.env.KV_FINAIOPS_URI = sharedUri;
+    process.env.KV_FABRIC_URI = sharedUri;
+    const { loadSecrets } = await import('../../src/lib/secrets');
+    const s = await loadSecrets();
+    expect(s.postgres).toMatch(/finaiops-postgres-connection-string/);
+    expect(s.nextAuth.secret).toMatch(/finaiops-nextauth-secret/);
+    expect(s.nextAuth.azureClientSecret).toMatch(/finaiops-azure-ad-client-secret/);
+    // Anthropic still no prefix
+    expect(s.anthropic).toMatch(/^mock-anthropic-api-key/);
   });
 
   it('throws if KV_FINAIOPS_URI is missing', async () => {

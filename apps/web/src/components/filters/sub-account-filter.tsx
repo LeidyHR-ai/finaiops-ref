@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Checkbox } from '@/components/ui/checkbox';
-import { useGlobalFilters } from '@/lib/filters/global';
+import { useGlobalFilters } from '@/lib/filters/use-global-filters';
 
 interface SubOption {
   sub_account_id: string;

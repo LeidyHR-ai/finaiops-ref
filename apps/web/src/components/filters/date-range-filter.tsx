@@ -2,7 +2,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useGlobalFilters } from '@/lib/filters/global';
+import { useGlobalFilters } from '@/lib/filters/use-global-filters';
 
 interface Preset {
   label: string;

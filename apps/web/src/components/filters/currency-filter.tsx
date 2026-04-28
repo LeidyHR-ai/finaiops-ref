@@ -7,7 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES, useGlobalFilters } from '@/lib/filters/global';
+import { DEFAULT_CURRENCY, SUPPORTED_CURRENCIES } from '@/lib/filters/global';
+import { useGlobalFilters } from '@/lib/filters/use-global-filters';
 
 export function CurrencyFilter() {
   const [filters, setFilters] = useGlobalFilters();

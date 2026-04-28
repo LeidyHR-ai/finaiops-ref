@@ -28,7 +28,7 @@ export default async function OverviewPage({ searchParams }: PageProps) {
       <h1 className="text-2xl font-semibold">Overview</h1>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-        <KpiTile label="Total mes" value={fmt(data.mom.current)} />
+        <KpiTile label="Total mes" value={fmt(data.mom.current)} href="/trends" />
         <KpiTile
           label="vs mes anterior"
           value={`${data.mom.deltaPct >= 0 ? '+' : ''}${data.mom.deltaPct.toFixed(1)}%`}
@@ -36,9 +36,18 @@ export default async function OverviewPage({ searchParams }: PageProps) {
             value: fmt(Math.abs(data.mom.current - data.mom.previous)),
             positive: data.mom.deltaPct < 0,
           }}
+          href="/trends"
         />
-        <KpiTile label="Anomalías últimos 7d" value={String(data.anomaliesCount)} />
-        <KpiTile label="Cobertura tags (App)" value={`${data.coveragePct.toFixed(1)}%`} />
+        <KpiTile
+          label="Anomalías últimos 7d"
+          value={String(data.anomaliesCount)}
+          href="/anomalies"
+        />
+        <KpiTile
+          label="Cobertura tags (App)"
+          value={`${data.coveragePct.toFixed(1)}%`}
+          href="/tag-quality/overview"
+        />
       </div>
 
       <AreaChartCard

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
@@ -5,11 +6,12 @@ interface KpiTileProps {
   label: string;
   value: string;
   delta?: { value: string; positive: boolean };
+  href?: string;
 }
 
-export function KpiTile({ label, value, delta }: KpiTileProps) {
-  return (
-    <Card className="p-4">
+export function KpiTile({ label, value, delta, href }: KpiTileProps) {
+  const content = (
+    <Card className={cn('p-4', href && 'hover:bg-accent/40 cursor-pointer transition-colors')}>
       <div className="text-muted-foreground text-xs">{label}</div>
       <div className="mt-2 text-2xl font-semibold">{value}</div>
       {delta && (
@@ -19,4 +21,12 @@ export function KpiTile({ label, value, delta }: KpiTileProps) {
       )}
     </Card>
   );
+  if (href) {
+    return (
+      <Link href={href} className="block">
+        {content}
+      </Link>
+    );
+  }
+  return content;
 }

@@ -3,7 +3,7 @@ import { TOOLS_BY_NAME, toolsToAnthropicFormat } from '@/lib/anthropic/tools/reg
 import { buildSystemPrompt } from '@/lib/anthropic/prompts/system';
 import { getDb } from '@/lib/postgres/client';
 import { conversations, messages } from '@/lib/postgres/schema';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type {
   Message as AnthropicMessage,
   MessageParam,
@@ -30,7 +30,7 @@ export async function* runChatTurn(opts: RunChatOptions): AsyncGenerator<ChatChu
   const [conv] = await db
     .select()
     .from(conversations)
-    .where(eq(conversations.id, opts.conversationId));
+    .where(and(eq(conversations.id, opts.conversationId), eq(conversations.ownerId, opts.userId)));
   if (!conv) {
     yield { type: 'error', data: { message: 'Conversation not found' } };
     return;

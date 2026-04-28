@@ -1,13 +1,12 @@
 import { fabricQuery } from '../pool';
+import { listKnownSubAccounts } from '../sub-account-map';
 
 export async function listSubAccounts(): Promise<
   Array<{ sub_account_id: string; sub_account_name: string }>
 > {
-  return fabricQuery(`
-    SELECT DISTINCT sub_account_id, sub_account_name
-    FROM monthly_spend_fact
-    ORDER BY sub_account_name
-  `);
+  // sub_account_name only lives in silver_focus_cost (heavy table). We use the
+  // hardcoded map for Fase 0 single-tenant; refresh by editing sub-account-map.ts.
+  return Promise.resolve(listKnownSubAccounts());
 }
 
 export async function listServices(): Promise<

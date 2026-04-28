@@ -45,22 +45,31 @@ export async function getTrendSeries(
     return { rows: grouped, categories };
   }
 
-  const table = granularity === 'month' ? 'monthly_spend_fact' : 'daily_spend_fact';
+  const isMonthly = granularity === 'month';
+  const table = isMonthly ? 'monthly_spend_fact' : 'daily_spend_fact';
+  const dateCol = isMonthly ? 'billing_month' : 'charge_period_start';
+  // daily_spend_fact has no service_category column; only monthly does.
+  // For non-monthly granularity with stackBy='service_category', fall back to service_name.
+  let stackCol: string = stackBy;
+  if (!isMonthly && stackBy === 'service_category') stackCol = 'service_name';
+  if (!isMonthly && stackBy === 'sub_account_name') stackCol = 'sub_account_id';
+  if (!isMonthly && stackBy === 'region') stackCol = 'region_id';
+  if (isMonthly && stackBy === 'sub_account_name') stackCol = 'sub_account_id';
+  if (isMonthly && stackBy === 'region') stackCol = 'service_category'; // monthly has no region; stack by category
+
   const subFilter = f.subs.length
     ? `AND sub_account_id IN (${f.subs.map((s) => `'${s.replace(/'/g, "''")}'`).join(',')})`
     : '';
-  const fromClause = f.from
-    ? `AND charge_period_start >= '${f.from.toISOString().slice(0, 10)}'`
-    : '';
-  const toClause = f.to ? `AND charge_period_start <= '${f.to.toISOString().slice(0, 10)}'` : '';
+  const fromClause = f.from ? `AND ${dateCol} >= '${f.from.toISOString().slice(0, 10)}'` : '';
+  const toClause = f.to ? `AND ${dateCol} <= '${f.to.toISOString().slice(0, 10)}'` : '';
   const cur = f.cur.replace(/'/g, "''");
 
   const rows = await fabricQuery<{ period: string; category: string; total: number }>(`
-    SELECT charge_period_start AS period, ${stackBy} AS category, SUM(billed_cost) AS total
+    SELECT ${dateCol} AS period, ${stackCol} AS category, SUM(billed_cost) AS total
     FROM ${table}
     WHERE billing_currency = '${cur}' ${subFilter} ${fromClause} ${toClause}
-    GROUP BY charge_period_start, ${stackBy}
-    ORDER BY charge_period_start
+    GROUP BY ${dateCol}, ${stackCol}
+    ORDER BY ${dateCol}
   `);
 
   const grouped = pivotToStacked(

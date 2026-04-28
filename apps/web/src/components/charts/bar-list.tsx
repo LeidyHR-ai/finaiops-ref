@@ -8,10 +8,30 @@ export interface BarListItem {
 export interface BarListCardProps {
   title: string;
   data: BarListItem[];
-  valueFormatter?: (n: number) => string;
+  currency?: string;
+  formatter?: 'currency' | 'percent' | 'number';
 }
 
-export function BarListCard({ title, data, valueFormatter }: BarListCardProps) {
+function makeFormatter(formatter: 'currency' | 'percent' | 'number', currency: string) {
+  if (formatter === 'currency') {
+    const f = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    });
+    return (n: number) => f.format(n);
+  }
+  if (formatter === 'percent') return (n: number) => `${n.toFixed(1)}%`;
+  return (n: number) => n.toLocaleString();
+}
+
+export function BarListCard({
+  title,
+  data,
+  currency = 'USD',
+  formatter = 'currency',
+}: BarListCardProps) {
+  const fmt = makeFormatter(formatter, currency);
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
     <Card className="p-4">
@@ -28,9 +48,7 @@ export function BarListCard({ title, data, valueFormatter }: BarListCardProps) {
               </div>
               <div className="absolute inset-y-0 left-2 flex items-center text-xs">{d.name}</div>
             </div>
-            <span className="text-muted-foreground text-xs tabular-nums">
-              {valueFormatter ? valueFormatter(d.value) : d.value.toLocaleString()}
-            </span>
+            <span className="text-muted-foreground text-xs tabular-nums">{fmt(d.value)}</span>
           </div>
         ))}
       </div>

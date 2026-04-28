@@ -31,13 +31,6 @@ export default async function TrendsPage({ searchParams }: PageProps) {
 
   const { rows, categories } = await getTrendSeries(filters, granularity, stackBy);
 
-  const fmt = (n: number) =>
-    new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: filters.cur || 'USD',
-      maximumFractionDigits: 0,
-    }).format(n);
-
   return (
     <div className="space-y-6">
       <div className="flex items-end justify-between">
@@ -52,7 +45,7 @@ export default async function TrendsPage({ searchParams }: PageProps) {
         data={rows}
         index="period"
         categories={categories}
-        valueFormatter={fmt}
+        currency={filters.cur || 'USD'}
         height={380}
       />
 
@@ -61,7 +54,7 @@ export default async function TrendsPage({ searchParams }: PageProps) {
         data={rows}
         index="period"
         categories={categories}
-        valueFormatter={fmt}
+        currency={filters.cur || 'USD'}
         height={300}
       />
     </div>

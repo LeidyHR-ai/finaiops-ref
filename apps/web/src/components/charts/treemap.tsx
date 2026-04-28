@@ -13,19 +13,39 @@ export interface TreemapItem {
 export interface TreemapCardProps {
   title: string;
   data: TreemapItem[];
-  valueFormatter?: (n: number) => string;
+  currency?: string;
+  formatter?: 'currency' | 'percent' | 'number';
   height?: number;
 }
 
-export function TreemapCard({ title, data, valueFormatter, height = 360 }: TreemapCardProps) {
+function makeFormatter(formatter: 'currency' | 'percent' | 'number', currency: string) {
+  if (formatter === 'currency') {
+    const f = new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency,
+      maximumFractionDigits: 0,
+    });
+    return (n: number) => f.format(n);
+  }
+  if (formatter === 'percent') return (n: number) => `${n.toFixed(1)}%`;
+  const f = new Intl.NumberFormat('en-US');
+  return (n: number) => f.format(n);
+}
+
+export function TreemapCard({
+  title,
+  data,
+  currency = 'USD',
+  formatter = 'currency',
+  height = 360,
+}: TreemapCardProps) {
+  const fmt = makeFormatter(formatter, currency);
   return (
     <Card className="p-4">
       <h3 className="mb-4 text-sm font-medium">{title}</h3>
       <ResponsiveContainer width="100%" height={height}>
         <RechartsTreemap data={data} dataKey="size" stroke="#fff" fill="#0ea5e9">
-          <Tooltip
-            formatter={(v: unknown) => (valueFormatter ? valueFormatter(Number(v)) : String(v))}
-          />
+          <Tooltip formatter={(v: unknown) => fmt(Number(v))} />
         </RechartsTreemap>
       </ResponsiveContainer>
     </Card>

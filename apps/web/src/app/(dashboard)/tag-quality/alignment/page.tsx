@@ -20,12 +20,24 @@ export default async function TagQualityAlignmentPage({ searchParams }: PageProp
   const filters = parseGlobalFiltersFromSearchParams(sp);
   const tagKey = (Array.isArray(sp.tag) ? sp.tag[0] : sp.tag) ?? 'Application';
   const data = await getTagQualityOverview(tagKey, filters.subs);
-  const fmt = (n: number) =>
-    new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: filters.cur || 'USD',
-      maximumFractionDigits: 0,
-    }).format(n);
+  const fmt = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: filters.cur || 'USD',
+    maximumFractionDigits: 0,
+  });
+
+  const specificityRows = data.specificity.map((r) => ({
+    tag_value: r.tag_value,
+    reason_label: REASON_LABEL[r.reason] ?? r.reason,
+    resources_fmt: String(r.resources),
+    cost_fmt: fmt.format(r.cost),
+  }));
+
+  const namingRows = data.naming.slice(0, 50).map((r) => ({
+    tag_value: r.tag_value,
+    pattern: r.pattern,
+    cost_fmt: fmt.format(r.cost),
+  }));
 
   return (
     <div className="space-y-6">
@@ -35,37 +47,22 @@ export default async function TagQualityAlignmentPage({ searchParams }: PageProp
 
       <DataTableCard
         title={`Valores placeholder/genéricos (${data.specificity.length})`}
-        data={data.specificity}
+        data={specificityRows}
         columns={[
           { key: 'tag_value', header: 'Valor' },
-          { key: 'reason', header: 'Motivo', render: (r) => REASON_LABEL[r.reason] ?? r.reason },
-          {
-            key: 'resources',
-            header: '# recursos',
-            align: 'right',
-            render: (r) => String(r.resources),
-          },
-          {
-            key: 'cost',
-            header: 'Costo',
-            align: 'right',
-            render: (r) => fmt(r.cost),
-          },
+          { key: 'reason_label', header: 'Motivo' },
+          { key: 'resources_fmt', header: '# recursos', align: 'right' },
+          { key: 'cost_fmt', header: 'Costo', align: 'right' },
         ]}
       />
 
       <DataTableCard
         title={`Naming convention violations (${data.naming.length})`}
-        data={data.naming.slice(0, 50)}
+        data={namingRows}
         columns={[
           { key: 'tag_value', header: 'Valor' },
           { key: 'pattern', header: 'Pattern esperado' },
-          {
-            key: 'cost',
-            header: 'Costo',
-            align: 'right',
-            render: (r) => fmt(r.cost),
-          },
+          { key: 'cost_fmt', header: 'Costo', align: 'right' },
         ]}
       />
 
@@ -75,8 +72,8 @@ export default async function TagQualityAlignmentPage({ searchParams }: PageProp
           <p className="text-sm">
             <strong>{data.sprawl.uniqueValues}</strong> valores únicos para{' '}
             <strong>{tagKey}</strong> (umbral {data.sprawl.threshold}). Top-10 representan{' '}
-            {fmt(data.sprawl.topConcentration.top10Cost)} de{' '}
-            {fmt(data.sprawl.topConcentration.totalCost)} totales.
+            {fmt.format(data.sprawl.topConcentration.top10Cost)} de{' '}
+            {fmt.format(data.sprawl.topConcentration.totalCost)} totales.
           </p>
         </Card>
       )}

@@ -1,18 +1,21 @@
 import { getAnomaliesData } from '@/server/services/anomalies';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { DataTableCard } from '@/components/charts/data-table';
-import { Badge } from '@/components/ui/badge';
 import type { Severity } from '@/lib/fabric/queries/anomalies';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const sevColor: Record<Severity, string> = {
-  high: 'bg-red-500 text-white',
-  medium: 'bg-amber-500 text-white',
-  low: 'bg-zinc-300 text-zinc-800',
-};
+interface AnomalyDisplayRow extends Record<string, string> {
+  date: string;
+  sub: string;
+  service: string;
+  cost_fmt: string;
+  baseline_fmt: string;
+  z_fmt: string;
+  severity_label: string;
+}
 
 export default async function AnomaliesPage({ searchParams }: PageProps) {
   const sp = await searchParams;
@@ -24,13 +27,21 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
     : (['high', 'medium'] as Severity[]);
 
   const rows = await getAnomaliesData(filters, { severities });
+  const fmt = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: filters.cur || 'USD',
+    maximumFractionDigits: 0,
+  });
 
-  const fmt = (n: number) =>
-    new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: filters.cur || 'USD',
-      maximumFractionDigits: 0,
-    }).format(n);
+  const display: AnomalyDisplayRow[] = rows.map((r) => ({
+    date: new Date(r.charge_period_start).toISOString().slice(0, 10),
+    sub: r.sub_account_name,
+    service: r.service_name,
+    cost_fmt: fmt.format(r.billed_cost),
+    baseline_fmt: fmt.format(r.baseline_30d),
+    z_fmt: r.z_score.toFixed(2),
+    severity_label: r.severity.toUpperCase(),
+  }));
 
   return (
     <div className="space-y-6">
@@ -43,38 +54,15 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
 
       <DataTableCard
         title={`${rows.length} anomalías detectadas`}
-        data={rows}
+        data={display}
         columns={[
-          {
-            key: 'charge_period_start',
-            header: 'Fecha',
-            render: (r) => new Date(r.charge_period_start).toISOString().slice(0, 10),
-          },
-          { key: 'sub_account_name', header: 'Sub' },
-          { key: 'service_name', header: 'Servicio' },
-          {
-            key: 'billed_cost',
-            header: 'Costo',
-            align: 'right',
-            render: (r) => fmt(r.billed_cost),
-          },
-          {
-            key: 'baseline_30d',
-            header: 'Baseline 30d',
-            align: 'right',
-            render: (r) => fmt(r.baseline_30d),
-          },
-          {
-            key: 'z_score',
-            header: 'z-score',
-            align: 'right',
-            render: (r) => r.z_score.toFixed(2),
-          },
-          {
-            key: 'severity',
-            header: 'Severity',
-            render: (r) => <Badge className={sevColor[r.severity]}>{r.severity}</Badge>,
-          },
+          { key: 'date', header: 'Fecha' },
+          { key: 'sub', header: 'Sub' },
+          { key: 'service', header: 'Servicio' },
+          { key: 'cost_fmt', header: 'Costo', align: 'right' },
+          { key: 'baseline_fmt', header: 'Baseline 30d', align: 'right' },
+          { key: 'z_fmt', header: 'z-score', align: 'right' },
+          { key: 'severity_label', header: 'Severity' },
         ]}
       />
     </div>

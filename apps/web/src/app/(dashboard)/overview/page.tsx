@@ -46,13 +46,13 @@ export default async function OverviewPage({ searchParams }: PageProps) {
         data={data.dailySeries}
         index="day"
         categories={stackKeys}
-        valueFormatter={fmt}
+        currency={filters.cur || 'USD'}
       />
 
       <BarListCard
         title="Top 10 servicios del mes"
         data={data.topServices.map((s) => ({ name: s.service_name, value: s.total }))}
-        valueFormatter={fmt}
+        currency={filters.cur || 'USD'}
       />
     </div>
   );

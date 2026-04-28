@@ -16,13 +16,20 @@ export default async function SpendingPage({ searchParams }: PageProps) {
   const tagKey = VALID_VIEWS.includes(viewRaw ?? '') ? viewRaw! : 'Application';
 
   const rows = await getSpendingByTag(filters, tagKey);
+  const fmt = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: filters.cur || 'USD',
+    maximumFractionDigits: 0,
+  });
 
-  const fmt = (n: number) =>
-    new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: filters.cur || 'USD',
-      maximumFractionDigits: 0,
-    }).format(n);
+  const display = rows.map((r) => ({
+    tag_value: r.tag_value,
+    cost_fmt: fmt.format(r.cost),
+    prev_cost_fmt: fmt.format(r.prev_cost),
+    delta_fmt:
+      r.delta_pct === null ? '—' : `${r.delta_pct > 0 ? '+' : ''}${r.delta_pct.toFixed(1)}%`,
+    resources_fmt: String(r.resources),
+  }));
 
   return (
     <div className="space-y-6">
@@ -36,36 +43,18 @@ export default async function SpendingPage({ searchParams }: PageProps) {
       <TreemapCard
         title={`Gasto del mes en curso por ${tagKey}`}
         data={rows.map((r) => ({ name: r.tag_value, size: r.cost }))}
-        valueFormatter={fmt}
+        currency={filters.cur || 'USD'}
       />
 
       <DataTableCard
         title="Detalle"
-        data={rows}
+        data={display}
         columns={[
           { key: 'tag_value', header: tagKey },
-          { key: 'cost', header: 'Mes en curso', align: 'right', render: (r) => fmt(r.cost) },
-          {
-            key: 'prev_cost',
-            header: 'Mes anterior',
-            align: 'right',
-            render: (r) => fmt(r.prev_cost),
-          },
-          {
-            key: 'delta_pct',
-            header: 'Δ %',
-            align: 'right',
-            render: (r) =>
-              r.delta_pct === null
-                ? '—'
-                : `${r.delta_pct > 0 ? '+' : ''}${r.delta_pct.toFixed(1)}%`,
-          },
-          {
-            key: 'resources',
-            header: '# recursos',
-            align: 'right',
-            render: (r) => String(r.resources),
-          },
+          { key: 'cost_fmt', header: 'Mes en curso', align: 'right' },
+          { key: 'prev_cost_fmt', header: 'Mes anterior', align: 'right' },
+          { key: 'delta_fmt', header: 'Δ %', align: 'right' },
+          { key: 'resources_fmt', header: '# recursos', align: 'right' },
         ]}
       />
     </div>

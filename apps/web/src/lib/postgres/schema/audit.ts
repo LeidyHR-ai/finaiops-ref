@@ -5,7 +5,7 @@ import { users } from './users';
 export const auditLog = pgTable('audit_log', {
   id: uuid('id')
     .primaryKey()
-    .default(sql`uuid_generate_v7()`),
+    .default(sql`uuid_generate_v4()`),
   userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
   entityType: text('entity_type').notNull(),
   entityId: text('entity_id'),

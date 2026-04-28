@@ -5,7 +5,7 @@ import { users } from './users';
 export const dashboards = pgTable('dashboards', {
   id: uuid('id')
     .primaryKey()
-    .default(sql`uuid_generate_v7()`),
+    .default(sql`uuid_generate_v4()`),
   ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
   name: text('name').notNull(),
   description: text('description'),
@@ -22,7 +22,7 @@ export const dashboards = pgTable('dashboards', {
 export const dashboardCharts = pgTable('dashboard_charts', {
   id: uuid('id')
     .primaryKey()
-    .default(sql`uuid_generate_v7()`),
+    .default(sql`uuid_generate_v4()`),
   dashboardId: uuid('dashboard_id')
     .notNull()
     .references(() => dashboards.id, { onDelete: 'cascade' }),

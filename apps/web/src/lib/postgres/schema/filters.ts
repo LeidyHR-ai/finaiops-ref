@@ -5,7 +5,7 @@ import { users } from './users';
 export const savedFilters = pgTable('saved_filters', {
   id: uuid('id')
     .primaryKey()
-    .default(sql`uuid_generate_v7()`),
+    .default(sql`uuid_generate_v4()`),
   ownerId: uuid('owner_id')
     .notNull()
     .references(() => users.id, { onDelete: 'cascade' }),

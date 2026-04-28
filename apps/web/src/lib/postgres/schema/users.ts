@@ -4,7 +4,7 @@ import { sql } from 'drizzle-orm';
 export const users = pgTable('users', {
   id: uuid('id')
     .primaryKey()
-    .default(sql`uuid_generate_v7()`),
+    .default(sql`uuid_generate_v4()`),
   azureOid: text('azure_oid').notNull().unique(),
   email: text('email').notNull().unique(),
   name: text('name'),

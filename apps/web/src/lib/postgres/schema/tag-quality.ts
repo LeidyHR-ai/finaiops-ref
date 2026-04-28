@@ -14,7 +14,7 @@ import { users } from './users';
 export const consistencyFindings = pgTable('consistency_findings', {
   id: uuid('id')
     .primaryKey()
-    .default(sql`uuid_generate_v7()`),
+    .default(sql`uuid_generate_v4()`),
   tagKey: text('tag_key').notNull(),
   scopeSubAccountId: text('scope_sub_account_id'),
   scopePeriodStart: timestamp('scope_period_start', { withTimezone: true, mode: 'date' }).notNull(),
@@ -39,7 +39,7 @@ export const consistencyFindings = pgTable('consistency_findings', {
 export const tagQualityRuns = pgTable('tag_quality_runs', {
   id: uuid('id')
     .primaryKey()
-    .default(sql`uuid_generate_v7()`),
+    .default(sql`uuid_generate_v4()`),
   scope: jsonb('scope').notNull(),
   score: integer('score'),
   findingsCount: integer('findings_count').notNull().default(0),
@@ -51,7 +51,7 @@ export const tagQualityRuns = pgTable('tag_quality_runs', {
 export const tagValidationRules = pgTable('tag_validation_rules', {
   id: uuid('id')
     .primaryKey()
-    .default(sql`uuid_generate_v7()`),
+    .default(sql`uuid_generate_v4()`),
   ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
   tagKey: text('tag_key').notNull(),
   isRequired: boolean('is_required').notNull().default(false),

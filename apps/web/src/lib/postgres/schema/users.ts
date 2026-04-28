@@ -5,9 +5,13 @@ export const users = pgTable('users', {
   id: uuid('id')
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
-  azureOid: text('azure_oid').notNull().unique(),
-  email: text('email').notNull().unique(),
+  // Auth.js / NextAuth required columns
   name: text('name'),
+  email: text('email').notNull().unique(),
+  emailVerified: timestamp('email_verified', { withTimezone: true, mode: 'date' }),
+  image: text('image'),
+  // App-specific
+  azureOid: text('azure_oid').unique(),
   preferences: jsonb('preferences').default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

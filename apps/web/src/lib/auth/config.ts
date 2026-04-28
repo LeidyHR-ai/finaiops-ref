@@ -3,6 +3,7 @@ import MicrosoftEntraID from 'next-auth/providers/microsoft-entra-id';
 import { DrizzleAdapter } from '@auth/drizzle-adapter';
 import { getDb } from '@/lib/postgres/client';
 import { loadSecrets } from '@/lib/secrets';
+import { users, accounts, sessions, verificationTokens } from '@/lib/postgres/schema';
 
 const allowedEmails = (process.env.AUTH_ALLOWED_EMAILS ?? '')
   .split(',')
@@ -13,7 +14,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth(async () => {
   const secrets = await loadSecrets();
   const db = await getDb();
   return {
-    adapter: DrizzleAdapter(db),
+    adapter: DrizzleAdapter(db, {
+      usersTable: users,
+      accountsTable: accounts,
+      sessionsTable: sessions,
+      verificationTokensTable: verificationTokens,
+    }),
     providers: [
       MicrosoftEntraID({
         clientId: process.env.AZURE_AD_CLIENT_ID ?? '',

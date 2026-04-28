@@ -1,0 +1,12 @@
+node_modules
+.next
+.git
+.github
+docs
+tests
+*.md
+.superpowers
+.env*
+playwright-report
+test-results
+coverage

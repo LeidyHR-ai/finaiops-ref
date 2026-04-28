@@ -25,28 +25,31 @@ jobs:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
-      - uses: azure/docker-login@v2
-        with:
-          login-server: ${{ env.ACR_NAME }}.azurecr.io
-      - name: Build and push
+      - name: Build & push image (server-side via ACR Tasks)
         run: |
           IMAGE_TAG=${GITHUB_SHA::7}
-          docker build -t $ACR_NAME.azurecr.io/$IMAGE_NAME:$IMAGE_TAG \
-                       -t $ACR_NAME.azurecr.io/$IMAGE_NAME:latest \
-                       -f apps/web/Dockerfile .
-          docker push $ACR_NAME.azurecr.io/$IMAGE_NAME:$IMAGE_TAG
-          docker push $ACR_NAME.azurecr.io/$IMAGE_NAME:latest
+          az acr build \
+            --registry $ACR_NAME \
+            --image $IMAGE_NAME:$IMAGE_TAG \
+            --image $IMAGE_NAME:latest \
+            --file apps/web/Dockerfile \
+            .
           echo "IMAGE_TAG=$IMAGE_TAG" >> $GITHUB_ENV
       - name: Deploy to Container Apps
         run: |
           az containerapp update \
             --name $CONTAINER_APP \
             --resource-group $RESOURCE_GROUP \
-            --image $ACR_NAME.azurecr.io/$IMAGE_NAME:$IMAGE_TAG
+            --image $ACR_NAME.azurecr.io/$IMAGE_NAME:$IMAGE_TAG \
+            --query "properties.latestRevisionName" -o tsv
       - name: Smoke test
         run: |
           FQDN=$(az containerapp show -n $CONTAINER_APP -g $RESOURCE_GROUP --query properties.configuration.ingress.fqdn -o tsv)
-          for i in {1..10}; do
-            if curl -fsS https://$FQDN/api/health; then break; fi
-            sleep 6
+          echo "Testing https://$FQDN/api/health"
+          for i in {1..15}; do
+            if curl -fsS https://$FQDN/api/health; then echo "ok"; exit 0; fi
+            echo "attempt $i: not ready, sleeping 8s"
+            sleep 8
           done
+          echo "Smoke test failed after 15 attempts"
+          exit 1

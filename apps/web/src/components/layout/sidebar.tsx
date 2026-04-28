@@ -1,0 +1,51 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { BarChart3, TrendingUp, AlertTriangle, Tags, Users, Plus } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+const items = [
+  { href: '/overview', label: 'Overview', icon: BarChart3, prefix: '/overview' },
+  { href: '/trends', label: 'Cost Trends', icon: TrendingUp, prefix: '/trends' },
+  { href: '/anomalies', label: 'Anomalies', icon: AlertTriangle, prefix: '/anomalies' },
+  { href: '/tag-quality/overview', label: 'Tag Quality', icon: Tags, prefix: '/tag-quality' },
+  { href: '/spending', label: 'Spending by App', icon: Users, prefix: '/spending' },
+];
+
+export function Sidebar() {
+  const path = usePathname();
+  return (
+    <aside className="bg-muted/30 w-60 border-r p-4">
+      <nav className="space-y-1">
+        {items.map((it) => {
+          const Icon = it.icon;
+          const active = path?.startsWith(it.prefix);
+          return (
+            <Link
+              key={it.href}
+              href={it.href}
+              className={cn(
+                'hover:bg-accent flex items-center gap-2 rounded-md px-3 py-2 text-sm',
+                active && 'bg-accent font-medium',
+              )}
+            >
+              <Icon className="h-4 w-4" />
+              <span>{it.label}</span>
+            </Link>
+          );
+        })}
+      </nav>
+      <div className="mt-6 border-t pt-4">
+        <h3 className="text-muted-foreground mb-2 px-3 text-xs font-medium">Mis tableros</h3>
+        <Link
+          href="/dashboards/new"
+          className="hover:bg-accent flex items-center gap-2 rounded-md px-3 py-2 text-sm"
+        >
+          <Plus className="h-4 w-4" />
+          Nuevo
+        </Link>
+      </div>
+    </aside>
+  );
+}

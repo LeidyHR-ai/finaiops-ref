@@ -1,0 +1,68 @@
+'use client';
+
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend,
+} from 'recharts';
+import { Card } from '@/components/ui/card';
+
+export interface AreaChartCardProps {
+  title: string;
+  data: Array<Record<string, unknown>>;
+  index: string;
+  categories: string[];
+  valueFormatter?: (n: number) => string;
+  height?: number;
+  colors?: string[];
+  stacked?: boolean;
+}
+
+const DEFAULT_COLORS = ['#0ea5e9', '#f59e0b', '#10b981', '#a855f7', '#ef4444', '#06b6d4'];
+
+export function AreaChartCard({
+  title,
+  data,
+  index,
+  categories,
+  valueFormatter,
+  height = 320,
+  colors = DEFAULT_COLORS,
+  stacked = true,
+}: AreaChartCardProps) {
+  return (
+    <Card className="p-4">
+      <h3 className="mb-4 text-sm font-medium">{title}</h3>
+      <ResponsiveContainer width="100%" height={height}>
+        <AreaChart data={data}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
+          <XAxis dataKey={index} tick={{ fontSize: 11 }} />
+          <YAxis
+            tick={{ fontSize: 11 }}
+            tickFormatter={(v) => (valueFormatter ? valueFormatter(Number(v)) : String(v))}
+          />
+          <Tooltip
+            formatter={(v: unknown) => (valueFormatter ? valueFormatter(Number(v)) : String(v))}
+          />
+          <Legend />
+          {categories.map((c, i) => (
+            <Area
+              key={c}
+              type="monotone"
+              dataKey={c}
+              stackId={stacked ? '1' : undefined}
+              stroke={colors[i % colors.length]}
+              fill={colors[i % colors.length]}
+              fillOpacity={0.4}
+            />
+          ))}
+        </AreaChart>
+      </ResponsiveContainer>
+    </Card>
+  );
+}

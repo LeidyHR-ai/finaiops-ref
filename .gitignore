@@ -8,5 +8,8 @@ dist
 .superpowers/brainstorm/*/content
 .superpowers/brainstorm/*/state
 coverage
+# but DO track app routes named "coverage" (e.g. tag-quality/coverage page)
+!apps/web/src/app/**/coverage/
+!apps/web/src/app/**/coverage/**
 playwright-report
 test-results

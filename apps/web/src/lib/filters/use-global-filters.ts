@@ -11,5 +11,9 @@ export const globalFilterDefs = {
 };
 
 export function useGlobalFilters() {
-  return useQueryStates(globalFilterDefs);
+  // shallow: false → URL change triggers a server re-render so the
+  // dashboard data refetches automatically. Without this, clicking a
+  // filter only updated the URL and the user had to press Enter to see
+  // new numbers.
+  return useQueryStates(globalFilterDefs, { shallow: false });
 }

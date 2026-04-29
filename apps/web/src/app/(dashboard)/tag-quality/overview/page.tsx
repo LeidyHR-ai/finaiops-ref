@@ -11,7 +11,7 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
   const tagKey = (Array.isArray(sp.tag) ? sp.tag[0] : sp.tag) ?? 'Application';
-  const data = await getTagQualityOverview(tagKey, filters.subs);
+  const data = await getTagQualityOverview(tagKey, filters);
   const fmt = (n: number) =>
     new Intl.NumberFormat('en-US', {
       style: 'currency',

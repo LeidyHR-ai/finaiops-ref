@@ -13,6 +13,7 @@ export interface TagFilters {
   from?: Date;
   to?: Date;
   subAccountIds?: string[];
+  currency?: string;
 }
 
 export interface CoverageByServiceRow {
@@ -36,13 +37,26 @@ function escape(s: string): string {
   return s.replace(/'/g, "''");
 }
 
+function firstOfMonth(d = new Date()): Date {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+}
+
+function withDefaultMonthlyRange<T extends TagFilters>(f: T): T {
+  if (f.from || f.to) return f;
+  return { ...f, from: firstOfMonth(), to: new Date() };
+}
+
 export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]> {
-  const subFilter = f.subAccountIds?.length
-    ? `AND sub_account_id IN (${f.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
+  const filters = withDefaultMonthlyRange(f);
+  const subFilter = filters.subAccountIds?.length
+    ? `AND sub_account_id IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
     : '';
-  const keyFilter = f.tagKey ? `AND tag_key = '${escape(f.tagKey)}'` : '';
-  const fromClause = f.from ? `AND billing_month >= '${dateLit(f.from)}'` : '';
-  const toClause = f.to ? `AND billing_month <= '${dateLit(f.to)}'` : '';
+  const keyFilter = filters.tagKey ? `AND tag_key = '${escape(filters.tagKey)}'` : '';
+  const fromClause = filters.from ? `AND billing_month >= '${dateLit(filters.from)}'` : '';
+  const toClause = filters.to ? `AND billing_month <= '${dateLit(filters.to)}'` : '';
+  const currencyClause = filters.currency
+    ? `AND billing_currency = '${escape(filters.currency)}'`
+    : '';
   const rows = await fabricQuery<{
     billing_month: Date;
     tag_key: string;
@@ -53,7 +67,7 @@ export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]
     SELECT billing_month, tag_key, tag_value,
            SUM(billed_cost) AS total_cost, SUM(resource_count) AS resource_count
     FROM monthly_spend_by_tag
-    WHERE 1=1 ${keyFilter} ${subFilter} ${fromClause} ${toClause}
+    WHERE 1=1 ${keyFilter} ${subFilter} ${fromClause} ${toClause} ${currencyClause}
     GROUP BY billing_month, tag_key, tag_value
     ORDER BY billing_month, total_cost DESC
   `);
@@ -68,22 +82,32 @@ export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]
 
 export async function getCoverageByService(
   tagKey: string,
-  period: Date,
-  subAccountIds?: string[],
+  f: Omit<TagFilters, 'tagKey'> = {},
 ): Promise<CoverageByServiceRow[]> {
   // monthly_spend_by_tag does NOT have service_category in the actual schema.
   // We aggregate by tag presence and join service_category from monthly_spend_fact.
-  const subFilter = subAccountIds?.length
-    ? `AND sub_account_id IN (${subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
+  const filters = withDefaultMonthlyRange(f);
+  const subFilter = filters.subAccountIds?.length
+    ? `AND sub_account_id IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
     : '';
-  const subFilterT = subAccountIds?.length
-    ? `AND t.sub_account_id IN (${subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
+  const subFilterT = filters.subAccountIds?.length
+    ? `AND t.sub_account_id IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
+    : '';
+  const fromClause = filters.from ? `AND billing_month >= '${dateLit(filters.from)}'` : '';
+  const toClause = filters.to ? `AND billing_month <= '${dateLit(filters.to)}'` : '';
+  const fromClauseT = filters.from ? `AND t.billing_month >= '${dateLit(filters.from)}'` : '';
+  const toClauseT = filters.to ? `AND t.billing_month <= '${dateLit(filters.to)}'` : '';
+  const currencyClause = filters.currency
+    ? `AND billing_currency = '${escape(filters.currency)}'`
+    : '';
+  const currencyClauseT = filters.currency
+    ? `AND t.billing_currency = '${escape(filters.currency)}'`
     : '';
   return fabricQuery<CoverageByServiceRow>(`
     WITH spend_by_cat AS (
       SELECT service_category, SUM(billed_cost) AS total_cost
       FROM monthly_spend_fact
-      WHERE billing_month = '${dateLit(period)}' ${subFilter}
+      WHERE 1=1 ${fromClause} ${toClause} ${subFilter} ${currencyClause}
       GROUP BY service_category
     ),
     tagged_per_sub AS (
@@ -92,8 +116,10 @@ export async function getCoverageByService(
              SUM(CASE WHEN t.tag_value = '_untagged_' THEN t.billed_cost ELSE 0 END) AS untagged_cost
       FROM monthly_spend_by_tag t
       WHERE t.tag_key = '${escape(tagKey)}'
-        AND t.billing_month = '${dateLit(period)}'
+        ${fromClauseT}
+        ${toClauseT}
         ${subFilterT}
+        ${currencyClauseT}
       GROUP BY t.sub_account_id
     ),
     totals AS (

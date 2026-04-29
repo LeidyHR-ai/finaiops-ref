@@ -16,6 +16,9 @@ export default async function SpendingPage({ searchParams }: PageProps) {
   const tagKey = VALID_VIEWS.includes(viewRaw ?? '') ? viewRaw! : 'Application';
 
   const rows = await getSpendingByTag(filters, tagKey);
+  const hasDateRange = Boolean(filters.from || filters.to);
+  const currentPeriodLabel = hasDateRange ? 'Período' : 'Mes en curso';
+  const previousPeriodLabel = hasDateRange ? 'Período anterior' : 'Mes anterior';
   const fmt = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: filters.cur || 'USD',
@@ -41,7 +44,7 @@ export default async function SpendingPage({ searchParams }: PageProps) {
       </div>
 
       <TreemapCard
-        title={`Gasto del mes en curso por ${tagKey}`}
+        title={`Gasto ${hasDateRange ? 'del período' : 'del mes en curso'} por ${tagKey}`}
         data={rows.map((r) => ({ name: r.tag_value, size: r.cost }))}
         currency={filters.cur || 'USD'}
       />
@@ -51,8 +54,8 @@ export default async function SpendingPage({ searchParams }: PageProps) {
         data={display}
         columns={[
           { key: 'tag_value', header: tagKey },
-          { key: 'cost_fmt', header: 'Mes en curso', align: 'right' },
-          { key: 'prev_cost_fmt', header: 'Mes anterior', align: 'right' },
+          { key: 'cost_fmt', header: currentPeriodLabel, align: 'right' },
+          { key: 'prev_cost_fmt', header: previousPeriodLabel, align: 'right' },
           { key: 'delta_fmt', header: 'Δ %', align: 'right' },
           { key: 'resources_fmt', header: '# recursos', align: 'right' },
         ]}

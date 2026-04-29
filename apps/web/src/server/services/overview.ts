@@ -75,10 +75,12 @@ export async function getOverviewData(filters: GlobalFilters): Promise<OverviewD
   const [mom, top, daily, anomalies, tagSpend] = await Promise.all([
     getMoMComparison(baseFilters),
     getMonthlySpendByService({ ...baseFilters, topN: 10 }),
-    getDailySpend({ ...baseFilters, from: lastNDays(90) }),
+    getDailySpend({ ...baseFilters, from: filters.from ?? lastNDays(90) }),
     listAnomalies({
-      from: lastNDays(7),
+      from: filters.from ?? lastNDays(7),
+      to: filters.to ?? undefined,
       subAccountIds: filters.subs,
+      currency: filters.cur,
       minZScore: 2,
       topN: 50,
     }),
@@ -87,6 +89,7 @@ export async function getOverviewData(filters: GlobalFilters): Promise<OverviewD
       from: filters.from ?? undefined,
       to: filters.to ?? undefined,
       subAccountIds: filters.subs,
+      currency: filters.cur,
     }),
   ]);
 

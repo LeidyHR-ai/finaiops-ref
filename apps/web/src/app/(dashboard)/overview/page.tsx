@@ -8,9 +8,39 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+function isoDate(d: Date): string {
+  return d.toISOString().slice(0, 10);
+}
+
+function currentMonthStart(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+}
+
+function currentMonthEnd(): Date {
+  const now = new Date();
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
+}
+
 export default async function OverviewPage({ searchParams }: PageProps) {
   const filters = parseGlobalFiltersFromSearchParams(await searchParams);
   const data = await getOverviewData(filters);
+  const hasDateRange = Boolean(filters.from || filters.to);
+  const isCurrentMonth =
+    !hasDateRange ||
+    (filters.from !== null &&
+      filters.to !== null &&
+      isoDate(filters.from) === isoDate(currentMonthStart()) &&
+      [isoDate(new Date()), isoDate(currentMonthEnd())].includes(isoDate(filters.to)));
+  const totalLabel = isCurrentMonth ? 'Total mes' : 'Total del período';
+  const comparisonLabel = isCurrentMonth ? 'vs mes anterior' : 'vs período anterior';
+  const anomaliesLabel = hasDateRange ? 'Anomalías del período' : 'Anomalías últimos 7d';
+  const dailyTitle = hasDateRange
+    ? 'Gasto diario del período — apilado por categoría'
+    : 'Gasto diario últimos 90 días — apilado por categoría';
+  const topServicesTitle = isCurrentMonth
+    ? 'Top 10 servicios del mes'
+    : 'Top 10 servicios del período';
 
   const fmt = (n: number) =>
     new Intl.NumberFormat('en-US', {
@@ -29,12 +59,12 @@ export default async function OverviewPage({ searchParams }: PageProps) {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <KpiTile
-          label="Total mes"
+          label={totalLabel}
           value={fmt(data.mom.current)}
           href={appendGlobalFilters('/trends', filters)}
         />
         <KpiTile
-          label="vs mes anterior"
+          label={comparisonLabel}
           value={`${data.mom.deltaPct >= 0 ? '+' : ''}${data.mom.deltaPct.toFixed(1)}%`}
           delta={{
             value: fmt(Math.abs(data.mom.current - data.mom.previous)),
@@ -44,7 +74,7 @@ export default async function OverviewPage({ searchParams }: PageProps) {
           href={appendGlobalFilters('/trends', filters)}
         />
         <KpiTile
-          label="Anomalías últimos 7d"
+          label={anomaliesLabel}
           value={String(data.anomaliesCount)}
           href={appendGlobalFilters('/anomalies', filters)}
         />
@@ -56,7 +86,7 @@ export default async function OverviewPage({ searchParams }: PageProps) {
       </div>
 
       <AreaChartCard
-        title="Gasto diario últimos 90 días — apilado por categoría"
+        title={dailyTitle}
         data={data.dailySeries}
         index="day"
         categories={stackKeys}
@@ -64,7 +94,7 @@ export default async function OverviewPage({ searchParams }: PageProps) {
       />
 
       <BarListCard
-        title="Top 10 servicios del mes"
+        title={topServicesTitle}
         data={data.topServices.map((s) => ({ name: s.service_name, value: s.total }))}
         currency={filters.cur || 'USD'}
       />

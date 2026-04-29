@@ -29,6 +29,37 @@ function dateLit(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+function firstOfMonth(d = new Date()): Date {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+}
+
+function addMonths(d: Date, months: number): Date {
+  const monthStart = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1));
+  const lastDay = new Date(
+    Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  return new Date(
+    Date.UTC(
+      monthStart.getUTCFullYear(),
+      monthStart.getUTCMonth(),
+      Math.min(d.getUTCDate(), lastDay),
+    ),
+  );
+}
+
+function withDefaultMonthlyRange(f: SpendFilters): SpendFilters {
+  if (f.from || f.to) return f;
+  return { ...f, from: firstOfMonth(), to: new Date() };
+}
+
+function shiftMonthlyRange(f: SpendFilters, months: number): SpendFilters {
+  return {
+    ...f,
+    from: f.from ? addMonths(f.from, months) : undefined,
+    to: f.to ? addMonths(f.to, months) : undefined,
+  };
+}
+
 function buildDailyWhere(f: SpendFilters): string {
   const clauses: string[] = ['1=1'];
   if (f.from) clauses.push(`charge_period_start >= '${dateLit(f.from)}'`);
@@ -96,7 +127,7 @@ export async function getMonthlySpendByService(
   f: SpendFilters & { topN?: number },
 ): Promise<Array<{ service_name: string; total: number }>> {
   const limit = f.topN ?? 10;
-  const where = buildMonthlyWhere(f);
+  const where = buildMonthlyWhere(withDefaultMonthlyRange(f));
   return fabricQuery(`
     SELECT TOP ${limit} service_name, SUM(billed_cost) AS total
     FROM monthly_spend_fact
@@ -109,15 +140,16 @@ export async function getMonthlySpendByService(
 export async function getMoMComparison(
   f: SpendFilters,
 ): Promise<{ current: number; previous: number; deltaPct: number }> {
-  const where = buildMonthlyWhere(f);
+  const currentWhere = buildMonthlyWhere(withDefaultMonthlyRange(f));
+  const previousWhere = buildMonthlyWhere(shiftMonthlyRange(withDefaultMonthlyRange(f), -1));
   const r = await fabricQuery<{ period: string; total: number }>(`
     WITH cur AS (
       SELECT 'current' AS period, SUM(billed_cost) AS total FROM monthly_spend_fact
-      WHERE billing_month = DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1) AND ${where}
+      WHERE ${currentWhere}
     ),
     prev AS (
       SELECT 'previous' AS period, SUM(billed_cost) AS total FROM monthly_spend_fact
-      WHERE billing_month = DATEADD(month, -1, DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)) AND ${where}
+      WHERE ${previousWhere}
     )
     SELECT * FROM cur UNION ALL SELECT * FROM prev
   `);

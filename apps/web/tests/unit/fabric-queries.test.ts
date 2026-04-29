@@ -63,8 +63,9 @@ describe('tags queries', () => {
 
   it('getCoverageByService computes coverage_pct expression', async () => {
     const { getCoverageByService } = await import('../../src/lib/fabric/queries/tags');
-    await getCoverageByService('Application', new Date('2026-04-01'));
+    await getCoverageByService('Application', { from: new Date('2026-04-01'), currency: 'USD' });
     expect(captured.sql[0]).toMatch(/coverage_pct/);
     expect(captured.sql[0]).toMatch(/_untagged_/);
+    expect(captured.sql[0]).toMatch(/billing_currency = 'USD'/);
   });
 });

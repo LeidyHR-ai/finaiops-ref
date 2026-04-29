@@ -24,6 +24,7 @@ export async function getAnomaliesData(
       from: f.from ?? undefined,
       to: f.to ?? undefined,
       subAccountIds: f.subs,
+      currency: f.cur,
       minZScore: opts.minZ ?? 2,
       topN: 200,
     });

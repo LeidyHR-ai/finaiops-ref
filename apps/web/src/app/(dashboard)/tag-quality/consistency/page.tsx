@@ -11,7 +11,7 @@ export default async function TagQualityConsistencyPage({ searchParams }: PagePr
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
   const tagKey = (Array.isArray(sp.tag) ? sp.tag[0] : sp.tag) ?? 'Application';
-  const data = await getTagQualityOverview(tagKey, filters.subs);
+  const data = await getTagQualityOverview(tagKey, filters);
   const fmt = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: filters.cur || 'USD',

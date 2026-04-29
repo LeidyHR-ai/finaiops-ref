@@ -16,9 +16,30 @@ import type {
   SprawlAlert,
   NamingViolation,
 } from '@/lib/tag-quality/types';
+import type { GlobalFilters } from '@/lib/filters/global';
 
 function firstOfMonth(d = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
+}
+
+function aggregateByTag(
+  rows: Array<{ tag_value: string; total_cost: number; resource_count: number }>,
+): Array<{ tag_value: string; total_cost: number; resource_count: number }> {
+  const totals = new Map<
+    string,
+    { tag_value: string; total_cost: number; resource_count: number }
+  >();
+  for (const row of rows) {
+    const current = totals.get(row.tag_value) ?? {
+      tag_value: row.tag_value,
+      total_cost: 0,
+      resource_count: 0,
+    };
+    current.total_cost += Number(row.total_cost);
+    current.resource_count += Number(row.resource_count);
+    totals.set(row.tag_value, current);
+  }
+  return Array.from(totals.values());
 }
 
 export interface TagQualityOverview {
@@ -34,9 +55,10 @@ export interface TagQualityOverview {
 
 export async function getTagQualityOverview(
   tagKey: string,
-  subAccountIds: string[] = [],
+  filters: GlobalFilters,
 ): Promise<TagQualityOverview> {
-  const period = firstOfMonth();
+  const from = filters.from ?? firstOfMonth();
+  const to = filters.to ?? new Date();
 
   let allTagSpend: Array<{ tag_value: string; total_cost: number; resource_count: number }>;
   let coverageByService: CoverageResult['byService'];
@@ -60,13 +82,19 @@ export async function getTagQualityOverview(
     const [byTag, byService] = await Promise.all([
       getMonthlySpendByTag({
         tagKey,
-        from: period,
-        to: period,
-        subAccountIds,
+        from,
+        to,
+        subAccountIds: filters.subs,
+        currency: filters.cur,
       }),
-      getCoverageByService(tagKey, period, subAccountIds),
+      getCoverageByService(tagKey, {
+        from,
+        to,
+        subAccountIds: filters.subs,
+        currency: filters.cur,
+      }),
     ]);
-    allTagSpend = byTag.map((r) => ({
+    allTagSpend = aggregateByTag(byTag).map((r) => ({
       tag_value: r.tag_value,
       total_cost: Number(r.total_cost),
       resource_count: Number(r.resource_count),

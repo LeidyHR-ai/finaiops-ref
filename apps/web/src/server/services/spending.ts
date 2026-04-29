@@ -11,6 +11,26 @@ export interface SpendingByTagRow {
   resources: number;
 }
 
+function aggregateByTag(
+  rows: Array<{ tag_value: string; total_cost: number; resource_count: number }>,
+): Array<{ tag_value: string; total_cost: number; resource_count: number }> {
+  const totals = new Map<
+    string,
+    { tag_value: string; total_cost: number; resource_count: number }
+  >();
+  for (const row of rows) {
+    const current = totals.get(row.tag_value) ?? {
+      tag_value: row.tag_value,
+      total_cost: 0,
+      resource_count: 0,
+    };
+    current.total_cost += Number(row.total_cost);
+    current.resource_count += Number(row.resource_count);
+    totals.set(row.tag_value, current);
+  }
+  return Array.from(totals.values());
+}
+
 function firstOfMonth(d = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 }
@@ -19,8 +39,18 @@ function firstOfPrevMonth(d = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
 }
 
-function lastOfPrevMonth(d = new Date()): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 0));
+function addMonths(d: Date, months: number): Date {
+  const monthStart = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1));
+  const lastDay = new Date(
+    Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0),
+  ).getUTCDate();
+  return new Date(
+    Date.UTC(
+      monthStart.getUTCFullYear(),
+      monthStart.getUTCMonth(),
+      Math.min(d.getUTCDate(), lastDay),
+    ),
+  );
 }
 
 export async function getSpendingByTag(
@@ -44,22 +74,30 @@ export async function getSpendingByTag(
       .sort((a, b) => b.cost - a.cost);
   }
 
+  const from = f.from ?? firstOfMonth();
+  const to = f.to ?? new Date();
+  const prevFrom = f.from || f.to ? addMonths(from, -1) : firstOfPrevMonth();
+  const prevTo = addMonths(to, -1);
+
   const [cur, prev] = await Promise.all([
     getMonthlySpendByTag({
       tagKey,
-      from: firstOfMonth(),
-      to: new Date(),
+      from,
+      to,
       subAccountIds: f.subs,
+      currency: f.cur,
     }),
     getMonthlySpendByTag({
       tagKey,
-      from: firstOfPrevMonth(),
-      to: lastOfPrevMonth(),
+      from: prevFrom,
+      to: prevTo,
       subAccountIds: f.subs,
+      currency: f.cur,
     }),
   ]);
-  const prevMap = new Map(prev.map((r) => [r.tag_value, Number(r.total_cost)]));
-  return cur
+  const currentRows = aggregateByTag(cur);
+  const prevMap = new Map(aggregateByTag(prev).map((r) => [r.tag_value, Number(r.total_cost)]));
+  return currentRows
     .filter((r) => r.tag_value !== '_untagged_')
     .map((r) => {
       const cost = Number(r.total_cost);

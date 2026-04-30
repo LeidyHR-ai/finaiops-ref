@@ -92,6 +92,7 @@ interface RawDailySpend {
   charge_period_start: Date;
   sub_account_id: string;
   service_name: string;
+  service_category: string | null;
   region_id: string;
   charge_category: string;
   billing_currency: string;
@@ -102,12 +103,12 @@ export async function getDailySpend(f: SpendFilters): Promise<DailySpendRow[]> {
   const where = buildDailyWhere(f);
   const rows = await fabricQuery<RawDailySpend>(`
     SELECT charge_period_start, sub_account_id, service_name,
-           region_id, charge_category, billing_currency,
+           service_category, region_id, charge_category, billing_currency,
            SUM(billed_cost) AS total_billed
     FROM daily_spend_fact
     WHERE ${where}
     GROUP BY charge_period_start, sub_account_id, service_name,
-             region_id, charge_category, billing_currency
+             service_category, region_id, charge_category, billing_currency
     ORDER BY charge_period_start
   `);
   return rows.map((r) => ({
@@ -115,7 +116,7 @@ export async function getDailySpend(f: SpendFilters): Promise<DailySpendRow[]> {
     sub_account_id: r.sub_account_id,
     sub_account_name: subAccountName(r.sub_account_id),
     service_name: r.service_name,
-    service_category: null,
+    service_category: r.service_category ?? null,
     region: r.region_id,
     charge_category: r.charge_category,
     billing_currency: r.billing_currency,

@@ -54,10 +54,9 @@ export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]
   const keyFilter = filters.tagKey ? `AND tag_key = '${escape(filters.tagKey)}'` : '';
   const fromClause = filters.from ? `AND billing_month >= '${dateLit(filters.from)}'` : '';
   const toClause = filters.to ? `AND billing_month <= '${dateLit(filters.to)}'` : '';
-  // monthly_spend_by_tag does NOT have a billing_currency column in the silver
-  // layer (Fase 0). Currency filtering against this table would fail with
-  // "Invalid column name 'billing_currency'". Treat values as currency-agnostic
-  // until the data layer adds the column.
+  const currencyClause = filters.currency
+    ? `AND billing_currency = '${escape(filters.currency)}'`
+    : '';
   const rows = await fabricQuery<{
     billing_month: Date;
     tag_key: string;
@@ -68,7 +67,7 @@ export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]
     SELECT billing_month, tag_key, tag_value,
            SUM(billed_cost) AS total_cost, SUM(resource_count) AS resource_count
     FROM monthly_spend_by_tag
-    WHERE 1=1 ${keyFilter} ${subFilter} ${fromClause} ${toClause}
+    WHERE 1=1 ${keyFilter} ${subFilter} ${fromClause} ${toClause} ${currencyClause}
     GROUP BY billing_month, tag_key, tag_value
     ORDER BY billing_month, total_cost DESC
   `);
@@ -98,10 +97,12 @@ export async function getCoverageByService(
   const toClause = filters.to ? `AND billing_month <= '${dateLit(filters.to)}'` : '';
   const fromClauseT = filters.from ? `AND t.billing_month >= '${dateLit(filters.from)}'` : '';
   const toClauseT = filters.to ? `AND t.billing_month <= '${dateLit(filters.to)}'` : '';
-  // billing_currency lives on monthly_spend_fact but NOT on monthly_spend_by_tag
-  // in the silver layer (Fase 0). Apply currency only on the spend_by_cat CTE.
+  // billing_currency is now present on both monthly_spend_fact and monthly_spend_by_tag.
   const currencyClause = filters.currency
     ? `AND billing_currency = '${escape(filters.currency)}'`
+    : '';
+  const currencyClauseT = filters.currency
+    ? `AND t.billing_currency = '${escape(filters.currency)}'`
     : '';
   return fabricQuery<CoverageByServiceRow>(`
     WITH spend_by_cat AS (
@@ -119,6 +120,7 @@ export async function getCoverageByService(
         ${fromClauseT}
         ${toClauseT}
         ${subFilterT}
+        ${currencyClauseT}
       GROUP BY t.sub_account_id
     ),
     totals AS (

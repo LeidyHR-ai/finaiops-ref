@@ -29,6 +29,16 @@ function dateLit(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+function utcDateOnly(d: Date): Date {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+}
+
+function dailyGoldCutoff(today = new Date()): Date {
+  const cutoff = utcDateOnly(today);
+  cutoff.setUTCDate(cutoff.getUTCDate() - 35);
+  return cutoff;
+}
+
 function firstOfMonth(d = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 }
@@ -74,6 +84,21 @@ function buildDailyWhere(f: SpendFilters): string {
   return clauses.join(' AND ');
 }
 
+function buildSilverDailyWhere(f: SpendFilters, before?: Date): string {
+  const clauses: string[] = ['1=1'];
+  if (f.from) clauses.push(`ChargePeriodStart >= '${dateLit(f.from)}'`);
+  if (f.to) clauses.push(`ChargePeriodStart <= '${dateLit(f.to)}'`);
+  if (before) clauses.push(`ChargePeriodStart < '${dateLit(before)}'`);
+  if (f.currency) clauses.push(`BillingCurrency = '${f.currency.replace(/'/g, "''")}'`);
+  if (f.subAccountIds?.length) {
+    clauses.push(`SubAccountId IN (${quoteList(f.subAccountIds)})`);
+  }
+  if (f.serviceNames?.length) {
+    clauses.push(`ServiceName IN (${quoteList(f.serviceNames)})`);
+  }
+  return clauses.join(' AND ');
+}
+
 function buildMonthlyWhere(f: SpendFilters): string {
   const clauses: string[] = ['1=1'];
   if (f.from) clauses.push(`billing_month >= '${dateLit(f.from)}'`);
@@ -99,18 +124,63 @@ interface RawDailySpend {
   total_billed: number;
 }
 
+function shouldQuerySilverDaily(f: SpendFilters, cutoff: Date): boolean {
+  const fromBeforeCutoff = f.from !== undefined && f.from.getTime() < cutoff.getTime();
+  const toBeforeCutoff = f.to !== undefined && f.to.getTime() < cutoff.getTime();
+  return fromBeforeCutoff || (f.from === undefined && toBeforeCutoff);
+}
+
+function shouldQueryGoldDaily(f: SpendFilters, cutoff: Date): boolean {
+  return f.to === undefined || f.to.getTime() >= cutoff.getTime();
+}
+
+function maxDate(a: Date | undefined, b: Date): Date {
+  if (!a) return b;
+  return a.getTime() > b.getTime() ? a : b;
+}
+
 export async function getDailySpend(f: SpendFilters): Promise<DailySpendRow[]> {
-  const where = buildDailyWhere(f);
+  const cutoff = dailyGoldCutoff();
+  const selects: string[] = [];
+
+  if (shouldQuerySilverDaily(f, cutoff)) {
+    const where = buildSilverDailyWhere(f, cutoff);
+    selects.push(`
+      SELECT ChargePeriodStart AS charge_period_start,
+             SubAccountId AS sub_account_id,
+             ServiceName AS service_name,
+             ServiceCategory AS service_category,
+             RegionId AS region_id,
+             ChargeCategory AS charge_category,
+             BillingCurrency AS billing_currency,
+             SUM(BilledCost) AS total_billed
+      FROM silver_focus_cost
+      WHERE ${where}
+      GROUP BY ChargePeriodStart, SubAccountId, ServiceName,
+               ServiceCategory, RegionId, ChargeCategory, BillingCurrency
+    `);
+  }
+
+  if (shouldQueryGoldDaily(f, cutoff)) {
+    const where = buildDailyWhere({ ...f, from: maxDate(f.from, cutoff) });
+    selects.push(`
+      SELECT charge_period_start, sub_account_id, service_name,
+             service_category, region_id, charge_category, billing_currency,
+             SUM(billed_cost) AS total_billed
+      FROM daily_spend_fact
+      WHERE ${where}
+      GROUP BY charge_period_start, sub_account_id, service_name,
+               service_category, region_id, charge_category, billing_currency
+    `);
+  }
+
+  if (selects.length === 0) return [];
+
   const rows = await fabricQuery<RawDailySpend>(`
-    SELECT charge_period_start, sub_account_id, service_name,
-           service_category, region_id, charge_category, billing_currency,
-           SUM(billed_cost) AS total_billed
-    FROM daily_spend_fact
-    WHERE ${where}
-    GROUP BY charge_period_start, sub_account_id, service_name,
-             service_category, region_id, charge_category, billing_currency
+    ${selects.join('\n    UNION ALL\n')}
     ORDER BY charge_period_start
   `);
+
   return rows.map((r) => ({
     charge_period_start: r.charge_period_start,
     sub_account_id: r.sub_account_id,

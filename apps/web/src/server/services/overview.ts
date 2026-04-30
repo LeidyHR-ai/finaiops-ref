@@ -42,7 +42,6 @@ function buildDailySeries(
     const day = new Date(r.charge_period_start).toISOString().slice(0, 10);
     if (!byDay.has(day)) byDay.set(day, { day });
     const entry = byDay.get(day)!;
-    // daily_spend_fact has no service_category column; fall back to service_name.
     const k = r.service_category ?? r.service_name ?? 'Other';
     entry[k] = (Number(entry[k] ?? 0) + Number(r.total_billed)) as number;
   }

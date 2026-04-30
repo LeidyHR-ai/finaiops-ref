@@ -2,7 +2,6 @@ import { Parser } from 'node-sql-parser';
 
 const FABRIC_WHITELIST = new Set([
   'silver_focus_cost',
-  'v_focus_cost',
   'daily_spend_fact',
   'daily_anomaly_baseline',
   'monthly_spend_fact',

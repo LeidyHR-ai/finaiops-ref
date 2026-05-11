@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 
 interface ChatMessage {
@@ -109,7 +108,7 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
         </button>
       </div>
 
-      <ScrollArea className="flex-1 px-4 py-3" ref={scrollRef}>
+      <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {messages.length === 0 && (
           <p className="text-muted-foreground text-sm">
             Preguntá sobre costos, anomalías, tags. Ej: &ldquo;¿cuánto gasté en Storage el mes
@@ -130,7 +129,7 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
             </div>
           ))}
         </div>
-      </ScrollArea>
+      </div>
 
       <div className="border-t p-3">
         <div className="flex gap-2">

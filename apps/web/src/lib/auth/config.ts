@@ -4,11 +4,7 @@ import { DrizzleAdapter } from '@auth/drizzle-adapter';
 import { getDb } from '@/lib/postgres/client';
 import { loadSecrets } from '@/lib/secrets';
 import { users, accounts, sessions, verificationTokens } from '@/lib/postgres/schema';
-
-const allowedEmails = (process.env.AUTH_ALLOWED_EMAILS ?? '')
-  .split(',')
-  .map((e) => e.trim().toLowerCase())
-  .filter(Boolean);
+import { isEmailAllowed } from './allowlist';
 
 export const { handlers, signIn, signOut, auth } = NextAuth(async () => {
   const secrets = await loadSecrets();
@@ -32,8 +28,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth(async () => {
     callbacks: {
       async signIn({ user }) {
         if (!user.email) return false;
-        if (allowedEmails.length === 0) return false;
-        return allowedEmails.includes(user.email.toLowerCase());
+        return isEmailAllowed(user.email);
       },
       async session({ session, user }) {
         if (session.user && user) {

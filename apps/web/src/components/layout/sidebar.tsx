@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart3, TrendingUp, AlertTriangle, Tags, Users, Plus } from 'lucide-react';
+import { BarChart3, TrendingUp, AlertTriangle, Tags, Users, Plus, Shield } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const items = [
@@ -13,7 +13,7 @@ const items = [
   { href: '/spending', label: 'Spending by App', icon: Users, prefix: '/spending' },
 ];
 
-export function Sidebar() {
+export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
   const path = usePathname();
   return (
     <aside className="bg-muted/30 w-60 border-r p-4">
@@ -46,6 +46,21 @@ export function Sidebar() {
           Nuevo
         </Link>
       </div>
+      {isAdmin && (
+        <div className="mt-6 border-t pt-4">
+          <h3 className="text-muted-foreground mb-2 px-3 text-xs font-medium">Admin</h3>
+          <Link
+            href="/admin/users"
+            className={cn(
+              'hover:bg-accent flex items-center gap-2 rounded-md px-3 py-2 text-sm',
+              path?.startsWith('/admin/users') && 'bg-accent font-medium',
+            )}
+          >
+            <Shield className="h-4 w-4" />
+            Usuarios
+          </Link>
+        </div>
+      )}
     </aside>
   );
 }

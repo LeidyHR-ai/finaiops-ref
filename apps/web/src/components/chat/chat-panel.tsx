@@ -3,13 +3,16 @@
 import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { Copy, Check, Wrench } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { ChartBlock, type ChartSpec, type ChartRow } from './chart-block';
+import { MarkdownMessage } from './markdown-message';
 
 interface ChatMessage {
   role: 'user' | 'assistant' | 'tool';
   content?: string;
   charts?: ChartSpec[];
+  toolCalls?: string[];
 }
 
 interface ChatPanelProps {
@@ -35,6 +38,28 @@ interface StreamEvent {
       error?: string;
     };
   };
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      type="button"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1500);
+        } catch {
+          // clipboard unavailable, ignore
+        }
+      }}
+      className="text-muted-foreground hover:text-foreground absolute top-1 right-1 rounded p-1 opacity-0 transition-opacity group-hover:opacity-100"
+      aria-label="Copiar mensaje"
+    >
+      {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+    </button>
+  );
 }
 
 export function ChatPanel({ conversationId }: ChatPanelProps) {
@@ -91,8 +116,9 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
             if (parsed.type === 'text' && parsed.data.text) {
               assistantBuffer += parsed.data.text;
               setMessages((m) => {
+                if (m.length === 0) return m;
                 const copy = [...m];
-                const last = copy[copy.length - 1];
+                const last = copy[copy.length - 1]!;
                 copy[copy.length - 1] = {
                   ...last,
                   role: 'assistant',
@@ -101,15 +127,15 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
                 return copy;
               });
             } else if (parsed.type === 'tool_use' && parsed.data.name) {
-              const note = `\n\n🔧 ${parsed.data.name}…\n`;
-              assistantBuffer += note;
+              const name = parsed.data.name;
               setMessages((m) => {
+                if (m.length === 0) return m;
                 const copy = [...m];
-                const last = copy[copy.length - 1];
+                const last = copy[copy.length - 1]!;
                 copy[copy.length - 1] = {
                   ...last,
                   role: 'assistant',
-                  content: assistantBuffer,
+                  toolCalls: [...(last.toolCalls ?? []), name],
                 };
                 return copy;
               });
@@ -188,12 +214,13 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
               {m.content && (
                 <div
                   className={cn(
-                    'rounded-md px-3 py-2 text-sm whitespace-pre-wrap',
-                    m.role === 'user' && 'bg-muted',
+                    'group relative rounded-md px-3 py-2',
+                    m.role === 'user' && 'bg-muted text-sm whitespace-pre-wrap',
                     m.role === 'assistant' && 'bg-card border',
                   )}
                 >
-                  {m.content}
+                  {m.role === 'assistant' ? <MarkdownMessage text={m.content} /> : m.content}
+                  <CopyButton text={m.content} />
                 </div>
               )}
               {m.charts?.map((spec, j) => (
@@ -203,6 +230,21 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
                   rows={queryRowsRef.current.get(spec.query_label)}
                 />
               ))}
+              {m.role === 'assistant' && m.toolCalls && m.toolCalls.length > 0 && (
+                <details className="text-muted-foreground text-xs">
+                  <summary className="hover:text-foreground inline-flex cursor-pointer items-center gap-1">
+                    <Wrench className="h-3 w-3" />
+                    {m.toolCalls.length} {m.toolCalls.length === 1 ? 'tool' : 'tools'} usadas
+                  </summary>
+                  <ul className="mt-1 ml-5 list-disc">
+                    {m.toolCalls.map((t, k) => (
+                      <li key={k} className="font-mono">
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </div>
           ))}
         </div>

@@ -19,7 +19,7 @@
 | Container App        | `finaiops-web`     | rg-finaiops-prod | eastus2      | 1-3 réplicas, system-assigned identity, FQDN: `finaiops-web.agreeablemoss-dd0b8e8c.eastus2.azurecontainerapps.io` |
 | Azure AD App         | `FinAiOps Web`     | —                | tenant ti724 | appId `726ad9cb-0bc1-40df-a328-1430c7fa3ba2`                                                                      |
 
-## Secretos en `kv-kpi-platform` (vault compartido, opción A del spec)
+## Secretos en `kv-kpi-platform` (vault compartido, opción A del spec; nombre legacy de un producto sibling discontinuado)
 
 | Secret                                | Origen                      | Uso                                 |
 | ------------------------------------- | --------------------------- | ----------------------------------- |
@@ -29,7 +29,7 @@
 | `finaiops-nextauth-secret`            | nuevo (32 bytes random)     | encryption de cookies               |
 | `finaiops-azure-ad-client-secret`     | nuevo (de la app reg)       | OAuth con Azure AD                  |
 
-El código (`lib/secrets.ts`) detecta cuando ambas env vars `KV_FINAIOPS_URI` y `KV_FABRIC_URI` apuntan al mismo vault y agrega prefijo `finaiops-` automáticamente para evitar colisiones con `kpi-platform`.
+El código (`lib/secrets.ts`) detecta cuando ambas env vars `KV_FINAIOPS_URI` y `KV_FABRIC_URI` apuntan al mismo vault y agrega prefijo `finaiops-` automáticamente para evitar colisiones con secrets propiedad de otros workloads que comparten ese vault.
 
 ## Role assignments
 

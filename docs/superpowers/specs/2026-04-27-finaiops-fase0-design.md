@@ -32,13 +32,13 @@ Este spec cubre **Fase 0 (single-tenant)**. Las features 1-5 y 7 se entregan com
 
 ### Roadmap completo (referencia)
 
-| Fase                  | Scope                                                                                                                                                       | Spec                   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| **Fase 0 (este doc)** | 6 de las 7 features. 5 tableros prefab + chat IA con creación de tableros. Single-tenant.                                                                   | Este documento         |
-| **Fase 0.5**          | Etiquetas propias sticky (modalidades 1, 2, 3, 5: overlay, reglas, taxonomías, business mapping). Read-time enrichment.                                     | Brainstorming separado |
-| **Fase 1**            | Multi-tenant asistido (selector de cliente, RLS, roles, SP por cliente). Tableros 6-9 (Commitments, Unit Economics, Marketplace, Invoice).                  | Brainstorming separado |
-| **Fase 2**            | Chat IA agentico (modificar reglas/taxonomías vía chat con guardrails). Forecast + Recommendations cuando estén `kpi-platform` y Azure Advisor disponibles. | Brainstorming separado |
-| **Fase 3**            | SaaS público (signup self-serve, billing del producto, compliance, multicloud).                                                                             | Brainstorming separado |
+| Fase                  | Scope                                                                                                                                                                                            | Spec                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| **Fase 0 (este doc)** | 6 de las 7 features. 5 tableros prefab + chat IA con creación de tableros. Single-tenant.                                                                                                        | Este documento         |
+| **Fase 0.5**          | Etiquetas propias sticky (modalidades 1, 2, 3, 5: overlay, reglas, taxonomías, business mapping). Read-time enrichment.                                                                          | Brainstorming separado |
+| **Fase 1**            | Multi-tenant asistido (selector de cliente, RLS, roles, SP por cliente). Tableros 6-9 (Commitments, Unit Economics, Marketplace, Invoice).                                                       | Brainstorming separado |
+| **Fase 2**            | Chat IA agentico (modificar reglas/taxonomías vía chat con guardrails). Forecast + Recommendations cuando estén las fuentes de datos correspondientes (Azure Advisor, modelos forecast propios). | Brainstorming separado |
+| **Fase 3**            | SaaS público (signup self-serve, billing del producto, compliance, multicloud).                                                                                                                  | Brainstorming separado |
 
 ### Persona primaria
 
@@ -951,4 +951,4 @@ Las queries del frontend dependen de:
 
 **Moneda**: filtrar por `billing_currency` o convertir antes de cruzar.
 
-**Lo que NO está en el data layer**: KPIs definidos, presupuestos/forecast, alertas, datos de negocio (revenue, headcount), recommendations, datos de otros clouds. Cualquiera de esos requiere `kpi-platform` (Postgres separado) o conectores externos en fases posteriores.
+**Lo que NO está en el data layer**: KPIs definidos, presupuestos/forecast, alertas, datos de negocio (revenue, headcount), recommendations, datos de otros clouds. Cualquiera de esos lo persiste el backend de FinAIOps en su propio Postgres, o se obtiene de conectores externos en fases posteriores.

@@ -62,7 +62,9 @@ Visitá http://localhost:3000. **Nota:** sin un Azure AD configurado, el login s
 ## Quickstart con Fabric real (sin deploy)
 
 ```bash
-# Bajá las credenciales reales del Key Vault
+# Bajá las credenciales reales del Key Vault.
+# Nota: kv-kpi-platform es un nombre legacy de un producto sibling
+# discontinuado; sigue siendo el KV físico que guarda los Fabric creds.
 az keyvault secret show --vault-name kv-kpi-platform \
   --name fabric-creds-test --query value -o tsv > /tmp/fabric.json
 

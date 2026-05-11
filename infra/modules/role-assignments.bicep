@@ -4,7 +4,7 @@ param containerAppPrincipalId string
 @description('kv-finaiops resource id')
 param finaiopsKeyVaultId string
 
-@description('kv-kpi-platform resource id (existing)')
+@description('Shared Fabric-creds Key Vault resource id (existing; named kv-kpi-platform, a legacy name)')
 param fabricKeyVaultId string
 
 @description('ACR resource id')
@@ -25,7 +25,7 @@ resource kvFinaiopsRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
 }
 
 // Note: scoping role at secret level requires deployment script (Bicep can't target secret directly with cross-RG scope).
-// Placeholder: full vault read on kv-kpi-platform — to be tightened post-deploy via deployment script (see infra/README.md).
+// Placeholder: full vault read on the shared Fabric-creds vault (kv-kpi-platform, legacy name) — to be tightened post-deploy via deployment script (see infra/README.md).
 resource kvFabricRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   name: guid(fabricKeyVaultId, containerAppPrincipalId, 'kv-fabric-secret')
   properties: {

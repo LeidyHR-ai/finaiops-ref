@@ -9,11 +9,11 @@ az deployment sub create \
   --parameters infra/parameters/prod.bicepparam
 ```
 
-Before the first deploy, replace `<rg-of-kv-kpi-platform>` in `parameters/prod.bicepparam` with the actual resource group name of `kv-kpi-platform`.
+Before the first deploy, replace `<rg-of-kv-kpi-platform>` in `parameters/prod.bicepparam` with the actual resource group name of the shared Fabric-creds Key Vault `kv-kpi-platform` (legacy name kept from a discontinued sibling product; it is the live vault holding the Fabric service principal credentials).
 
 ## Post-deploy hardening (manual, one-time)
 
-The role assignment for `kv-kpi-platform` currently grants `Key Vault Secrets User` on the entire vault. Tighten it to scope only the `fabric-creds-test` secret:
+The role assignment for the shared Fabric-creds Key Vault (`kv-kpi-platform`) currently grants `Key Vault Secrets User` on the entire vault. Tighten it to scope only the `fabric-creds-test` secret:
 
 ```bash
 PRINCIPAL_ID=$(az containerapp show -n finaiops-web -g rg-finaiops-prod --query identity.principalId -o tsv)

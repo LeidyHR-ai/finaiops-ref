@@ -11,7 +11,7 @@ param location string = 'eastus2'
 @maxLength(10)
 param namePrefix string = 'finaiops'
 
-@description('Existing kv-kpi-platform Key Vault resource id (for fabric-creds-test)')
+@description('Existing shared Key Vault resource id holding fabric-creds-test (named kv-kpi-platform, a legacy name from a discontinued sibling product)')
 param existingFabricKeyVaultId string
 
 @description('Postgres admin email (Azure AD admin)')

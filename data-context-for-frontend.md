@@ -59,11 +59,12 @@ El frontend nuevo **NO debe usar credenciales de usuario humano**. Debe autentic
 
 ### Credenciales del SP de prueba
 
-Hay un SP ya creado y listo para usar: **`sp_kpi_reader_test`**
+Hay un SP ya creado y listo para usar: **`sp_kpi_reader_test`** _(nombre legacy
+de un producto sibling discontinuado; el SP solo lee Fabric)_
 
 - Tiene rol **Viewer** sobre el workspace `ws-test` en Fabric
 - Las credenciales (clientId, clientSecret, tenantId, workspaceId, lakehouseId, sqlEndpoint) están en **Azure Key Vault**:
-  - Vault: `kv-kpi-platform`
+  - Vault: `kv-kpi-platform` _(nombre legacy del mismo producto discontinuado; sigue siendo el KV físico de Fabric creds)_
   - Secret: `fabric-creds-test`
   - Subscription: `FinOps` (`99583ee4-7198-4398-a886-2733adb2c918`)
 
@@ -161,16 +162,16 @@ Toda la data está en la moneda original que emite el proveedor (Azure usa USD p
 
 ## Lo que NO está en el data layer (no buscar acá)
 
-| Concepto                                    | Dónde está / dónde irá                                                                              |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| KPIs definidos (formula, target, alertas)   | **kpi-platform** (Postgres). El data layer entrega la materia prima, kpi-platform calcula los KPIs. |
-| Presupuestos / forecast                     | kpi-platform / Cost Management Budgets API (no replicado acá)                                       |
-| Alertas / notificaciones                    | kpi-platform                                                                                        |
-| Datos de negocio (revenue, headcount, etc.) | kpi-platform — ahí es donde se cruzan con los costos para hacer unit economics                      |
-| Recommendations / "save money"              | Azure Advisor API (no replicado acá)                                                                |
-| Datos de otros clouds (GCP, AWS)            | Pendiente — multicloud es la fase 2. Hoy solo Azure.                                                |
+| Concepto                                    | Dónde está / dónde irá                                                                                   |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| KPIs definidos (formula, target, alertas)   | Backend de FinAIOps (Postgres propio). El data layer entrega la materia prima; el backend la transforma. |
+| Presupuestos / forecast                     | Backend de FinAIOps / Cost Management Budgets API (no replicado acá)                                     |
+| Alertas / notificaciones                    | Backend de FinAIOps                                                                                      |
+| Datos de negocio (revenue, headcount, etc.) | Backend de FinAIOps — ahí se cruzan con los costos para unit economics                                   |
+| Recommendations / "save money"              | Azure Advisor API (no replicado acá)                                                                     |
+| Datos de otros clouds (GCP, AWS)            | Pendiente — multicloud es la fase 2. Hoy solo Azure.                                                     |
 
-El frontend debe **leer del data layer cosas crudas y agregadas** y, si necesita inteligencia derivada (KPIs, alertas, recomendaciones), consumir el API de kpi-platform.
+El frontend debe **leer del data layer cosas crudas y agregadas** y resolver inteligencia derivada (KPIs, alertas, recomendaciones) en su propio backend.
 
 ---
 
@@ -287,5 +288,5 @@ Para coordinar cambios cross-proyecto, abrir issue/sesión en este repo (`/Users
 - **1 endpoint SQL** + **1 Service Principal** + **1 Key Vault secret** = acceso completo a la data.
 - **8 tablas gold + 1 silver** cubren la mayoría de los reportes esperables sin necesidad de procesar nada en el frontend.
 - **Toda la data está en `snake_case`** por defecto. Vista PascalCase disponible si se necesita.
-- **No hay KPIs, alertas, ni datos de negocio** acá — el frontend debe consumir kpi-platform para eso.
+- **No hay KPIs, alertas, ni datos de negocio** acá — el backend de FinAIOps los persiste en su propio Postgres.
 - **Datos disponibles hoy:** 3 subscriptions Azure × 3 meses (feb-abr 2026), creciendo automáticamente.

@@ -29,10 +29,11 @@ export async function loadSecrets(): Promise<Secrets> {
   const finaiopsClient = new SecretClient(finaiopsUri, credential);
   const fabricClient = new SecretClient(fabricUri, credential);
 
-  // When KV_FINAIOPS_URI === KV_FABRIC_URI we share a single vault. To avoid
-  // colliding with secrets owned by other services (e.g. kpi-platform) we prefix
-  // FinAiOps-specific secrets with `finaiops-`. The Anthropic key is intentionally
-  // shared (no prefix) since it represents the same upstream API.
+  // When KV_FINAIOPS_URI === KV_FABRIC_URI we share a single vault (kv-kpi-platform,
+  // a name kept from a discontinued sibling product). To avoid colliding with
+  // secrets owned by other workloads sharing that vault we prefix FinAiOps-specific
+  // secrets with `finaiops-`. The Anthropic key is intentionally shared (no prefix)
+  // since it represents the same upstream API.
   const sharedVault = finaiopsUri === fabricUri;
   const prefix = sharedVault ? 'finaiops-' : '';
   const [fabricCreds, postgres, anthropic, nextSecret, azureSecret] = await Promise.all([

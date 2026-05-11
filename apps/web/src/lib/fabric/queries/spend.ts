@@ -200,14 +200,43 @@ export async function getDailySpend(f: SpendFilters): Promise<DailySpendRow[]> {
   }));
 }
 
+// Returns `true` when no explicit date range is selected — i.e., the dashboard
+// is in its default "current month MTD" state. In that case, pre-aggregated
+// monthly tables give the fastest and most correct answer.
+function isDefaultMonthlyView(f: SpendFilters): boolean {
+  return !f.from && !f.to;
+}
+
+// Shift a [from, to] window back by its own length so that the user's filter
+// gets an apples-to-apples comparison ("Last 7 days" → previous 7 days).
+function shiftRangeBackByLength(f: SpendFilters): SpendFilters {
+  if (!f.from || !f.to) return f;
+  const lengthMs = f.to.getTime() - f.from.getTime();
+  const prevTo = new Date(f.from.getTime() - 86_400_000); // day before f.from
+  const prevFrom = new Date(prevTo.getTime() - lengthMs);
+  return { ...f, from: prevFrom, to: prevTo };
+}
+
 export async function getMonthlySpendByService(
   f: SpendFilters & { topN?: number },
 ): Promise<Array<{ service_name: string; total: number }>> {
   const limit = f.topN ?? 10;
-  const where = buildMonthlyWhere(withDefaultMonthlyRange(f));
+  if (isDefaultMonthlyView(f)) {
+    const where = buildMonthlyWhere(withDefaultMonthlyRange(f));
+    return fabricQuery(`
+      SELECT TOP ${limit} service_name, SUM(billed_cost) AS total
+      FROM monthly_spend_fact
+      WHERE ${where}
+      GROUP BY service_name
+      ORDER BY total DESC
+    `);
+  }
+  // User picked a date range: sum from daily_spend_fact so the result is
+  // exactly the period the user selected, not the month it falls inside.
+  const where = buildDailyWhere(f);
   return fabricQuery(`
     SELECT TOP ${limit} service_name, SUM(billed_cost) AS total
-    FROM monthly_spend_fact
+    FROM daily_spend_fact
     WHERE ${where}
     GROUP BY service_name
     ORDER BY total DESC
@@ -217,15 +246,39 @@ export async function getMonthlySpendByService(
 export async function getMoMComparison(
   f: SpendFilters,
 ): Promise<{ current: number; previous: number; deltaPct: number }> {
-  const currentWhere = buildMonthlyWhere(withDefaultMonthlyRange(f));
-  const previousWhere = buildMonthlyWhere(shiftMonthlyRange(withDefaultMonthlyRange(f), -1));
+  // Default view (no filter): use pre-aggregated monthly tables for speed.
+  // current = this month, previous = last month — true month-over-month.
+  if (isDefaultMonthlyView(f)) {
+    const currentWhere = buildMonthlyWhere(withDefaultMonthlyRange(f));
+    const previousWhere = buildMonthlyWhere(shiftMonthlyRange(withDefaultMonthlyRange(f), -1));
+    const r = await fabricQuery<{ period: string; total: number }>(`
+      WITH cur AS (
+        SELECT 'current' AS period, SUM(billed_cost) AS total FROM monthly_spend_fact
+        WHERE ${currentWhere}
+      ),
+      prev AS (
+        SELECT 'previous' AS period, SUM(billed_cost) AS total FROM monthly_spend_fact
+        WHERE ${previousWhere}
+      )
+      SELECT * FROM cur UNION ALL SELECT * FROM prev
+    `);
+    const current = Number(r.find((x) => x.period === 'current')?.total ?? 0);
+    const previous = Number(r.find((x) => x.period === 'previous')?.total ?? 0);
+    const deltaPct = previous === 0 ? 0 : ((current - previous) / previous) * 100;
+    return { current, previous, deltaPct };
+  }
+
+  // User picked a date range: sum exactly that window from daily_spend_fact
+  // and compare against the same-length window immediately before it.
+  const currentWhere = buildDailyWhere(f);
+  const previousWhere = buildDailyWhere(shiftRangeBackByLength(f));
   const r = await fabricQuery<{ period: string; total: number }>(`
     WITH cur AS (
-      SELECT 'current' AS period, SUM(billed_cost) AS total FROM monthly_spend_fact
+      SELECT 'current' AS period, SUM(billed_cost) AS total FROM daily_spend_fact
       WHERE ${currentWhere}
     ),
     prev AS (
-      SELECT 'previous' AS period, SUM(billed_cost) AS total FROM monthly_spend_fact
+      SELECT 'previous' AS period, SUM(billed_cost) AS total FROM daily_spend_fact
       WHERE ${previousWhere}
     )
     SELECT * FROM cur UNION ALL SELECT * FROM prev

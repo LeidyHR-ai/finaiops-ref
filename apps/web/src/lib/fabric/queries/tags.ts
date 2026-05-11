@@ -41,6 +41,16 @@ function firstOfMonth(d = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 }
 
+// monthly_spend_by_tag rows are keyed by first-of-month. Floor user
+// date-range bounds so a sub-month filter ("Last 7 days") still resolves to
+// the month it falls inside instead of matching nothing. Tag tables have
+// no daily resolution, so monthly is the finest available granularity for
+// tag coverage — the coverage tile effectively reports the month containing
+// the user's window.
+function dateLitMonth(d: Date): string {
+  return dateLit(firstOfMonth(d));
+}
+
 function withDefaultMonthlyRange<T extends TagFilters>(f: T): T {
   if (f.from || f.to) return f;
   return { ...f, from: firstOfMonth(), to: new Date() };
@@ -52,8 +62,8 @@ export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]
     ? `AND sub_account_id IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
     : '';
   const keyFilter = filters.tagKey ? `AND tag_key = '${escape(filters.tagKey)}'` : '';
-  const fromClause = filters.from ? `AND billing_month >= '${dateLit(filters.from)}'` : '';
-  const toClause = filters.to ? `AND billing_month <= '${dateLit(filters.to)}'` : '';
+  const fromClause = filters.from ? `AND billing_month >= '${dateLitMonth(filters.from)}'` : '';
+  const toClause = filters.to ? `AND billing_month <= '${dateLitMonth(filters.to)}'` : '';
   const currencyClause = filters.currency
     ? `AND billing_currency = '${escape(filters.currency)}'`
     : '';
@@ -93,10 +103,10 @@ export async function getCoverageByService(
   const subFilterT = filters.subAccountIds?.length
     ? `AND t.sub_account_id IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
     : '';
-  const fromClause = filters.from ? `AND billing_month >= '${dateLit(filters.from)}'` : '';
-  const toClause = filters.to ? `AND billing_month <= '${dateLit(filters.to)}'` : '';
-  const fromClauseT = filters.from ? `AND t.billing_month >= '${dateLit(filters.from)}'` : '';
-  const toClauseT = filters.to ? `AND t.billing_month <= '${dateLit(filters.to)}'` : '';
+  const fromClause = filters.from ? `AND billing_month >= '${dateLitMonth(filters.from)}'` : '';
+  const toClause = filters.to ? `AND billing_month <= '${dateLitMonth(filters.to)}'` : '';
+  const fromClauseT = filters.from ? `AND t.billing_month >= '${dateLitMonth(filters.from)}'` : '';
+  const toClauseT = filters.to ? `AND t.billing_month <= '${dateLitMonth(filters.to)}'` : '';
   // billing_currency is now present on both monthly_spend_fact and monthly_spend_by_tag.
   const currencyClause = filters.currency
     ? `AND billing_currency = '${escape(filters.currency)}'`

@@ -35,6 +35,37 @@ describe('spend queries', () => {
     expect(captured.sql[0]).toMatch(/TOP 10/);
     expect(captured.sql[0]).toMatch(/billing_currency = 'USD'/);
     expect(captured.sql[0]).toMatch(/sub_account_id IN \('sub-a'\)/);
+    // No date filter → default monthly path (pre-aggregated table).
+    expect(captured.sql[0]).toMatch(/FROM monthly_spend_fact/);
+  });
+
+  it('getMonthlySpendByService uses daily_spend_fact when a date range is set', async () => {
+    const { getMonthlySpendByService } = await import('../../src/lib/fabric/queries/spend');
+    await getMonthlySpendByService({
+      topN: 5,
+      currency: 'USD',
+      from: new Date('2026-05-04'),
+      to: new Date('2026-05-11'),
+    });
+    expect(captured.sql[0]).toMatch(/FROM daily_spend_fact/);
+    expect(captured.sql[0]).toMatch(/charge_period_start >= '2026-05-04'/);
+    expect(captured.sql[0]).toMatch(/charge_period_start <= '2026-05-11'/);
+  });
+
+  it('getMoMComparison switches to daily and shifts by window length when a date range is set', async () => {
+    const { getMoMComparison } = await import('../../src/lib/fabric/queries/spend');
+    await getMoMComparison({
+      currency: 'USD',
+      from: new Date('2026-05-04'),
+      to: new Date('2026-05-11'),
+    });
+    const sql = captured.sql[captured.sql.length - 1];
+    expect(sql).toMatch(/FROM daily_spend_fact/);
+    expect(sql).toMatch(/charge_period_start >= '2026-05-04'/);
+    expect(sql).toMatch(/charge_period_start <= '2026-05-11'/);
+    // Previous window = same length, immediately preceding (Apr 26 → May 3).
+    expect(sql).toMatch(/charge_period_start >= '2026-04-26'/);
+    expect(sql).toMatch(/charge_period_start <= '2026-05-03'/);
   });
 });
 
@@ -49,7 +80,7 @@ describe('anomaly severity', () => {
 });
 
 describe('tags queries', () => {
-  it('getMonthlySpendByTag filters on tag_key and date range', async () => {
+  it('getMonthlySpendByTag filters on tag_key and floors date range to month', async () => {
     const { getMonthlySpendByTag } = await import('../../src/lib/fabric/queries/tags');
     await getMonthlySpendByTag({
       tagKey: 'Application',
@@ -57,8 +88,21 @@ describe('tags queries', () => {
       to: new Date('2026-04-30'),
     });
     expect(captured.sql[0]).toMatch(/tag_key = 'Application'/);
-    expect(captured.sql[0]).toMatch(/'2026-04-01'/);
-    expect(captured.sql[0]).toMatch(/'2026-04-30'/);
+    // Both `from` and `to` floor to first-of-month so day-precision filters
+    // (e.g. "Last 7 days") still resolve to the month they fall inside.
+    expect(captured.sql[0]).toMatch(/billing_month >= '2026-04-01'/);
+    expect(captured.sql[0]).toMatch(/billing_month <= '2026-04-01'/);
+  });
+
+  it('getMonthlySpendByTag floors a sub-month range to its month', async () => {
+    const { getMonthlySpendByTag } = await import('../../src/lib/fabric/queries/tags');
+    await getMonthlySpendByTag({
+      tagKey: 'App',
+      from: new Date('2026-05-04'),
+      to: new Date('2026-05-11'),
+    });
+    expect(captured.sql[0]).toMatch(/billing_month >= '2026-05-01'/);
+    expect(captured.sql[0]).toMatch(/billing_month <= '2026-05-01'/);
   });
 
   it('getCoverageByService computes coverage_pct expression', async () => {

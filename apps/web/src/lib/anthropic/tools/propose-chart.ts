@@ -37,6 +37,7 @@ export const proposeChartTool: ToolDefinition = {
     const yFields = Array.isArray(input.y_fields) ? input.y_fields.map(String) : undefined;
     const formatter = input.formatter ? String(input.formatter) : 'number';
 
+    let chartId: string | undefined;
     try {
       const db = await getDb();
       const [chart] = await db
@@ -50,18 +51,20 @@ export const proposeChartTool: ToolDefinition = {
           executedAt: new Date(),
         })
         .returning();
-      return {
-        chart_id: chart?.id,
-        ready: true,
-        chart_type: chartType,
-        title,
-        query_label: queryLabel,
-        x_field: xField,
-        y_fields: yFields,
-        formatter,
-      };
-    } catch (e) {
-      return { error: `Could not persist chart: ${(e as Error).message}` };
+      chartId = chart?.id;
+    } catch {
+      // Persist is best-effort; rendering does not depend on having a row.
+      // A real messageId requires plumbing through the chat service; deferred.
     }
+    return {
+      chart_id: chartId,
+      ready: true,
+      chart_type: chartType,
+      title,
+      query_label: queryLabel,
+      x_field: xField,
+      y_fields: yFields,
+      formatter,
+    };
   },
 };

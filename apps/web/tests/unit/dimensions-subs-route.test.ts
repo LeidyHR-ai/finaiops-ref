@@ -33,13 +33,23 @@ describe('GET /api/dimensions/subs', () => {
       sub_account_name: string;
     }>;
     expect(Array.isArray(body)).toBe(true);
-    expect(body.length).toBe(3);
+    expect(body.length).toBe(7);
     for (const row of body) {
       expect(row).toHaveProperty('sub_account_id');
       expect(row).toHaveProperty('sub_account_name');
       expect(row.sub_account_id.startsWith('/subscriptions/')).toBe(true);
     }
     const names = body.map((s) => s.sub_account_name);
-    expect(names).toEqual(expect.arrayContaining(['FinOps', '12K', 'CLIENTES-PRODUCCION']));
+    expect(names).toEqual(
+      expect.arrayContaining([
+        'FinOps',
+        '12K',
+        'CLIENTES-PRODUCCION',
+        'TI724-PRODUCCION',
+        'TI724-PRUEBAS',
+        'TI724-AI-PRODUCCION',
+        'TI724-AI-PRUEBAS',
+      ]),
+    );
   });
 });

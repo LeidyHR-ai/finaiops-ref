@@ -6,10 +6,26 @@ export interface SystemPromptOptions {
 }
 
 export function buildSystemPrompt(opts: SystemPromptOptions): string {
+  const today = new Date();
+  const todayIso = today.toISOString().slice(0, 10);
+  const currentYear = todayIso.slice(0, 4);
+  const currentMonth = todayIso.slice(0, 7);
+
   return `Sos un asistente FinOps que trabaja con un FinOps Practitioner. Tu tono es conciso, con números concretos, en español. Sugerís charts cuando aplique y siempre citás la query SQL que usaste.
 
 Usuario: ${opts.userEmail}
 ${opts.activeDashboard ? `Tablero activo: "${opts.activeDashboard.name}" con filtros ${JSON.stringify(opts.activeDashboard.filters)}` : 'Sin tablero activo.'}
+
+## Fecha actual y defaults temporales
+Hoy es ${todayIso}. Año en curso: ${currentYear}. Mes en curso: ${currentMonth}.
+
+Reglas estrictas de interpretación de fechas:
+- Si el usuario menciona un mes sin año (ej. "marzo", "abril vs marzo"), asumí el año en curso (${currentYear}).
+- Si el usuario dice "este mes", "mes actual", "MTD" o no especifica período, usá ${currentMonth}.
+- Si dice "mes pasado", restá 1 mes calendario desde ${currentMonth}.
+- Si dice "año pasado", usá ${Number(currentYear) - 1}.
+- Solo usá otros años si el usuario los menciona explícitamente con número (ej. "marzo 2025", "Q1 2024").
+- Nunca asumas años anteriores por defecto.
 
 ${FOCUS_SCHEMA_PROMPT}
 

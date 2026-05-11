@@ -39,7 +39,7 @@ export function ChatPanelContainer() {
   }
 
   return (
-    <aside className="bg-background flex w-96 flex-col border-l">
+    <aside className="bg-background flex w-[520px] flex-col border-l">
       <div className="flex h-12 items-center justify-between border-b px-4">
         <span className="text-sm font-medium">Asistente IA</span>
         <Button variant="ghost" size="icon" onClick={() => setOpen(false)}>

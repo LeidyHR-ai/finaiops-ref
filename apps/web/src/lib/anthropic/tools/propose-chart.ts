@@ -50,7 +50,16 @@ export const proposeChartTool: ToolDefinition = {
           executedAt: new Date(),
         })
         .returning();
-      return { chart_id: chart?.id, ready: true };
+      return {
+        chart_id: chart?.id,
+        ready: true,
+        chart_type: chartType,
+        title,
+        query_label: queryLabel,
+        x_field: xField,
+        y_fields: yFields,
+        formatter,
+      };
     } catch (e) {
       return { error: `Could not persist chart: ${(e as Error).message}` };
     }

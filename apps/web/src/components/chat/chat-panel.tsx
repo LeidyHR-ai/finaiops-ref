@@ -4,14 +4,37 @@ import { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
+import { ChartBlock, type ChartSpec, type ChartRow } from './chart-block';
 
 interface ChatMessage {
   role: 'user' | 'assistant' | 'tool';
-  content: string;
+  content?: string;
+  charts?: ChartSpec[];
 }
 
 interface ChatPanelProps {
   conversationId: string;
+}
+
+interface StreamEvent {
+  type: 'text' | 'tool_use' | 'tool_result' | 'done' | 'error';
+  data: {
+    text?: string;
+    name?: string;
+    result?: {
+      label?: string;
+      rows?: ChartRow[];
+      chart_id?: string;
+      chart_type?: string;
+      title?: string;
+      query_label?: string;
+      x_field?: string;
+      y_fields?: string[];
+      formatter?: 'currency' | 'number' | 'percent';
+      ready?: boolean;
+      error?: string;
+    };
+  };
 }
 
 export function ChatPanel({ conversationId }: ChatPanelProps) {
@@ -20,6 +43,7 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
   const [streaming, setStreaming] = useState(false);
   const [modelMode, setModelMode] = useState<'default' | 'deep'>('default');
   const scrollRef = useRef<HTMLDivElement>(null);
+  const queryRowsRef = useRef<Map<string, ChartRow[]>>(new Map());
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -63,25 +87,68 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
           const payload = evt.slice(5).trim();
           if (payload === '[DONE]') continue;
           try {
-            const parsed = JSON.parse(payload) as {
-              type: string;
-              data: { text?: string; name?: string };
-            };
+            const parsed = JSON.parse(payload) as StreamEvent;
             if (parsed.type === 'text' && parsed.data.text) {
               assistantBuffer += parsed.data.text;
               setMessages((m) => {
                 const copy = [...m];
-                copy[copy.length - 1] = { role: 'assistant', content: assistantBuffer };
+                const last = copy[copy.length - 1];
+                copy[copy.length - 1] = {
+                  ...last,
+                  role: 'assistant',
+                  content: assistantBuffer,
+                };
                 return copy;
               });
             } else if (parsed.type === 'tool_use' && parsed.data.name) {
-              const note = `\n\n🔧 Usando tool: ${parsed.data.name}\n`;
+              const note = `\n\n🔧 ${parsed.data.name}…\n`;
               assistantBuffer += note;
               setMessages((m) => {
                 const copy = [...m];
-                copy[copy.length - 1] = { role: 'assistant', content: assistantBuffer };
+                const last = copy[copy.length - 1];
+                copy[copy.length - 1] = {
+                  ...last,
+                  role: 'assistant',
+                  content: assistantBuffer,
+                };
                 return copy;
               });
+            } else if (parsed.type === 'tool_result' && parsed.data.name) {
+              const result = parsed.data.result;
+              if (!result || result.error) continue;
+              if (
+                (parsed.data.name === 'run_focus_query' || parsed.data.name === 'run_app_query') &&
+                result.label &&
+                Array.isArray(result.rows)
+              ) {
+                queryRowsRef.current.set(result.label, result.rows);
+              } else if (
+                parsed.data.name === 'propose_chart' &&
+                result.chart_type &&
+                result.title &&
+                result.query_label
+              ) {
+                const spec: ChartSpec = {
+                  chart_id: result.chart_id,
+                  chart_type: result.chart_type,
+                  title: result.title,
+                  query_label: result.query_label,
+                  x_field: result.x_field,
+                  y_fields: result.y_fields,
+                  formatter: result.formatter,
+                };
+                setMessages((m) => {
+                  if (m.length === 0) return m;
+                  const copy = [...m];
+                  const last = copy[copy.length - 1]!;
+                  copy[copy.length - 1] = {
+                    ...last,
+                    role: 'assistant',
+                    charts: [...(last.charts ?? []), spec],
+                  };
+                  return copy;
+                });
+              }
             }
           } catch {
             // ignore unparseable chunks
@@ -117,15 +184,25 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
         )}
         <div className="space-y-3">
           {messages.map((m, i) => (
-            <div
-              key={i}
-              className={cn(
-                'rounded-md px-3 py-2 text-sm whitespace-pre-wrap',
-                m.role === 'user' && 'bg-muted',
-                m.role === 'assistant' && 'bg-card border',
+            <div key={i} className="space-y-2">
+              {m.content && (
+                <div
+                  className={cn(
+                    'rounded-md px-3 py-2 text-sm whitespace-pre-wrap',
+                    m.role === 'user' && 'bg-muted',
+                    m.role === 'assistant' && 'bg-card border',
+                  )}
+                >
+                  {m.content}
+                </div>
               )}
-            >
-              {m.content}
+              {m.charts?.map((spec, j) => (
+                <ChartBlock
+                  key={spec.chart_id ?? `${i}-${j}`}
+                  spec={spec}
+                  rows={queryRowsRef.current.get(spec.query_label)}
+                />
+              ))}
             </div>
           ))}
         </div>

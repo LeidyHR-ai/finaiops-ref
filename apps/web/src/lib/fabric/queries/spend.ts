@@ -100,9 +100,15 @@ function buildSilverDailyWhere(f: SpendFilters, before?: Date): string {
 }
 
 function buildMonthlyWhere(f: SpendFilters): string {
+  // monthly_spend_fact rows are keyed by first-of-month (e.g., '2026-05-01').
+  // Comparing against an arbitrary day from a date-range filter would exclude
+  // every month whose first day is not inside the [from, to] interval — the
+  // classic "Last 7 days" → $0 case. Floor both bounds to first-of-month so
+  // a 7-day window inside May matches May, and the previous-month shift
+  // matches the previous month.
   const clauses: string[] = ['1=1'];
-  if (f.from) clauses.push(`billing_month >= '${dateLit(f.from)}'`);
-  if (f.to) clauses.push(`billing_month <= '${dateLit(f.to)}'`);
+  if (f.from) clauses.push(`billing_month >= '${dateLit(firstOfMonth(f.from))}'`);
+  if (f.to) clauses.push(`billing_month <= '${dateLit(firstOfMonth(f.to))}'`);
   if (f.currency) clauses.push(`billing_currency = '${f.currency.replace(/'/g, "''")}'`);
   if (f.subAccountIds?.length) {
     clauses.push(`sub_account_id IN (${quoteList(f.subAccountIds)})`);

@@ -125,16 +125,22 @@ export const FILTERABLE_DIMENSIONS: FocusColumn[] = [
 
 const FOCUS_NAMES = new Set(FOCUS_COLUMNS.map((c) => c.name));
 
+// Columns NOT exposed today. Mix of post-1.0r2 FOCUS additions (will land
+// when we migrate to FOCUS 1.2 — see roadmap) and Azure-only extensions we
+// chose not to expose. x_ResourceGroupName is the single approved extension;
+// any new addition needs explicit policy justification in STATE.md.
 export const FORBIDDEN_COLUMNS = [
-  // FOCUS 1.1+ (parked deuda — chat schema.ts still references some of these)
+  // Introduced in FOCUS 1.1, present in 1.2. Will become available when we
+  // migrate to FOCUS 1.2 (sesión propia futura).
   'InvoiceId',
   'PublisherType',
   'PricingCurrency',
   'ServiceProviderName',
   'HostProviderName',
-  // Invented
+  // Invented — not in any FOCUS version.
   'ChargeSubcategory',
-  // Azure extensions (real in the table but outside FOCUS 1.0r2 strict scope)
+  // Azure extensions: real in silver, not standard FOCUS, deliberately not
+  // exposed (the one exception is x_ResourceGroupName in AZURE_EXTENSIONS).
   'MarketplacePublisher',
   'MarketplaceOffer',
   'CapacityReservationId',

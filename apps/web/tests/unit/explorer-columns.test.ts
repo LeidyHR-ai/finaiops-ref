@@ -45,7 +45,7 @@ describe('FOCUS 1.0r2 column catalog', () => {
     ).toBe(FOCUS_COLUMNS.length);
   });
 
-  it('rejects FOCUS 1.1+ columns and Azure extensions', () => {
+  it('rejects post-1.0r2 columns (available in FOCUS 1.2) and non-exposed Azure extensions', () => {
     for (const name of [
       'InvoiceId',
       'PublisherType',

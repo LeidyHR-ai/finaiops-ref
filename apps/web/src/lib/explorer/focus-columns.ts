@@ -1,0 +1,124 @@
+import type { FocusColumn } from './types';
+
+// Source of truth: FOCUS 1.0r2 official 43 columns.
+// Chat schema (apps/web/src/lib/anthropic/prompts/schema.ts) has known drift —
+// see "Deuda detectada" in docs/superpowers/specs/2026-05-12-explorer-design.md.
+
+export const TIME_COLUMNS: FocusColumn[] = [
+  { name: 'ChargePeriodStart', kind: 'time', group: 'period', goldTable: null },
+  { name: 'ChargePeriodEnd', kind: 'time', group: 'period', goldTable: null },
+  { name: 'BillingPeriodStart', kind: 'time', group: 'period', goldTable: null },
+  { name: 'BillingPeriodEnd', kind: 'time', group: 'period', goldTable: null },
+];
+
+export const METRIC_COLUMNS: FocusColumn[] = [
+  { name: 'BilledCost', kind: 'metric', group: 'cost', goldTable: 'daily_spend_fact' },
+  { name: 'EffectiveCost', kind: 'metric', group: 'cost', goldTable: 'daily_spend_fact' },
+  { name: 'ListCost', kind: 'metric', group: 'cost', goldTable: null },
+  { name: 'ContractedCost', kind: 'metric', group: 'cost', goldTable: null },
+];
+
+export const CATEGORICAL_COLUMNS: FocusColumn[] = [
+  // Identity
+  { name: 'BillingAccountId', kind: 'categorical', group: 'identity', goldTable: null },
+  { name: 'BillingAccountName', kind: 'categorical', group: 'identity', goldTable: null },
+  { name: 'SubAccountId', kind: 'categorical', group: 'identity', goldTable: 'daily_spend_fact' },
+  { name: 'SubAccountName', kind: 'categorical', group: 'identity', goldTable: null },
+  // Service / region
+  {
+    name: 'ServiceName',
+    kind: 'categorical',
+    group: 'service_region',
+    goldTable: 'daily_spend_fact',
+  },
+  {
+    name: 'ServiceCategory',
+    kind: 'categorical',
+    group: 'service_region',
+    goldTable: 'daily_spend_fact',
+  },
+  { name: 'RegionId', kind: 'categorical', group: 'service_region', goldTable: 'daily_spend_fact' },
+  { name: 'RegionName', kind: 'categorical', group: 'service_region', goldTable: null },
+  { name: 'AvailabilityZone', kind: 'categorical', group: 'service_region', goldTable: null },
+  // Resource
+  { name: 'ResourceId', kind: 'categorical', group: 'resource', goldTable: null },
+  { name: 'ResourceName', kind: 'categorical', group: 'resource', goldTable: null },
+  { name: 'ResourceType', kind: 'categorical', group: 'resource', goldTable: null },
+  // Charge
+  { name: 'ChargeCategory', kind: 'categorical', group: 'charge', goldTable: 'daily_spend_fact' },
+  { name: 'ChargeClass', kind: 'categorical', group: 'charge', goldTable: null },
+  { name: 'ChargeDescription', kind: 'categorical', group: 'charge', goldTable: null },
+  { name: 'ChargeFrequency', kind: 'categorical', group: 'charge', goldTable: null },
+  // Pricing / unit
+  { name: 'PricingCategory', kind: 'categorical', group: 'pricing', goldTable: null },
+  { name: 'PricingUnit', kind: 'categorical', group: 'unit', goldTable: null },
+  { name: 'ConsumedUnit', kind: 'categorical', group: 'unit', goldTable: null },
+  // Currency
+  {
+    name: 'BillingCurrency',
+    kind: 'categorical',
+    group: 'currency',
+    goldTable: 'daily_spend_fact',
+  },
+  // Invoice / provider
+  { name: 'InvoiceIssuerName', kind: 'categorical', group: 'invoice_provider', goldTable: null },
+  { name: 'ProviderName', kind: 'categorical', group: 'invoice_provider', goldTable: null },
+  { name: 'PublisherName', kind: 'categorical', group: 'invoice_provider', goldTable: null },
+  // Commitment
+  { name: 'CommitmentDiscountCategory', kind: 'categorical', group: 'commitment', goldTable: null },
+  { name: 'CommitmentDiscountId', kind: 'categorical', group: 'commitment', goldTable: null },
+  { name: 'CommitmentDiscountName', kind: 'categorical', group: 'commitment', goldTable: null },
+  { name: 'CommitmentDiscountStatus', kind: 'categorical', group: 'commitment', goldTable: null },
+  { name: 'CommitmentDiscountType', kind: 'categorical', group: 'commitment', goldTable: null },
+  // SKU
+  { name: 'SkuId', kind: 'categorical', group: 'sku', goldTable: null },
+  { name: 'SkuPriceId', kind: 'categorical', group: 'sku', goldTable: null },
+  // Tags — monthly only
+  {
+    name: 'Tags',
+    kind: 'categorical',
+    group: 'tags',
+    goldTable: 'monthly_spend_by_tag',
+    monthlyOnly: true,
+  },
+];
+
+const NUMERIC_NON_FILTER: FocusColumn[] = [
+  { name: 'ListUnitPrice', kind: 'numeric', group: 'pricing', goldTable: null },
+  { name: 'ContractedUnitPrice', kind: 'numeric', group: 'pricing', goldTable: null },
+  { name: 'PricingQuantity', kind: 'numeric', group: 'pricing', goldTable: null },
+  { name: 'ConsumedQuantity', kind: 'numeric', group: 'unit', goldTable: null },
+];
+
+export const FOCUS_COLUMNS: FocusColumn[] = [
+  ...TIME_COLUMNS,
+  ...METRIC_COLUMNS,
+  ...CATEGORICAL_COLUMNS,
+  ...NUMERIC_NON_FILTER,
+];
+
+const FOCUS_NAMES = new Set(FOCUS_COLUMNS.map((c) => c.name));
+
+export const FORBIDDEN_COLUMNS = [
+  // FOCUS 1.1+ (parked deuda — chat schema.ts still references some of these)
+  'InvoiceId',
+  'PublisherType',
+  'PricingCurrency',
+  'ServiceProviderName',
+  'HostProviderName',
+  // Invented
+  'ChargeSubcategory',
+  // Azure extensions (real in the table but outside FOCUS 1.0r2 strict scope)
+  'MarketplacePublisher',
+  'MarketplaceOffer',
+  'CapacityReservationId',
+  'CapacityReservationStatus',
+] as const;
+
+export function isFocusColumn(name: string): boolean {
+  return FOCUS_NAMES.has(name);
+}
+
+export function findColumn(name: string): FocusColumn | undefined {
+  return FOCUS_COLUMNS.find((c) => c.name === name);
+}

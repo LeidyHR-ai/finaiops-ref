@@ -35,4 +35,15 @@ describe('explorer pivot transformations', () => {
       { period: '2026-05-02', Total: 80 },
     ]);
   });
+
+  it('drops categories not in the declared set (Top-N filter use case)', () => {
+    const rows = [
+      { period: '2026-05-01', category: 'A', total: 10 },
+      { period: '2026-05-01', category: 'B', total: 20 },
+      { period: '2026-05-01', category: 'C', total: 5 }, // not in declared categories
+    ];
+    const out = pivotForChart(rows, ['A', 'B']);
+    expect(out).toEqual([{ period: '2026-05-01', A: 10, B: 20 }]);
+    expect(out[0]).not.toHaveProperty('C');
+  });
 });

@@ -193,6 +193,7 @@ export function pivotForChart(
   rows: ExplorerRow[],
   categories: string[],
 ): Array<Record<string, unknown>> {
+  const allowed = new Set(categories);
   const byPeriod = new Map<string, Record<string, unknown>>();
   for (const r of rows) {
     if (!byPeriod.has(r.period)) {
@@ -201,7 +202,9 @@ export function pivotForChart(
       byPeriod.set(r.period, init);
     }
     const entry = byPeriod.get(r.period)!;
-    if (r.category !== null) entry[r.category] = Number(entry[r.category] ?? 0) + r.total;
+    if (r.category !== null && allowed.has(r.category)) {
+      entry[r.category] = Number(entry[r.category] ?? 0) + r.total;
+    }
   }
   return Array.from(byPeriod.values()).sort((a, b) =>
     String(a.period).localeCompare(String(b.period)),

@@ -206,6 +206,35 @@ Ambos exportes generan en el servidor (Next.js Route Handler) para evitar bloque
 
 ---
 
+## Deuda detectada (parked — no se aborda en este trabajo)
+
+Hallazgos surgidos durante el brainstorming del Explorer que NO se arreglan aquí, pero quedan documentados para sesión futura.
+
+### 1. `schema.ts` del chat tiene columnas que no son FOCUS 1.0r2
+
+**Archivo:** `apps/web/src/lib/anthropic/prompts/schema.ts`
+
+**Hallazgo:** El prompt del Chat le dice al LLM que `silver_focus_cost` tiene 50 columnas. Solo 43 son FOCUS 1.0r2 (las oficiales). Las otras 7 son:
+
+| Columna en `schema.ts`      | Estado real                                         | Riesgo                                        |
+| --------------------------- | --------------------------------------------------- | --------------------------------------------- |
+| `InvoiceId`                 | FOCUS 1.1, NO existe en export Azure CM 1.0r2       | Query del LLM falla con "column not found"    |
+| `PublisherType`             | FOCUS 1.1, idem                                     | idem                                          |
+| `PricingCurrency`           | FOCUS 1.1, idem                                     | idem                                          |
+| `ChargeSubcategory`         | Inventada, no es FOCUS estándar                     | Query del LLM falla                           |
+| `MarketplacePublisher`      | Extensión de Azure (real en la tabla pero no FOCUS) | Funciona, pero contradice el "estricto 1.0r2" |
+| `MarketplaceOffer`          | Extensión de Azure                                  | idem                                          |
+| `CapacityReservationId`     | Extensión de Azure                                  | idem                                          |
+| `CapacityReservationStatus` | Extensión de Azure                                  | idem                                          |
+
+**Impacto del usuario:** Cuando el Chat IA genera SQL con cualquiera de las 4 columnas de FOCUS 1.1 o `ChargeSubcategory`, la query revienta contra la tabla real. Síntoma: el chat dice "no pude responder" o muestra error de SQL.
+
+**Fix de raíz propuesto (parked):** Reemplazar la lista hard-coded de columnas en `schema.ts` por descubrimiento en runtime vía `INFORMATION_SCHEMA.COLUMNS` contra `silver_focus_cost` al arrancar el server. El prompt del LLM se construye desde la verdad de la base, no desde un archivo a mano. Estimado: ~1 día.
+
+**Por qué se aparca:** El Explorer no toca el chat; sus queries son hard-coded en TypeScript y ya validan contra la lista de 43 columnas FOCUS 1.0r2. Mezclar las dos cosas inflaba el alcance y consumía contexto. Se aborda en sesión separada.
+
+---
+
 ## Riesgos
 
 | Riesgo                                                                                           | Mitigación                                                                                                      |

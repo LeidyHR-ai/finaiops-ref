@@ -26,7 +26,15 @@ export async function GET(req: NextRequest) {
   const format = url.searchParams.get('format') ?? 'csv';
   const sp: Record<string, string> = {};
   for (const [k, v] of url.searchParams.entries()) sp[k] = v;
-  const query = parseExplorerQuery(sp);
+  let query;
+  try {
+    query = parseExplorerQuery(sp);
+  } catch (err) {
+    return new Response(JSON.stringify({ error: `Bad query params: ${(err as Error).message}` }), {
+      status: 400,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
   let result;
   try {
     result = await runExplorerQuery(query);

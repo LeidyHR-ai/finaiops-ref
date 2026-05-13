@@ -11,14 +11,35 @@ import {
   capTopCategories,
 } from '@/server/services/explorer';
 import { parseExplorerQuery } from '@/lib/explorer/parse';
+import type { ExplorerQuery } from '@/lib/explorer/types';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+const DEFAULT_QUERY = (): ExplorerQuery => {
+  const now = new Date();
+  return {
+    from: new Date(now.getTime() - 30 * 86_400_000),
+    to: now,
+    granularity: 'day',
+    metric: 'EffectiveCost',
+    groupBy: null,
+    filters: [],
+  };
+};
+
 export default async function ExplorerPage({ searchParams }: PageProps) {
   const sp = await searchParams;
-  const query = parseExplorerQuery(sp);
+
+  let query: ExplorerQuery;
+  let parseError: string | null = null;
+  try {
+    query = parseExplorerQuery(sp);
+  } catch (e) {
+    parseError = (e as Error).message;
+    query = DEFAULT_QUERY();
+  }
 
   let result: Awaited<ReturnType<typeof runExplorerQuery>> = {
     rows: [],
@@ -26,11 +47,13 @@ export default async function ExplorerPage({ searchParams }: PageProps) {
     tableUsed: 'silver_focus_cost',
     truncated: false,
   };
-  let queryError: string | null = null;
-  try {
-    result = await runExplorerQuery(query);
-  } catch (e) {
-    queryError = (e as Error).message;
+  let queryError: string | null = parseError;
+  if (!parseError) {
+    try {
+      result = await runExplorerQuery(query);
+    } catch (e) {
+      queryError = (e as Error).message;
+    }
   }
 
   const isTagsMonthlyError = queryError !== null && /Tags.*month|monthly/i.test(queryError);

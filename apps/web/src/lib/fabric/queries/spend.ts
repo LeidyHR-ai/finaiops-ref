@@ -1,5 +1,6 @@
 import { fabricQuery } from '../pool';
 import { subAccountName } from '../sub-account-map';
+import { dateLit, quoteList } from '../sql-util';
 
 export interface DailySpendRow {
   charge_period_start: Date;
@@ -19,14 +20,6 @@ export interface SpendFilters {
   to?: Date;
   currency?: string;
   serviceNames?: string[];
-}
-
-function quoteList(values: string[]): string {
-  return values.map((s) => `'${s.replace(/'/g, "''")}'`).join(',');
-}
-
-function dateLit(d: Date): string {
-  return d.toISOString().slice(0, 10);
 }
 
 function utcDateOnly(d: Date): Date {

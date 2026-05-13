@@ -1,14 +1,14 @@
 import { fabricQuery } from '@/lib/fabric/pool';
 import type { ExplorerQuery, ExplorerResult, ExplorerRow, QueryTable } from '@/lib/explorer/types';
 import { findColumn, isFocusColumn } from '@/lib/explorer/focus-columns';
+import { dateLit, quoteList } from '@/lib/fabric/sql-util';
 
-function dateLit(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
+const ALLOWED_METRICS = new Set<string>(['EffectiveCost', 'BilledCost']);
 
-function quoteList(values: string[]): string {
-  return values.map((s) => `'${s.replace(/'/g, "''")}'`).join(',');
-}
+const METRIC_MAP: Record<string, string> = {
+  EffectiveCost: 'effective_cost',
+  BilledCost: 'billed_cost',
+};
 
 // ─── Daily Gold mappings ────────────────────────────────────────────────────
 
@@ -21,11 +21,6 @@ const GOLD_DAILY_COL: Record<string, string> = {
   BillingCurrency: 'billing_currency',
 };
 
-const GOLD_DAILY_METRIC: Record<string, string> = {
-  EffectiveCost: 'effective_cost',
-  BilledCost: 'billed_cost',
-};
-
 // ─── Monthly Gold mappings ───────────────────────────────────────────────────
 
 const MONTHLY_GOLD_COL: Record<string, string> = {
@@ -34,11 +29,6 @@ const MONTHLY_GOLD_COL: Record<string, string> = {
   ServiceCategory: 'service_category',
   ChargeCategory: 'charge_category',
   BillingCurrency: 'billing_currency',
-};
-
-const MONTHLY_METRIC: Record<string, string> = {
-  EffectiveCost: 'effective_cost',
-  BilledCost: 'billed_cost',
 };
 
 // ─── Routing helpers ─────────────────────────────────────────────────────────
@@ -68,7 +58,7 @@ function canServeMonthlyGold(q: ExplorerQuery): boolean {
 // ─── SQL builders ─────────────────────────────────────────────────────────────
 
 function buildDailyGoldSql(q: ExplorerQuery): string {
-  const metric = GOLD_DAILY_METRIC[q.metric];
+  const metric = METRIC_MAP[q.metric];
   const groupCol = q.groupBy ? GOLD_DAILY_COL[q.groupBy] : 'NULL';
   const where: string[] = [
     `charge_period_start >= '${dateLit(q.from)}'`,
@@ -92,7 +82,7 @@ function buildDailyGoldSql(q: ExplorerQuery): string {
 
 function buildMonthlyGoldSql(q: ExplorerQuery): string {
   const groupCol = q.groupBy ? MONTHLY_GOLD_COL[q.groupBy] : 'NULL';
-  const metric = MONTHLY_METRIC[q.metric];
+  const metric = METRIC_MAP[q.metric];
   const where: string[] = [
     `billing_month >= '${dateLit(q.from)}'`,
     `billing_month <= '${dateLit(q.to)}'`,
@@ -113,7 +103,7 @@ function buildMonthlyGoldSql(q: ExplorerQuery): string {
 }
 
 function buildMonthlyTagSql(q: ExplorerQuery): string {
-  const metric = MONTHLY_METRIC[q.metric];
+  const metric = METRIC_MAP[q.metric];
   const where: string[] = [
     `billing_month >= '${dateLit(q.from)}'`,
     `billing_month <= '${dateLit(q.to)}'`,
@@ -162,6 +152,11 @@ export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult
     if (col?.monthlyOnly && q.granularity !== 'month') {
       throw new Error(`Column "${c}" only works at monthly granularity — use Tags with month`);
     }
+  }
+
+  // Validate metric is in the whitelist
+  if (!ALLOWED_METRICS.has(q.metric)) {
+    throw new Error(`Metric "${q.metric}" is not allowed in v1`);
   }
 
   // Route to the appropriate table

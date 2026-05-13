@@ -121,4 +121,44 @@ describe('runExplorerQuery — table routing', () => {
     };
     await expect(runExplorerQuery(q)).rejects.toThrow(/Tags.*month/i);
   });
+
+  it('rejects non-FOCUS columns in groupBy', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'NotAColumn',
+      filters: [],
+    };
+    await expect(runExplorerQuery(q)).rejects.toThrow(/FOCUS/i);
+  });
+
+  it('rejects unknown metric at runtime even if type would say otherwise', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day' as const,
+      metric: 'ListCost' as 'EffectiveCost',
+      groupBy: 'ServiceName',
+      filters: [],
+    };
+    await expect(runExplorerQuery(q)).rejects.toThrow(/not allowed/i);
+  });
+
+  it('silver fallback preserves PascalCase for filter columns', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'ResourceType',
+      filters: [{ column: 'ChargeCategory', values: ['Usage'] }],
+    };
+    await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain("ChargeCategory IN ('Usage')");
+  });
 });

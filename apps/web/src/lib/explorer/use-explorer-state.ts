@@ -1,11 +1,15 @@
 'use client';
 
-import { useQueryStates, parseAsString } from 'nuqs';
+import { useQueryStates, parseAsString, parseAsIsoDate } from 'nuqs';
 import type { Granularity, Metric, ExplorerFilter } from './types';
 
+// from/to MUST use parseAsIsoDate (same as useGlobalFilters in the topbar).
+// If both hooks watch the same URL key with different parsers, nuqs' internal
+// cache returns the wrong type to one of them, causing `.toISOString is not a
+// function` errors when the topbar's DateRangeFilter renders.
 const parsers = {
-  from: parseAsString.withDefault(''),
-  to: parseAsString.withDefault(''),
+  from: parseAsIsoDate,
+  to: parseAsIsoDate,
   gran: parseAsString.withDefault('day'),
   metric: parseAsString.withDefault('EffectiveCost'),
   gb: parseAsString.withDefault(''),
@@ -13,12 +17,21 @@ const parsers = {
 };
 
 export interface ExplorerState {
-  from: string;
-  to: string;
+  from: Date | null;
+  to: Date | null;
   gran: Granularity;
   metric: Metric;
   gb: string;
   filters: ExplorerFilter[];
+}
+
+export interface ExplorerStatePatch {
+  from?: Date | null;
+  to?: Date | null;
+  gran?: Granularity;
+  metric?: Metric;
+  gb?: string;
+  filters?: ExplorerFilter[];
 }
 
 export function useExplorerState() {
@@ -40,15 +53,15 @@ export function useExplorerState() {
     gb: raw.gb,
     filters,
   };
-  function setState(patch: Partial<ExplorerState>) {
-    const next: Record<string, string> = {};
+  function setState(patch: ExplorerStatePatch) {
+    const next: Record<string, string | Date | null> = {};
     if (patch.from !== undefined) next.from = patch.from;
     if (patch.to !== undefined) next.to = patch.to;
     if (patch.gran !== undefined) next.gran = patch.gran;
     if (patch.metric !== undefined) next.metric = patch.metric;
     if (patch.gb !== undefined) next.gb = patch.gb;
     if (patch.filters !== undefined) next.filters = JSON.stringify(patch.filters);
-    void setRaw(next);
+    void setRaw(next as Parameters<typeof setRaw>[0]);
   }
   return [state, setState] as const;
 }

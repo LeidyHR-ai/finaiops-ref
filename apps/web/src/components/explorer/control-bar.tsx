@@ -10,8 +10,16 @@ const PRESETS = [
   { label: 'Últimos 90 días', days: 90 },
 ];
 
-function isoDay(d: Date): string {
+function toInputValue(d: Date | null): string {
+  if (!d) return '';
   return d.toISOString().slice(0, 10);
+}
+
+function fromInputValue(s: string): Date | null {
+  if (!s) return null;
+  // Anchor to UTC midnight so the day the user picked matches the SQL filter.
+  const d = new Date(s + 'T00:00:00.000Z');
+  return Number.isNaN(d.getTime()) ? null : d;
 }
 
 export function ControlBar() {
@@ -27,7 +35,7 @@ export function ControlBar() {
   function applyPreset(days: number) {
     const to = new Date();
     const from = new Date(to.getTime() - days * 86_400_000);
-    setState({ from: isoDay(from), to: isoDay(to) });
+    setState({ from, to });
   }
 
   return (
@@ -47,14 +55,14 @@ export function ControlBar() {
           ))}
           <input
             type="date"
-            value={state.from}
-            onChange={(e) => setState({ from: e.target.value })}
+            value={toInputValue(state.from)}
+            onChange={(e) => setState({ from: fromInputValue(e.target.value) })}
             className="rounded border px-2 py-1 text-xs"
           />
           <input
             type="date"
-            value={state.to}
-            onChange={(e) => setState({ to: e.target.value })}
+            value={toInputValue(state.to)}
+            onChange={(e) => setState({ to: fromInputValue(e.target.value) })}
             className="rounded border px-2 py-1 text-xs"
           />
         </div>

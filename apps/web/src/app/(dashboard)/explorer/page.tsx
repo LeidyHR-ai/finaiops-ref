@@ -1,25 +1,45 @@
 import { Suspense } from 'react';
 import { ControlBar } from '@/components/explorer/control-bar';
 import { FilterPanel } from '@/components/explorer/filter-panel';
+import { ExplorerStackedBar } from '@/components/explorer/stacked-bar-chart';
+import { ExplorerPivotTable } from '@/components/explorer/pivot-table';
+import { runExplorerQuery, pivotForChart, pivotForTable } from '@/server/services/explorer';
+import { parseExplorerQuery } from '@/lib/explorer/parse';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
 export default async function ExplorerPage({ searchParams }: PageProps) {
-  await searchParams;
+  const sp = await searchParams;
+  const query = parseExplorerQuery(sp);
+  const result = await runExplorerQuery(query);
+  const chartData = pivotForChart(result.rows, result.categories);
+  const tableData = pivotForTable(result.rows, result.categories);
+
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Explorer</h1>
-      <Suspense fallback={<div className="text-sm">…</div>}>
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Explorer</h1>
+        <span className="text-muted-foreground text-xs">
+          Origen: <strong>{result.tableUsed}</strong>
+        </span>
+      </div>
+      <Suspense fallback={null}>
         <ControlBar />
       </Suspense>
       <div className="flex gap-4">
-        <Suspense fallback={<div className="text-sm">…</div>}>
+        <Suspense fallback={null}>
           <FilterPanel />
         </Suspense>
-        <div className="bg-card text-muted-foreground flex-1 rounded-md border p-4 text-sm">
-          (Gráfico y tabla vienen en siguientes tareas.)
+        <div className="flex-1 space-y-4">
+          <ExplorerStackedBar
+            title={`Costo ${query.granularity} apilado por ${query.groupBy ?? 'Total'}`}
+            data={chartData}
+            categories={result.categories}
+            currency="USD"
+          />
+          <ExplorerPivotTable rows={tableData} categories={result.categories} currency="USD" />
         </div>
       </div>
     </div>

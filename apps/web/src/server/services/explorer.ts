@@ -188,3 +188,40 @@ export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult
   );
   return { rows: normalized, categories, tableUsed, truncated: false };
 }
+
+export function pivotForChart(
+  rows: ExplorerRow[],
+  categories: string[],
+): Array<Record<string, unknown>> {
+  const byPeriod = new Map<string, Record<string, unknown>>();
+  for (const r of rows) {
+    if (!byPeriod.has(r.period)) {
+      const init: Record<string, unknown> = { period: r.period };
+      for (const c of categories) init[c] = 0;
+      byPeriod.set(r.period, init);
+    }
+    const entry = byPeriod.get(r.period)!;
+    if (r.category !== null) entry[r.category] = Number(entry[r.category] ?? 0) + r.total;
+  }
+  return Array.from(byPeriod.values()).sort((a, b) =>
+    String(a.period).localeCompare(String(b.period)),
+  );
+}
+
+export function pivotForTable(
+  rows: ExplorerRow[],
+  categories: string[],
+): Array<Record<string, unknown>> {
+  if (categories.length === 0) {
+    const byPeriod = new Map<string, number>();
+    for (const r of rows) byPeriod.set(r.period, (byPeriod.get(r.period) ?? 0) + r.total);
+    return Array.from(byPeriod.entries())
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([period, Total]) => ({ period, Total }));
+  }
+  const chart = pivotForChart(rows, categories);
+  return chart.map((row) => {
+    const Total = categories.reduce((sum, c) => sum + Number(row[c] ?? 0), 0);
+    return { ...row, Total };
+  });
+}

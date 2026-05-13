@@ -4,6 +4,7 @@ import {
   CATEGORICAL_COLUMNS,
   METRIC_COLUMNS,
   TIME_COLUMNS,
+  NUMERIC_NON_FILTER,
   FORBIDDEN_COLUMNS,
   isFocusColumn,
 } from '@/lib/explorer/focus-columns';
@@ -17,6 +18,7 @@ describe('FOCUS 1.0r2 column catalog', () => {
     expect(TIME_COLUMNS).toHaveLength(4);
     expect(METRIC_COLUMNS).toHaveLength(4);
     expect(CATEGORICAL_COLUMNS).toHaveLength(31);
+    expect(NUMERIC_NON_FILTER).toHaveLength(4);
     const numericNonFilter = FOCUS_COLUMNS.filter(
       (c) =>
         !TIME_COLUMNS.some((t) => t.name === c.name) &&

@@ -83,7 +83,7 @@ export const CATEGORICAL_COLUMNS: FocusColumn[] = [
   },
 ];
 
-const NUMERIC_NON_FILTER: FocusColumn[] = [
+export const NUMERIC_NON_FILTER: FocusColumn[] = [
   { name: 'ListUnitPrice', kind: 'numeric', group: 'pricing', goldTable: null },
   { name: 'ContractedUnitPrice', kind: 'numeric', group: 'pricing', goldTable: null },
   { name: 'PricingQuantity', kind: 'numeric', group: 'pricing', goldTable: null },

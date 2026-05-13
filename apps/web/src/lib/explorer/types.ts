@@ -1,6 +1,7 @@
 export type Granularity = 'day' | 'week' | 'month';
 export type Metric = 'EffectiveCost' | 'BilledCost';
 export type GoldTable = 'daily_spend_fact' | 'monthly_spend_fact' | 'monthly_spend_by_tag';
+export type QueryTable = GoldTable | 'silver_focus_cost';
 
 export interface FocusColumn {
   name: string;
@@ -46,10 +47,6 @@ export interface ExplorerRow {
 export interface ExplorerResult {
   rows: ExplorerRow[];
   categories: string[];
-  tableUsed:
-    | 'daily_spend_fact'
-    | 'monthly_spend_fact'
-    | 'monthly_spend_by_tag'
-    | 'silver_focus_cost';
+  tableUsed: QueryTable;
   truncated: boolean;
 }

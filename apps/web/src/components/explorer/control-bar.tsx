@@ -1,5 +1,6 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useExplorerState } from '@/lib/explorer/use-explorer-state';
 import { CATEGORICAL_COLUMNS } from '@/lib/explorer/focus-columns';
 
@@ -15,6 +16,13 @@ function isoDay(d: Date): string {
 
 export function ControlBar() {
   const [state, setState] = useExplorerState();
+  const sp = useSearchParams();
+
+  function exportUrl(format: 'csv' | 'xlsx') {
+    const params = new URLSearchParams(sp ? sp.toString() : '');
+    params.set('format', format);
+    return `/api/explorer/export?${params.toString()}`;
+  }
 
   function applyPreset(days: number) {
     const to = new Date();
@@ -91,6 +99,15 @@ export function ControlBar() {
             </option>
           ))}
         </select>
+      </div>
+
+      <div className="ml-auto flex gap-2">
+        <a href={exportUrl('csv')} className="hover:bg-accent rounded border px-2 py-1 text-xs">
+          ⤓ CSV
+        </a>
+        <a href={exportUrl('xlsx')} className="hover:bg-accent rounded border px-2 py-1 text-xs">
+          ⤓ Excel
+        </a>
       </div>
     </div>
   );

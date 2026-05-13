@@ -228,3 +228,34 @@ export function pivotForTable(
     return { ...row, Total };
   });
 }
+
+export function capTopCategories(
+  rows: ExplorerRow[],
+  categories: string[],
+  topN: number,
+): { rows: ExplorerRow[]; categories: string[] } {
+  if (categories.length <= topN) return { rows, categories };
+  const totals = new Map<string, number>();
+  for (const r of rows) {
+    if (r.category === null) continue;
+    totals.set(r.category, (totals.get(r.category) ?? 0) + r.total);
+  }
+  const top = [...totals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, topN)
+    .map(([c]) => c);
+  const topSet = new Set(top);
+  const nextRows: ExplorerRow[] = [];
+  const otrosByPeriod = new Map<string, number>();
+  for (const r of rows) {
+    if (r.category === null || topSet.has(r.category)) {
+      nextRows.push(r);
+    } else {
+      otrosByPeriod.set(r.period, (otrosByPeriod.get(r.period) ?? 0) + r.total);
+    }
+  }
+  for (const [period, total] of otrosByPeriod) {
+    nextRows.push({ period, category: 'Otros', total });
+  }
+  return { rows: nextRows, categories: [...top, 'Otros'] };
+}

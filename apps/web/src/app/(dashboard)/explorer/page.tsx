@@ -4,7 +4,12 @@ import { FilterPanel } from '@/components/explorer/filter-panel';
 import { ExplorerStackedBar } from '@/components/explorer/stacked-bar-chart';
 import { ExplorerPivotTable } from '@/components/explorer/pivot-table';
 import { TagsMonthlyBanner } from '@/components/explorer/tags-monthly-banner';
-import { runExplorerQuery, pivotForChart, pivotForTable } from '@/server/services/explorer';
+import {
+  runExplorerQuery,
+  pivotForChart,
+  pivotForTable,
+  capTopCategories,
+} from '@/server/services/explorer';
 import { parseExplorerQuery } from '@/lib/explorer/parse';
 
 interface PageProps {
@@ -29,7 +34,8 @@ export default async function ExplorerPage({ searchParams }: PageProps) {
   }
 
   const isTagsMonthlyError = queryError !== null && /Tags.*month|monthly/i.test(queryError);
-  const chartData = pivotForChart(result.rows, result.categories);
+  const capped = capTopCategories(result.rows, result.categories, 20);
+  const chartData = pivotForChart(capped.rows, capped.categories);
   const tableData = pivotForTable(result.rows, result.categories);
 
   return (
@@ -57,7 +63,7 @@ export default async function ExplorerPage({ searchParams }: PageProps) {
           <ExplorerStackedBar
             title={`Costo ${query.granularity} apilado por ${query.groupBy ?? 'Total'}`}
             data={chartData}
-            categories={result.categories}
+            categories={capped.categories}
             currency="USD"
           />
           <ExplorerPivotTable rows={tableData} categories={result.categories} currency="USD" />

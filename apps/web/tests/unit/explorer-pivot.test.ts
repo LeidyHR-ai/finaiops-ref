@@ -46,4 +46,18 @@ describe('explorer pivot transformations', () => {
     expect(out).toEqual([{ period: '2026-05-01', A: 10, B: 20 }]);
     expect(out[0]).not.toHaveProperty('C');
   });
+
+  it('capTopCategories keeps top N by total, lumps rest into "Otros"', async () => {
+    const { capTopCategories } = await import('@/server/services/explorer');
+    const rows = [
+      { period: '2026-05-01', category: 'A', total: 100 },
+      { period: '2026-05-01', category: 'B', total: 80 },
+      { period: '2026-05-01', category: 'C', total: 60 },
+      { period: '2026-05-01', category: 'D', total: 40 },
+      { period: '2026-05-01', category: 'E', total: 20 },
+    ];
+    const { rows: out, categories } = capTopCategories(rows, ['A', 'B', 'C', 'D', 'E'], 3);
+    expect(categories).toEqual(['A', 'B', 'C', 'Otros']);
+    expect(out.find((r) => r.category === 'Otros')?.total).toBe(60); // D(40) + E(20)
+  });
 });

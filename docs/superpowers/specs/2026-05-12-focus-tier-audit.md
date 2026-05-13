@@ -32,7 +32,7 @@
 
 ### Gold (10 tablas)
 
-Por diseño snake_case y agregado. Solo **9 columnas FOCUS** sobreviven en _cualquier_ tabla gold. Para filtrar/agrupar por las 34 restantes, el Explorer DEBE consultar `silver_focus_cost`.
+Por diseño snake*case y agregado. Solo **9 columnas FOCUS** sobreviven en \_cualquier* tabla gold. Para filtrar/agrupar por las 34 restantes, el Explorer DEBE consultar `silver_focus_cost`.
 
 | Tabla gold                                                                                        | Columnas FOCUS preservadas                                                                          | Notas                                                             |
 | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
@@ -68,6 +68,11 @@ Por diseño snake_case y agregado. Solo **9 columnas FOCUS** sobreviven en _cual
 
 ## Próximos pasos
 
-- [ ] Esta sesión: ejecutar plan del Explorer (`docs/superpowers/plans/2026-05-12-explorer.md`) en modo subagent-driven.
-- [ ] Sesión paralela: spec + plan del fix FOCUS 1.0r2 estricto en `~/FOCUS/`. Cubre los 10 backfills faltantes y el reseteo de `monthly_invoice`.
+- [x] Esta sesión: ejecutar plan del Explorer (`docs/superpowers/plans/2026-05-12-explorer.md`) en modo subagent-driven. **Hecho** — branch `feat/explorer-v1` mergeado a `main` 2026-05-12 (commit `96062b8`), deploy a Azure exitoso.
+- [x] Sesión paralela: fix FOCUS 1.0r2 estricto en `~/FOCUS/`. **Hecho** 2026-05-12 — 3 commits sobre `f00f816` (plan):
+  - `8c84746` backfill como typed-nulls de las 10 columnas opcionales FOCUS 1.0r2 que el normalizador no garantizaba (más una: 11 contando `BillingCurrency`).
+  - `025ba0d` respaldo `BillingCurrency ← x_BillingCurrency` (cuando Microsoft sólo emite la extensión Azure).
+  - `13973e6` reescritura de `monthly_invoice` sin depender de `InvoiceId` (que era FOCUS 1.1).
+  - Verificación: 25/25 tests pass en `test_focus_schema.py` + `test_monthly_aggregates.py`. 4 archivos tocados.
+  - **Pendiente de mi lado (FinAiOps)**: cuando la pipeline corra con este código, validar silver desde el SQL Endpoint con una query de `INFORMATION_SCHEMA.COLUMNS` y confirmar que las 43 columnas están presentes.
 - [ ] Sesión futura: scoping del upgrade FOCUS 1.2.

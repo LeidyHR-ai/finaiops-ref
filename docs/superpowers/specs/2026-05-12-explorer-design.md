@@ -233,6 +233,18 @@ Hallazgos surgidos durante el brainstorming del Explorer que NO se arreglan aqu�
 
 **Por qué se aparca:** El Explorer no toca el chat; sus queries son hard-coded en TypeScript y ya validan contra la lista de 43 columnas FOCUS 1.0r2. Mezclar las dos cosas inflaba el alcance y consumía contexto. Se aborda en sesión separada.
 
+### Actualización 2026-05-12 — fix paralelo del backfill silver ya aterrizó
+
+La sesión paralela en `~/FOCUS/` cerró la brecha de las 10 columnas no garantizadas (audit completo en `docs/superpowers/specs/2026-05-12-focus-tier-audit.md`). 3 commits:
+
+- `8c84746` — backfill como typed-nulls de las 10 columnas FOCUS 1.0r2 opcionales (más `BillingCurrency` que estaba en el mismo bloque).
+- `025ba0d` — respaldo `BillingCurrency ← x_BillingCurrency` cuando Microsoft sólo emite la extensión Azure.
+- `13973e6` — `monthly_invoice` reescrita sin depender de `InvoiceId` (FOCUS 1.1).
+
+Verificación allá: 25/25 tests pass. **Pendiente acá**: cuando la pipeline de Fabric corra con este código, validar desde el SQL Endpoint con `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='silver_focus_cost'` que las 43 columnas estén presentes — y entonces el Explorer corre sin riesgo de columna ausente.
+
+La deuda del chat `schema.ts` (4 columnas FOCUS 1.1 + 4 extensiones Azure) sigue parked — es un problema diferente, no se beneficia del fix de `~/FOCUS/`.
+
 ---
 
 ## Riesgos

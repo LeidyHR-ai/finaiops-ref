@@ -101,6 +101,7 @@ export const NUMERIC_NON_FILTER: FocusColumn[] = [
 export const AZURE_EXTENSIONS: FocusColumn[] = [
   {
     name: 'x_ResourceGroupName',
+    label: 'ResourceGroup',
     kind: 'categorical',
     group: 'azure_extension',
     goldTable: null,

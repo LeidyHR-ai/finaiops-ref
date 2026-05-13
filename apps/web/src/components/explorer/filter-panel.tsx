@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useExplorerState } from '@/lib/explorer/use-explorer-state';
+import { findColumn } from '@/lib/explorer/focus-columns';
 import { AddFilterPopover } from './add-filter-popover';
 import { X } from 'lucide-react';
 
@@ -22,7 +23,7 @@ export function FilterPanel() {
       {state.filters.map((f) => (
         <div key={f.column} className="text-xs">
           <div className="flex items-center justify-between">
-            <strong>{f.column}</strong>
+            <strong>{findColumn(f.column)?.label ?? f.column}</strong>
             <button onClick={() => removeFilter(f.column)} type="button">
               <X className="h-3 w-3" />
             </button>

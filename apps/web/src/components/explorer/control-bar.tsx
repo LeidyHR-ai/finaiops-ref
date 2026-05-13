@@ -103,7 +103,7 @@ export function ControlBar() {
           <option value="">(ninguno)</option>
           {FILTERABLE_DIMENSIONS.map((c) => (
             <option key={c.name} value={c.name}>
-              {c.name}
+              {c.label ?? c.name}
             </option>
           ))}
         </select>

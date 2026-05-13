@@ -11,6 +11,7 @@ import {
   capTopCategories,
 } from '@/server/services/explorer';
 import { parseExplorerQuery } from '@/lib/explorer/parse';
+import { findColumn } from '@/lib/explorer/focus-columns';
 import type { ExplorerQuery } from '@/lib/explorer/types';
 
 interface PageProps {
@@ -90,7 +91,7 @@ export default async function ExplorerPage({ searchParams }: PageProps) {
             </div>
           )}
           <ExplorerStackedBar
-            title={`Costo ${query.granularity} apilado por ${query.groupBy ?? 'Total'}`}
+            title={`Costo ${query.granularity} apilado por ${query.groupBy ? (findColumn(query.groupBy)?.label ?? query.groupBy) : 'Total'}`}
             data={chartData}
             categories={capped.categories}
             currency="USD"

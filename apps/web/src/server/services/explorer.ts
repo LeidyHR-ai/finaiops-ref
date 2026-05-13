@@ -9,7 +9,8 @@ const ROW_CAP = 10000;
 
 function bucketExpr(rawCol: string, granularity: 'day' | 'week' | 'month'): string {
   if (granularity === 'week') return `DATETRUNC(week, ${rawCol})`;
-  return rawCol; // day → raw; month is handled by monthly builders
+  if (granularity === 'month') return `DATETRUNC(month, ${rawCol})`;
+  return rawCol; // day → raw
 }
 
 const METRIC_MAP: Record<string, string> = {

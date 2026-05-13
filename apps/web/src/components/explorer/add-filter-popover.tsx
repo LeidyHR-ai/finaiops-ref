@@ -95,7 +95,7 @@ export function AddFilterPopover({ onClose }: { onClose: () => void }) {
                       onClick={() => setSelectedCol(c.name)}
                       className="hover:bg-accent rounded border px-2 py-1 text-xs"
                     >
-                      {c.name}
+                      {c.label ?? c.name}
                     </button>
                   ))}
                 </div>
@@ -106,7 +106,9 @@ export function AddFilterPopover({ onClose }: { onClose: () => void }) {
         {selectedCol && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <strong className="text-sm">{selectedCol}</strong>
+              <strong className="text-sm">
+                {FILTERABLE_DIMENSIONS.find((c) => c.name === selectedCol)?.label ?? selectedCol}
+              </strong>
               <button type="button" onClick={() => setSelectedCol(null)} className="text-xs">
                 ← cambiar
               </button>

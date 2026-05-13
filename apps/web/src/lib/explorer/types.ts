@@ -24,6 +24,12 @@ export interface FocusColumn {
   goldTable: GoldTable | null;
   monthlyOnly?: boolean;
   isExtension?: boolean;
+  /**
+   * Optional display label for UI. When set, the popover, group-by selector
+   * and filter chips show this instead of the raw SQL column name. The SQL
+   * column on the wire is still `name`.
+   */
+  label?: string;
 }
 
 export interface ExplorerFilter {

@@ -2,11 +2,21 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart3, TrendingUp, AlertTriangle, Tags, Users, Plus, Shield } from 'lucide-react';
+import {
+  BarChart3,
+  Compass,
+  TrendingUp,
+  AlertTriangle,
+  Tags,
+  Users,
+  Plus,
+  Shield,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const items = [
   { href: '/overview', label: 'Overview', icon: BarChart3, prefix: '/overview' },
+  { href: '/explorer', label: 'Explorer', icon: Compass, prefix: '/explorer' },
   { href: '/trends', label: 'Cost Trends', icon: TrendingUp, prefix: '/trends' },
   { href: '/anomalies', label: 'Anomalies', icon: AlertTriangle, prefix: '/anomalies' },
   { href: '/tag-quality/overview', label: 'Tag Quality', icon: Tags, prefix: '/tag-quality' },

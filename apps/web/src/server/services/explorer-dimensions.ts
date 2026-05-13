@@ -1,14 +1,6 @@
 import { fabricQuery } from '@/lib/fabric/pool';
 import { findColumn, isFocusColumn } from '@/lib/explorer/focus-columns';
-
-const GOLD_SNAKE: Record<string, string> = {
-  SubAccountId: 'sub_account_id',
-  ServiceName: 'service_name',
-  ServiceCategory: 'service_category',
-  RegionId: 'region_id',
-  ChargeCategory: 'charge_category',
-  BillingCurrency: 'billing_currency',
-};
+import { GOLD_DAILY_COL } from '@/server/services/explorer';
 
 export async function listDimensionValues(column: string, q: string): Promise<string[]> {
   if (!isFocusColumn(column)) {
@@ -19,8 +11,8 @@ export async function listDimensionValues(column: string, q: string): Promise<st
     throw new Error(`Column "${column}" is not a filterable dimension`);
   }
   const escaped = q.replace(/[%_\\']/g, (m) => (m === "'" ? "''" : `\\${m}`));
-  const useGold = column in GOLD_SNAKE;
-  const sqlCol = useGold ? GOLD_SNAKE[column] : column;
+  const useGold = column in GOLD_DAILY_COL;
+  const sqlCol = useGold ? GOLD_DAILY_COL[column] : column;
   const table = useGold ? 'daily_spend_fact' : 'silver_focus_cost';
   const where = q ? `WHERE ${sqlCol} LIKE '%${escaped}%'` : '';
   const sql = `

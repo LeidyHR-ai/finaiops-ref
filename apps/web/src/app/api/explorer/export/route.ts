@@ -27,7 +27,15 @@ export async function GET(req: NextRequest) {
   const sp: Record<string, string> = {};
   for (const [k, v] of url.searchParams.entries()) sp[k] = v;
   const query = parseExplorerQuery(sp);
-  const result = await runExplorerQuery(query);
+  let result;
+  try {
+    result = await runExplorerQuery(query);
+  } catch (err) {
+    return new Response(JSON.stringify({ error: (err as Error).message }), {
+      status: 500,
+      headers: { 'Content-Type': 'application/json' },
+    });
+  }
   const tableRows = pivotForTable(result.rows, result.categories);
 
   if (format === 'csv') {

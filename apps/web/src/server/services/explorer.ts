@@ -5,6 +5,13 @@ import { dateLit, quoteList } from '@/lib/fabric/sql-util';
 
 const ALLOWED_METRICS = new Set<string>(['EffectiveCost', 'BilledCost']);
 
+const ROW_CAP = 10000;
+
+function bucketExpr(rawCol: string, granularity: 'day' | 'week' | 'month'): string {
+  if (granularity === 'week') return `DATETRUNC(week, ${rawCol})`;
+  return rawCol; // day → raw; month is handled by monthly builders
+}
+
 const METRIC_MAP: Record<string, string> = {
   EffectiveCost: 'effective_cost',
   BilledCost: 'billed_cost',
@@ -12,7 +19,7 @@ const METRIC_MAP: Record<string, string> = {
 
 // ─── Daily Gold mappings ────────────────────────────────────────────────────
 
-const GOLD_DAILY_COL: Record<string, string> = {
+export const GOLD_DAILY_COL: Record<string, string> = {
   SubAccountId: 'sub_account_id',
   ServiceName: 'service_name',
   ServiceCategory: 'service_category',
@@ -70,13 +77,13 @@ function buildDailyGoldSql(q: ExplorerQuery): string {
   }
   const groupClause = q.groupBy ? `, ${groupCol}` : '';
   return `
-    SELECT charge_period_start AS period,
+    SELECT TOP ${ROW_CAP} ${bucketExpr('charge_period_start', q.granularity)} AS period,
            ${groupCol} AS category,
            SUM(${metric}) AS total
     FROM daily_spend_fact
     WHERE ${where.join(' AND ')}
-    GROUP BY charge_period_start${groupClause}
-    ORDER BY charge_period_start
+    GROUP BY ${bucketExpr('charge_period_start', q.granularity)}${groupClause}
+    ORDER BY ${bucketExpr('charge_period_start', q.granularity)}
   `;
 }
 
@@ -92,7 +99,7 @@ function buildMonthlyGoldSql(q: ExplorerQuery): string {
   }
   const groupClause = q.groupBy ? `, ${groupCol}` : '';
   return `
-    SELECT billing_month AS period,
+    SELECT TOP ${ROW_CAP} billing_month AS period,
            ${groupCol} AS category,
            SUM(${metric}) AS total
     FROM monthly_spend_fact
@@ -109,7 +116,7 @@ function buildMonthlyTagSql(q: ExplorerQuery): string {
     `billing_month <= '${dateLit(q.to)}'`,
   ];
   return `
-    SELECT billing_month AS period,
+    SELECT TOP ${ROW_CAP} billing_month AS period,
            tag_key + '=' + tag_value AS category,
            SUM(${metric}) AS total
     FROM monthly_spend_by_tag
@@ -128,13 +135,13 @@ function buildSilverSql(q: ExplorerQuery): string {
   for (const f of q.filters) where.push(`${f.column} IN (${quoteList(f.values)})`);
   const groupClause = q.groupBy ? `, ${groupCol}` : '';
   return `
-    SELECT ChargePeriodStart AS period,
+    SELECT TOP ${ROW_CAP} ${bucketExpr('ChargePeriodStart', q.granularity)} AS period,
            ${groupCol} AS category,
            SUM(${q.metric}) AS total
     FROM silver_focus_cost
     WHERE ${where.join(' AND ')}
-    GROUP BY ChargePeriodStart${groupClause}
-    ORDER BY ChargePeriodStart
+    GROUP BY ${bucketExpr('ChargePeriodStart', q.granularity)}${groupClause}
+    ORDER BY ${bucketExpr('ChargePeriodStart', q.granularity)}
   `;
 }
 
@@ -186,7 +193,8 @@ export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult
   const categories = Array.from(
     new Set(normalized.map((r) => r.category).filter((c): c is string => c !== null)),
   );
-  return { rows: normalized, categories, tableUsed, truncated: false };
+  const truncated = rows.length >= ROW_CAP;
+  return { rows: normalized, categories, tableUsed, truncated };
 }
 
 export function pivotForChart(

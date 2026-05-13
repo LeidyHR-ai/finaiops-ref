@@ -161,4 +161,32 @@ describe('runExplorerQuery — table routing', () => {
     await runExplorerQuery(q);
     expect(captured.sql[0]).toContain("ChargeCategory IN ('Usage')");
   });
+
+  it('uses DATETRUNC(week, ...) when granularity is week (daily gold)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'week',
+      metric: 'EffectiveCost',
+      groupBy: 'ServiceName',
+      filters: [],
+    };
+    await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('DATETRUNC(week, charge_period_start)');
+  });
+
+  it('uses DATETRUNC(week, ...) when granularity is week (silver fallback)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'week',
+      metric: 'EffectiveCost',
+      groupBy: 'ResourceType',
+      filters: [],
+    };
+    await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('DATETRUNC(week, ChargePeriodStart)');
+  });
 });

@@ -60,6 +60,12 @@ export default async function ExplorerPage({ searchParams }: PageProps) {
               Error en la consulta: {queryError}
             </div>
           )}
+          {result.truncated && (
+            <div className="rounded-md border border-orange-400 bg-orange-50 px-3 py-2 text-xs text-orange-900 dark:bg-orange-950 dark:text-orange-100">
+              Resultado truncado a 10 000 filas. <strong>Refina filtros o reduce el rango</strong>{' '}
+              para evitar omisiones.
+            </div>
+          )}
           <ExplorerStackedBar
             title={`Costo ${query.granularity} apilado por ${query.groupBy ?? 'Total'}`}
             data={chartData}

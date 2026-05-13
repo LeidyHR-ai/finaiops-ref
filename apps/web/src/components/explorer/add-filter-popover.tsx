@@ -41,19 +41,27 @@ export function AddFilterPopover({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     if (!selectedCol) return;
-    setLoading(true);
     const ctl = new AbortController();
-    fetch(
-      `/api/explorer/dimensions/${encodeURIComponent(selectedCol)}?q=${encodeURIComponent(query)}`,
-      { signal: ctl.signal },
-    )
-      .then((r) => r.json())
-      .then((d: { values: string[] }) => setValues(d.values ?? []))
-      .catch(() => {
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const r = await fetch(
+          `/api/explorer/dimensions/${encodeURIComponent(selectedCol)}?q=${encodeURIComponent(query)}`,
+          { signal: ctl.signal },
+        );
+        const d = (await r.json()) as { values?: string[] };
+        if (!cancelled) setValues(d.values ?? []);
+      } catch {
         /* aborted or error */
-      })
-      .finally(() => setLoading(false));
-    return () => ctl.abort();
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      ctl.abort();
+    };
   }, [selectedCol, query]);
 
   function commit() {

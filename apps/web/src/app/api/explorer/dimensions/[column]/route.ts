@@ -12,7 +12,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ colu
   try {
     const values = await listDimensionValues(column, q);
     return NextResponse.json({ values });
-  } catch {
-    return NextResponse.json({ error: 'An error occurred' }, { status: 400 });
+  } catch (err) {
+    return NextResponse.json({ error: (err as Error).message }, { status: 400 });
   }
 }

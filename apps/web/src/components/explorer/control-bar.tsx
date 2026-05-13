@@ -2,7 +2,7 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useExplorerState } from '@/lib/explorer/use-explorer-state';
-import { CATEGORICAL_COLUMNS } from '@/lib/explorer/focus-columns';
+import { FILTERABLE_DIMENSIONS } from '@/lib/explorer/focus-columns';
 
 const PRESETS = [
   { label: 'Últimos 7 días', days: 7 },
@@ -101,7 +101,7 @@ export function ControlBar() {
           className="rounded border px-2 py-1 text-sm"
         >
           <option value="">(ninguno)</option>
-          {CATEGORICAL_COLUMNS.map((c) => (
+          {FILTERABLE_DIMENSIONS.map((c) => (
             <option key={c.name} value={c.name}>
               {c.name}
             </option>

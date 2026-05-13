@@ -5,27 +5,44 @@ import {
   METRIC_COLUMNS,
   TIME_COLUMNS,
   NUMERIC_NON_FILTER,
+  AZURE_EXTENSIONS,
+  FILTERABLE_DIMENSIONS,
   FORBIDDEN_COLUMNS,
   isFocusColumn,
 } from '@/lib/explorer/focus-columns';
 
 describe('FOCUS 1.0r2 column catalog', () => {
-  it('lists exactly 43 official columns', () => {
-    expect(FOCUS_COLUMNS).toHaveLength(43);
+  it('lists 43 FOCUS 1.0r2 official columns + 1 documented Azure extension', () => {
+    expect(FOCUS_COLUMNS).toHaveLength(44);
+    expect(FOCUS_COLUMNS.filter((c) => !c.isExtension)).toHaveLength(43);
+    expect(FOCUS_COLUMNS.filter((c) => c.isExtension)).toHaveLength(1);
   });
 
-  it('partitions columns into 4 time, 4 metric, 31 categorical, 4 numeric-non-filter', () => {
+  it('the single Azure extension exposed is x_ResourceGroupName', () => {
+    expect(AZURE_EXTENSIONS).toHaveLength(1);
+    expect(AZURE_EXTENSIONS[0]?.name).toBe('x_ResourceGroupName');
+    expect(AZURE_EXTENSIONS[0]?.isExtension).toBe(true);
+    expect(AZURE_EXTENSIONS[0]?.group).toBe('azure_extension');
+  });
+
+  it('FILTERABLE_DIMENSIONS includes both FOCUS categoricals and Azure extensions', () => {
+    expect(FILTERABLE_DIMENSIONS).toHaveLength(32);
+    expect(FILTERABLE_DIMENSIONS.find((c) => c.name === 'x_ResourceGroupName')).toBeDefined();
+  });
+
+  it('partitions columns into 4 time, 4 metric, 31 categorical, 4 numeric-non-filter, 1 extension', () => {
     expect(TIME_COLUMNS).toHaveLength(4);
     expect(METRIC_COLUMNS).toHaveLength(4);
     expect(CATEGORICAL_COLUMNS).toHaveLength(31);
     expect(NUMERIC_NON_FILTER).toHaveLength(4);
-    const numericNonFilter = FOCUS_COLUMNS.filter(
-      (c) =>
-        !TIME_COLUMNS.some((t) => t.name === c.name) &&
-        !METRIC_COLUMNS.some((m) => m.name === c.name) &&
-        !CATEGORICAL_COLUMNS.some((d) => d.name === c.name),
-    );
-    expect(numericNonFilter).toHaveLength(4);
+    expect(AZURE_EXTENSIONS).toHaveLength(1);
+    expect(
+      TIME_COLUMNS.length +
+        METRIC_COLUMNS.length +
+        CATEGORICAL_COLUMNS.length +
+        NUMERIC_NON_FILTER.length +
+        AZURE_EXTENSIONS.length,
+    ).toBe(FOCUS_COLUMNS.length);
   });
 
   it('rejects FOCUS 1.1+ columns and Azure extensions', () => {

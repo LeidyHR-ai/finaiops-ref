@@ -19,9 +19,11 @@ export interface FocusColumn {
     | 'tags'
     | 'period'
     | 'cost'
-    | 'unit';
+    | 'unit'
+    | 'azure_extension';
   goldTable: GoldTable | null;
   monthlyOnly?: boolean;
+  isExtension?: boolean;
 }
 
 export interface ExplorerFilter {

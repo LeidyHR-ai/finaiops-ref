@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useExplorerState } from '@/lib/explorer/use-explorer-state';
-import { CATEGORICAL_COLUMNS } from '@/lib/explorer/focus-columns';
+import { FILTERABLE_DIMENSIONS } from '@/lib/explorer/focus-columns';
 import type { FocusColumn } from '@/lib/explorer/types';
 
 const GROUP_LABELS: Record<FocusColumn['group'], string> = {
@@ -19,11 +19,12 @@ const GROUP_LABELS: Record<FocusColumn['group'], string> = {
   period: '',
   cost: '',
   unit: 'Unidad',
+  azure_extension: 'Extensiones Azure',
 };
 
 function groupColumns(): Array<{ group: string; cols: FocusColumn[] }> {
   const byGroup = new Map<string, FocusColumn[]>();
-  for (const c of CATEGORICAL_COLUMNS) {
+  for (const c of FILTERABLE_DIMENSIONS) {
     const label = GROUP_LABELS[c.group];
     if (!byGroup.has(label)) byGroup.set(label, []);
     byGroup.get(label)!.push(c);

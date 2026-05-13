@@ -90,11 +90,37 @@ export const NUMERIC_NON_FILTER: FocusColumn[] = [
   { name: 'ConsumedQuantity', kind: 'numeric', group: 'unit', goldTable: null },
 ];
 
+// Azure-specific extensions to FOCUS that we deliberately expose because they
+// represent operational dimensions critical to FinOps on Azure that FOCUS 1.0r2
+// doesn't carry natively. Each entry here is a documented policy exception to
+// the "strict FOCUS 1.0r2" rule — keep the list MINIMAL.
+//
+// x_ResourceGroupName: Azure's resource group is embedded as a path segment
+// inside ResourceId. Exposing the discrete column lets users group/filter by RG
+// directly instead of doing substring matches on the full ARM path.
+export const AZURE_EXTENSIONS: FocusColumn[] = [
+  {
+    name: 'x_ResourceGroupName',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+];
+
 export const FOCUS_COLUMNS: FocusColumn[] = [
   ...TIME_COLUMNS,
   ...METRIC_COLUMNS,
   ...CATEGORICAL_COLUMNS,
   ...NUMERIC_NON_FILTER,
+  ...AZURE_EXTENSIONS,
+];
+
+// What the UI (filter popover, "group by" selector) actually shows.
+// = CATEGORICAL_COLUMNS + any categorical Azure extensions.
+export const FILTERABLE_DIMENSIONS: FocusColumn[] = [
+  ...CATEGORICAL_COLUMNS,
+  ...AZURE_EXTENSIONS.filter((c) => c.kind === 'categorical'),
 ];
 
 const FOCUS_NAMES = new Set(FOCUS_COLUMNS.map((c) => c.name));

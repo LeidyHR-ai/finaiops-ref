@@ -1,0 +1,124 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ExplorerQuery } from '@/lib/explorer/types';
+
+const captured: { sql: string[] } = { sql: [] };
+
+vi.mock('../../src/lib/fabric/pool', () => ({
+  fabricQuery: vi.fn(async (q: string) => {
+    captured.sql.push(q);
+    return [];
+  }),
+}));
+
+const today = new Date('2026-05-12T12:00:00Z');
+
+beforeEach(() => {
+  captured.sql = [];
+  vi.useFakeTimers();
+  vi.setSystemTime(today);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.resetModules();
+});
+
+describe('runExplorerQuery — table routing', () => {
+  it('uses daily_spend_fact for last-30-days + ServiceName group + Subscription filter', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'ServiceName',
+      filters: [{ column: 'SubAccountId', values: ['sub-a'] }],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql).toHaveLength(1);
+    expect(captured.sql[0]).toContain('FROM daily_spend_fact');
+    expect(captured.sql[0]).toContain('service_name AS category');
+    expect(captured.sql[0]).toContain("sub_account_id IN ('sub-a')");
+    expect(captured.sql[0]).toContain('SUM(effective_cost)');
+    expect(result.tableUsed).toBe('daily_spend_fact');
+  });
+
+  it('falls back to silver_focus_cost when groupBy is not in gold (e.g. ResourceType)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'ResourceType',
+      filters: [],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql).toHaveLength(1);
+    expect(captured.sql[0]).toContain('FROM silver_focus_cost');
+    expect(captured.sql[0]).toContain('ResourceType AS category');
+    expect(captured.sql[0]).toContain('SUM(EffectiveCost)');
+    expect(captured.sql[0]).toContain("ChargePeriodStart >= '2026-04-12'");
+    expect(result.tableUsed).toBe('silver_focus_cost');
+  });
+
+  it('falls back to silver_focus_cost for ranges > 90 days', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2025-01-01T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'BilledCost',
+      groupBy: 'ServiceName',
+      filters: [],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('FROM silver_focus_cost');
+    expect(captured.sql[0]).toContain('SUM(BilledCost)');
+    expect(result.tableUsed).toBe('silver_focus_cost');
+  });
+
+  it('routes monthly + Tags groupBy to monthly_spend_by_tag', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-01-01T00:00:00Z'),
+      to: new Date('2026-05-01T00:00:00Z'),
+      granularity: 'month',
+      metric: 'EffectiveCost',
+      groupBy: 'Tags',
+      filters: [],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('FROM monthly_spend_by_tag');
+    expect(captured.sql[0]).toContain('SUM(effective_cost)');
+    expect(result.tableUsed).toBe('monthly_spend_by_tag');
+  });
+
+  it('routes monthly + gold dimension to monthly_spend_fact', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-01-01T00:00:00Z'),
+      to: new Date('2026-05-01T00:00:00Z'),
+      granularity: 'month',
+      metric: 'BilledCost',
+      groupBy: 'ServiceCategory',
+      filters: [],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('FROM monthly_spend_fact');
+    expect(result.tableUsed).toBe('monthly_spend_fact');
+  });
+
+  it('rejects Tags groupBy when granularity is day', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'Tags',
+      filters: [],
+    };
+    await expect(runExplorerQuery(q)).rejects.toThrow(/Tags.*month/i);
+  });
+});

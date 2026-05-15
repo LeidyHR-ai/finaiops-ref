@@ -14,12 +14,9 @@
 
 **Cómo vamos.** Live en producción desde el cutover del 2026-05-11 (workspace `ws-finaiops-prod` + `kv-finaiops-prod`). Explorer v1 mergeado el 2026-05-12. FOCUS 1.0r2 estricto garantizado en silver desde el commit `13973e6` del repo paralelo `~/FOCUS/`. Sin staging — push a `main` = producción visible en ~4-5 min.
 
-**Qué sigue (2 frentes activos).**
+**Qué sigue.** Sin P0/P1 críticos activos. La deuda restante es polish (P3) y el upgrade FOCUS 1.2 (Future).
 
-1. **P0 — Validar silver post `dp_post_hub`:** Confirmar que las 43 columnas FOCUS 1.0r2 ya estén en `silver_focus_cost` (después del próximo run 06:00 UTC).
-2. **P1 — Limpiar drift de `schema.ts`:** Reemplazar lista hard-coded de columnas por `INFORMATION_SCHEMA.COLUMNS` runtime. Bloqueada por P0.
-
-_(El P0 anterior — bump de GitHub Actions para Node 24 — se cerró el 2026-05-15 con el commit `d38afdc`. Deploy verde en 4m02s.)_
+_(En 2026-05-15 cerraron los dos P0 anteriores: bump de GitHub Actions para Node 24 — commit `d38afdc`, deploy verde en 4m02s — y validación del schema real de silver — herramienta nueva en `apps/web/scripts/verify-silver-schema.ts`. El supuesto "drift" de `apps/web/src/lib/anthropic/prompts/schema.ts` resultó ser un mal diagnóstico: el chat NO genera SQL roto.)_
 
 **Scope MVP confirmado** (decisiones de producto, ver `docs/sessions/2026-04-30-catalogo-kpi-analisis-finops-tool*.md`):
 
@@ -52,7 +49,14 @@ _(El P0 anterior — bump de GitHub Actions para Node 24 — se cerró el 2026-0
 | Service Principal lector   | `sp_kpi_reader_test` (clientId `e8aeabf7-b60c-4816-b190-61de876d2857`), rol Viewer sobre el workspace |
 | Tenant                     | `0794e87e-5c66-4a45-a83d-6c775a893785`                                                                |
 
-**Versión FOCUS:** 1.0r2 (43 columnas). Tras el fix paralelo en `~/FOCUS/` (`13973e6`) las 43 están garantizadas en silver — la pipeline corre con ese código desde el próximo `dp_post_hub` (06:00 UTC). Confirmar luego con `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='silver_focus_cost'`.
+**Versión FOCUS:** 1.0r2 base + extensiones. Realidad medida 2026-05-15 con `apps/web/scripts/verify-silver-schema.ts`:
+
+- **104 columnas totales** en `silver_focus_cost`.
+- **44 / 45 FOCUS 1.0r2 standard** presentes. La única "faltante" es `Tags` (MapType, no es queryable desde T-SQL; vive como tabla aparte: `monthly_spend_by_tag` con `tag_key` + `tag_value`).
+- **8 columnas FOCUS post-1.0r2 (1.2):** `InvoiceId`, `PricingCurrency`, `PublisherType`, `MarketplacePublisher`, `MarketplaceOffer`, `CapacityReservationId`, `CapacityReservationStatus`, `ChargeSubcategory`. Existen en silver porque Azure CM ya las exporta — `schema.ts` del chat las refleja (no es "drift", es la realidad).
+- **52 extensiones Azure (`x_*`)**: `x_ResourceGroupName` (única expuesta en Explorer hoy), `x_AccountId`, `x_BillingProfile*`, `x_CostCenter`, `x_Sku*` (~13 cols), `x_*InUsd` (4 cols normalizados a USD), etc.
+
+Re-correr el script tras cualquier deploy del pipeline `~/FOCUS/` para detectar deriva.
 
 **Extensiones Azure expuestas (política):** sólo **`x_ResourceGroupName`** (commit `b2e1a58`, 2026-05-12). Justificación: el resource group de Azure vive embebido como segmento de path dentro de `ResourceId`; exponer la columna discreta hace trivial agrupar/filtrar por RG sin parsear strings. Cualquier nueva extensión Azure que se quiera exponer en el futuro debe documentarse acá con justificación. Otras extensiones (`MarketplacePublisher`, `MarketplaceOffer`, `CapacityReservation*`) permanecen excluidas en `FORBIDDEN_COLUMNS`.
 
@@ -99,14 +103,13 @@ _(El P0 anterior — bump de GitHub Actions para Node 24 — se cerró el 2026-0
 
 ## Deuda detectada / pending tasks
 
-| Pri    | Item                                                 | Tipo         | Detalle                                                                                                                                                                                                                                                                                                                   |
-| ------ | ---------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **P0** | Validación post-FOCUS-fix de las 43 cols             | Verificación | Cuando `dp_post_hub` corra con el código `13973e6` (próximo run 06:00 UTC), validar: `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='silver_focus_cost'`. Bloquea P1.                                                                                                                               |
-| **P1** | Chat `schema.ts` alucina columnas post-1.0r2         | Backend bug  | `apps/web/src/lib/anthropic/prompts/schema.ts` declara columnas que no existen en silver: `InvoiceId`, `PublisherType`, `PricingCurrency`, `ChargeSubcategory` (mínimo). El LLM genera SQL que revienta. **Fix de raíz:** reemplazar lista hard-coded por `INFORMATION_SCHEMA.COLUMNS` runtime. ~1 día. Bloqueada por P0. |
-| **P3** | Explorer follow-ups menores                          | Polish       | Dedup `fmtCurrency` (chart vs table), revisar mensaje del skeleton de loading (sale incluso en consultas rápidas), parse fechas como UTC explícito en el server.                                                                                                                                                          |
-| **P3** | Refactor `lib/fabric/queries/spend.ts` (40 símbolos) | Tech debt    | Split por granularidad temporal (daily/monthly) + extraer módulo común de WHERE-builders. Mismo patrón para `server/services/trends.ts`. **No hacer antes del upgrade FOCUS 1.2** (sería trabajo doble).                                                                                                                  |
-| **P3** | Refactor admin actions / Anthropic tools             | Tech debt    | El Graphify detectó cohesión 0.05 en la comunidad "Server Actions & Anthropic Tools" (52 nodos) — mezcla allowed-users actions con bootstrap de chat y tools. Separar `features/admin/` y `features/chat-tools/`.                                                                                                         |
-| Future | FOCUS 1.2 upgrade                                    | Roadmap      | Azure CM ya exporta 1.2. Scoping pendiente: rename map 1.0r2→1.2, impacto en gold, re-map del catálogo (`ProviderName → ServiceProviderName`, etc.). Va a tocar `spend.ts` + `trends.ts` + `explorer.ts`, así que cualquier refactor de esos archivos espera a esta sesión. Sesión propia futura.                         |
+| Pri    | Item                                                 | Tipo      | Detalle                                                                                                                                                                                                                                                                                                                           |
+| ------ | ---------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P3** | Refactor `schema.ts` a `INFORMATION_SCHEMA` runtime  | Polish    | `apps/web/src/lib/anthropic/prompts/schema.ts` declara la lista de columnas hard-coded. Hoy refleja correctamente las 104 cols de silver (validado 2026-05-15) → **no hay bug**, el chat funciona. El refactor seguiría siendo útil para self-documenting y evitar drift futuro, pero **se hace junto con el upgrade FOCUS 1.2**. |
+| **P3** | Explorer follow-ups menores                          | Polish    | Dedup `fmtCurrency` (chart vs table), revisar mensaje del skeleton de loading (sale incluso en consultas rápidas), parse fechas como UTC explícito en el server.                                                                                                                                                                  |
+| **P3** | Refactor `lib/fabric/queries/spend.ts` (40 símbolos) | Tech debt | Split por granularidad temporal (daily/monthly) + extraer módulo común de WHERE-builders. Mismo patrón para `server/services/trends.ts`. **No hacer antes del upgrade FOCUS 1.2** (sería trabajo doble).                                                                                                                          |
+| **P3** | Refactor admin actions / Anthropic tools             | Tech debt | El Graphify detectó cohesión 0.05 en la comunidad "Server Actions & Anthropic Tools" (52 nodos) — mezcla allowed-users actions con bootstrap de chat y tools. Separar `features/admin/` y `features/chat-tools/`.                                                                                                                 |
+| Future | FOCUS 1.2 upgrade                                    | Roadmap   | Azure CM ya exporta 1.2. Scoping pendiente: rename map 1.0r2→1.2, impacto en gold, re-map del catálogo (`ProviderName → ServiceProviderName`, etc.). Va a tocar `spend.ts` + `trends.ts` + `explorer.ts`, así que cualquier refactor de esos archivos espera a esta sesión. Sesión propia futura.                                 |
 
 ---
 
@@ -124,6 +127,7 @@ _(El P0 anterior — bump de GitHub Actions para Node 24 — se cerró el 2026-0
 - **2026-05-15** (hoy):
   - Limpieza basada en hallazgos del Graphify (commit `af22c02`): borrados `data-context-for-frontend.md` y `docs/DEPLOY_NOTES.md`, movidos los 2 KPI catalog drafts a `docs/sessions/`, STATE.md reorganizado con portada "En una página" + deuda P0/P1/P2/P3.
   - **Node 24 readiness (Issue #1) cerrado** (commit `d38afdc`, 18 días antes del deadline 2026-06-02). Bumpeadas: `actions/checkout v4→v6`, `azure/login v2→v3`, `actions/setup-node v4→v6`, `pnpm/action-setup v4→v6`. Deploy verde en 4m02s, smoke test al `/api/health` pasó.
+  - **Validación del schema real de silver_focus_cost**: 104 cols (44/45 FOCUS 1.0r2 + 8 post-1.0r2 + 52 ext Azure). `Tags` no existe como columna (MapType, vive en `monthly_spend_by_tag`). El "drift" P1 de `schema.ts` resultó ser un falso positivo — el LLM no genera SQL roto, las 8 cols post-1.0r2 sí existen. Herramienta de verificación nueva: `apps/web/scripts/verify-silver-schema.ts`.
 
 ---
 

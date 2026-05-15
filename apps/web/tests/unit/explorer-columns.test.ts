@@ -12,30 +12,38 @@ import {
 } from '@/lib/explorer/focus-columns';
 
 describe('FOCUS 1.0r2 column catalog', () => {
-  it('lists 43 FOCUS 1.0r2 official columns + 1 documented Azure extension', () => {
-    expect(FOCUS_COLUMNS).toHaveLength(44);
+  it('lists 43 FOCUS 1.0r2 official columns + 14 documented Azure extensions', () => {
+    expect(FOCUS_COLUMNS).toHaveLength(57);
     expect(FOCUS_COLUMNS.filter((c) => !c.isExtension)).toHaveLength(43);
-    expect(FOCUS_COLUMNS.filter((c) => c.isExtension)).toHaveLength(1);
+    expect(FOCUS_COLUMNS.filter((c) => c.isExtension)).toHaveLength(14);
   });
 
-  it('the single Azure extension exposed is x_ResourceGroupName', () => {
-    expect(AZURE_EXTENSIONS).toHaveLength(1);
-    expect(AZURE_EXTENSIONS[0]?.name).toBe('x_ResourceGroupName');
-    expect(AZURE_EXTENSIONS[0]?.isExtension).toBe(true);
-    expect(AZURE_EXTENSIONS[0]?.group).toBe('azure_extension');
+  it('AZURE_EXTENSIONS lists 14 entries including x_ResourceGroupName', () => {
+    expect(AZURE_EXTENSIONS).toHaveLength(14);
+    const names = AZURE_EXTENSIONS.map((c) => c.name);
+    expect(names).toContain('x_ResourceGroupName');
+    expect(names).toContain('x_ResourceType');
+    expect(names).toContain('x_CostCenter');
+    expect(names).toContain('x_SkuTier');
+    for (const c of AZURE_EXTENSIONS) {
+      expect(c.isExtension).toBe(true);
+      expect(c.group).toBe('azure_extension');
+      expect(c.name.startsWith('x_')).toBe(true);
+    }
   });
 
   it('FILTERABLE_DIMENSIONS includes both FOCUS categoricals and Azure extensions', () => {
-    expect(FILTERABLE_DIMENSIONS).toHaveLength(32);
+    expect(FILTERABLE_DIMENSIONS).toHaveLength(45);
     expect(FILTERABLE_DIMENSIONS.find((c) => c.name === 'x_ResourceGroupName')).toBeDefined();
+    expect(FILTERABLE_DIMENSIONS.find((c) => c.name === 'x_SkuTier')).toBeDefined();
   });
 
-  it('partitions columns into 4 time, 4 metric, 31 categorical, 4 numeric-non-filter, 1 extension', () => {
+  it('partitions columns into 4 time, 4 metric, 31 categorical, 4 numeric-non-filter, 14 extensions', () => {
     expect(TIME_COLUMNS).toHaveLength(4);
     expect(METRIC_COLUMNS).toHaveLength(4);
     expect(CATEGORICAL_COLUMNS).toHaveLength(31);
     expect(NUMERIC_NON_FILTER).toHaveLength(4);
-    expect(AZURE_EXTENSIONS).toHaveLength(1);
+    expect(AZURE_EXTENSIONS).toHaveLength(14);
     expect(
       TIME_COLUMNS.length +
         METRIC_COLUMNS.length +

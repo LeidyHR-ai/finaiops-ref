@@ -58,7 +58,34 @@ _(En 2026-05-15 cerraron los dos P0 anteriores: bump de GitHub Actions para Node
 
 Re-correr el script tras cualquier deploy del pipeline `~/FOCUS/` para detectar deriva.
 
-**Extensiones Azure expuestas (política):** sólo **`x_ResourceGroupName`** (commit `b2e1a58`, 2026-05-12). Justificación: el resource group de Azure vive embebido como segmento de path dentro de `ResourceId`; exponer la columna discreta hace trivial agrupar/filtrar por RG sin parsear strings. Cualquier nueva extensión Azure que se quiera exponer en el futuro debe documentarse acá con justificación. Otras extensiones (`MarketplacePublisher`, `MarketplaceOffer`, `CapacityReservation*`) permanecen excluidas en `FORBIDDEN_COLUMNS`.
+**Extensiones Azure expuestas (política, actualizada 2026-05-15):** 14 columnas `x_*` en el filtro del Explorer. Criterio de inclusión: dimensiones categóricas útiles para FinOps en Azure. Se excluyen métricas (números — van en queries, no en filtros) y campos CSP/Reseller (siempre null en TI724).
+
+| Columna                    | Justificación                                                                                  |
+| -------------------------- | ---------------------------------------------------------------------------------------------- |
+| `x_ResourceGroupName`      | RG vive embebido en `ResourceId`; columna discreta evita parseo de path ARM (commit `b2e1a58`) |
+| `x_ResourceType`           | Granularidad por tipo de recurso (VM, Disk, Storage Account…) más fina que `ServiceName`       |
+| `x_BillingAccountName`     | Identidad de billing account cuando hay más de uno                                             |
+| `x_BillingProfileName`     | Sub-nivel del billing account (Azure enterprise tenants)                                       |
+| `x_InvoiceSectionName`     | Sub-nivel del billing profile                                                                  |
+| `x_AccountName`            | Identidad de account-level dentro de la jerarquía Azure                                        |
+| `x_AccountOwnerId`         | Owner de la subscription / account                                                             |
+| `x_CostCenter`             | Chargeback interno — útil cuando Fase 1 introduzca allocation                                  |
+| `x_CostAllocationRuleName` | Identifica la regla que distribuyó un costo compartido                                         |
+| `x_SkuMeterCategory`       | Categoría de meter (Compute, Storage, Network) granular                                        |
+| `x_SkuTier`                | Tier del SKU (Basic / Standard / Premium)                                                      |
+| `x_SkuServiceFamily`       | Familia de servicios bajo un mismo SKU                                                         |
+| `x_SkuRegion`              | Región del SKU (distinto de `RegionId` cuando el SKU es regional)                              |
+| `x_PublisherCategory`      | Microsoft 1st-party vs Marketplace (ISV)                                                       |
+
+**Quedan excluidas** (existen en silver pero no se exponen):
+
+- Métricas numéricas: `x_BilledCostInUsd`, `x_EffectiveCostInUsd`, `x_ListCostInUsd`, `x_ContractedCostInUsd`, `x_BilledUnitPrice`, `x_EffectiveUnitPrice`, `x_BillingExchangeRate`, `x_PricingBlockSize`, `x_PartnerCreditApplied`, `x_PartnerCreditRate`.
+- CSP/Reseller (siempre null para TI724): `x_CustomerId`, `x_CustomerName`, `x_ResellerId`, `x_ResellerName`.
+- IDs cuyo Name ya cubre la dimensión: `x_BillingAccountId`, `x_BillingProfileId`, `x_InvoiceSectionId`, `x_AccountId`, `x_InvoiceId`, `x_InvoiceIssuerId`, `x_PublisherId`.
+- Detalle SKU granular (mejor consultable dentro de un drill-down, no como filtro): `x_SkuDescription`, `x_SkuDetails`, `x_SkuIsCreditEligible`, `x_SkuMeterId`, `x_SkuMeterName`, `x_SkuMeterSubcategory`, `x_SkuOfferId`, `x_SkuOrderId`, `x_SkuOrderName`, `x_SkuPartNumber`, `x_SkuTerm`.
+- Otras (`x_ServicePeriodStart/End`, `x_PricingCurrency`, `x_PricingSubcategory`, `x_PricingUnitDescription`): valor marginal hoy.
+
+Las 8 columnas FOCUS post-1.0r2 (`InvoiceId`, `PublisherType`, `PricingCurrency`, `MarketplacePublisher`, `MarketplaceOffer`, `CapacityReservationId`, `CapacityReservationStatus`, `ChargeSubcategory`) **permanecen en `FORBIDDEN_COLUMNS`** del Explorer hasta el upgrade a FOCUS 1.2.
 
 ---
 

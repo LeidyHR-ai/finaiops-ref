@@ -93,15 +93,126 @@ export const NUMERIC_NON_FILTER: FocusColumn[] = [
 // Azure-specific extensions to FOCUS that we deliberately expose because they
 // represent operational dimensions critical to FinOps on Azure that FOCUS 1.0r2
 // doesn't carry natively. Each entry here is a documented policy exception to
-// the "strict FOCUS 1.0r2" rule — keep the list MINIMAL.
+// the "strict FOCUS 1.0r2" rule.
 //
-// x_ResourceGroupName: Azure's resource group is embedded as a path segment
-// inside ResourceId. Exposing the discrete column lets users group/filter by RG
-// directly instead of doing substring matches on the full ARM path.
+// Policy (2026-05-15): expose dimensions that are useful filters AND have
+// non-trivial cardinality. Skip metrics/numeric (those go in queries, not
+// filters) and CSP-only fields (always null for TI724). See docs/STATE.md
+// for the full policy and `verify-silver-schema.ts` for the source list.
 export const AZURE_EXTENSIONS: FocusColumn[] = [
+  // Resource hierarchy
   {
     name: 'x_ResourceGroupName',
     label: 'ResourceGroup',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  {
+    name: 'x_ResourceType',
+    label: 'ResourceType (x_)',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  // Billing structure (Azure enterprise tenants — billing account → profile → invoice section)
+  {
+    name: 'x_BillingAccountName',
+    label: 'BillingAccount (x_)',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  {
+    name: 'x_BillingProfileName',
+    label: 'BillingProfile',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  {
+    name: 'x_InvoiceSectionName',
+    label: 'InvoiceSection',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  // Account / ownership
+  {
+    name: 'x_AccountName',
+    label: 'Account',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  {
+    name: 'x_AccountOwnerId',
+    label: 'AccountOwner',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  // Chargeback / cost allocation (when Fase 1 introduces internal allocation)
+  {
+    name: 'x_CostCenter',
+    label: 'CostCenter',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  {
+    name: 'x_CostAllocationRuleName',
+    label: 'CostAllocationRule',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  // SKU tier-level detail (FOCUS SkuId is per-meter; these are coarser groupings)
+  {
+    name: 'x_SkuMeterCategory',
+    label: 'SkuMeterCategory',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  {
+    name: 'x_SkuTier',
+    label: 'SkuTier',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  {
+    name: 'x_SkuServiceFamily',
+    label: 'SkuServiceFamily',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  {
+    name: 'x_SkuRegion',
+    label: 'SkuRegion',
+    kind: 'categorical',
+    group: 'azure_extension',
+    goldTable: null,
+    isExtension: true,
+  },
+  // Publisher metadata (Microsoft vs marketplace ISVs)
+  {
+    name: 'x_PublisherCategory',
+    label: 'PublisherCategory',
     kind: 'categorical',
     group: 'azure_extension',
     goldTable: null,

@@ -4,7 +4,7 @@
 
 > **Para Juan:** Este doc es la fotografía de hoy. Si cambia algo (cutover, rename, deploy, decisión de scope), pídele a Claude que lo actualice — esa es la regla.
 
-**Última actualización:** 2026-05-15
+**Última actualización:** 2026-05-15 (tarde)
 
 ---
 
@@ -14,11 +14,12 @@
 
 **Cómo vamos.** Live en producción desde el cutover del 2026-05-11 (workspace `ws-finaiops-prod` + `kv-finaiops-prod`). Explorer v1 mergeado el 2026-05-12. FOCUS 1.0r2 estricto garantizado en silver desde el commit `13973e6` del repo paralelo `~/FOCUS/`. Sin staging — push a `main` = producción visible en ~4-5 min.
 
-**Qué sigue (3 frentes activos).**
+**Qué sigue (2 frentes activos).**
 
-1. **P0 — Node 24 antes del 2026-06-02:** GitHub fuerza Node 24 el 2026-06-02. Hay que subir las actions del workflow Deploy (Issue [#1](https://github.com/juanpper1984/finaiops/issues/1)). **~18 días de margen al 2026-05-15.**
-2. **P1 — Validar silver post `dp_post_hub`:** Confirmar que las 43 columnas FOCUS 1.0r2 ya estén en `silver_focus_cost` (después del próximo run 06:00 UTC).
-3. **P2 — Limpiar drift de `schema.ts`:** Reemplazar lista hard-coded de columnas por `INFORMATION_SCHEMA.COLUMNS` runtime. Bloqueada por P1.
+1. **P0 — Validar silver post `dp_post_hub`:** Confirmar que las 43 columnas FOCUS 1.0r2 ya estén en `silver_focus_cost` (después del próximo run 06:00 UTC).
+2. **P1 — Limpiar drift de `schema.ts`:** Reemplazar lista hard-coded de columnas por `INFORMATION_SCHEMA.COLUMNS` runtime. Bloqueada por P0.
+
+_(El P0 anterior — bump de GitHub Actions para Node 24 — se cerró el 2026-05-15 con el commit `d38afdc`. Deploy verde en 4m02s.)_
 
 **Scope MVP confirmado** (decisiones de producto, ver `docs/sessions/2026-04-30-catalogo-kpi-analisis-finops-tool*.md`):
 
@@ -100,9 +101,8 @@
 
 | Pri    | Item                                                 | Tipo         | Detalle                                                                                                                                                                                                                                                                                                                   |
 | ------ | ---------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **P0** | Node 20 → Node 24 en GitHub Actions                  | Tech debt    | Issue [#1](https://github.com/juanpper1984/finaiops/issues/1). **Deadline duro 2026-06-02** (GitHub fuerza Node 24). Subir `actions/checkout@v4`, `azure/login@v2`, `pnpm/action-setup@v4`, `actions/setup-node@v4`. Sin esto, el workflow Deploy se rompe silencioso. Esfuerzo: 30-45 min.                               |
-| **P1** | Validación post-FOCUS-fix de las 43 cols             | Verificación | Cuando `dp_post_hub` corra con el código `13973e6` (próximo run 06:00 UTC), validar: `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='silver_focus_cost'`. Bloquea P2.                                                                                                                               |
-| **P2** | Chat `schema.ts` alucina columnas post-1.0r2         | Backend bug  | `apps/web/src/lib/anthropic/prompts/schema.ts` declara columnas que no existen en silver: `InvoiceId`, `PublisherType`, `PricingCurrency`, `ChargeSubcategory` (mínimo). El LLM genera SQL que revienta. **Fix de raíz:** reemplazar lista hard-coded por `INFORMATION_SCHEMA.COLUMNS` runtime. ~1 día. Bloqueada por P1. |
+| **P0** | Validación post-FOCUS-fix de las 43 cols             | Verificación | Cuando `dp_post_hub` corra con el código `13973e6` (próximo run 06:00 UTC), validar: `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='silver_focus_cost'`. Bloquea P1.                                                                                                                               |
+| **P1** | Chat `schema.ts` alucina columnas post-1.0r2         | Backend bug  | `apps/web/src/lib/anthropic/prompts/schema.ts` declara columnas que no existen en silver: `InvoiceId`, `PublisherType`, `PricingCurrency`, `ChargeSubcategory` (mínimo). El LLM genera SQL que revienta. **Fix de raíz:** reemplazar lista hard-coded por `INFORMATION_SCHEMA.COLUMNS` runtime. ~1 día. Bloqueada por P0. |
 | **P3** | Explorer follow-ups menores                          | Polish       | Dedup `fmtCurrency` (chart vs table), revisar mensaje del skeleton de loading (sale incluso en consultas rápidas), parse fechas como UTC explícito en el server.                                                                                                                                                          |
 | **P3** | Refactor `lib/fabric/queries/spend.ts` (40 símbolos) | Tech debt    | Split por granularidad temporal (daily/monthly) + extraer módulo común de WHERE-builders. Mismo patrón para `server/services/trends.ts`. **No hacer antes del upgrade FOCUS 1.2** (sería trabajo doble).                                                                                                                  |
 | **P3** | Refactor admin actions / Anthropic tools             | Tech debt    | El Graphify detectó cohesión 0.05 en la comunidad "Server Actions & Anthropic Tools" (52 nodos) — mezcla allowed-users actions con bootstrap de chat y tools. Separar `features/admin/` y `features/chat-tools/`.                                                                                                         |
@@ -121,10 +121,9 @@
   - STATE.md creado como fuente de verdad evergreen (`e840301`).
   - Explorer expone `x_ResourceGroupName` como única extensión Azure aprobada (`b2e1a58`).
 - **2026-05-13**: `/graphify . --mode deep` corrido sobre el repo. Resultado: 1.227 nodos · 2.033 edges · 169 comunidades. Reporte en `graphify-out/GRAPH_REPORT.md`.
-- **2026-05-15** (hoy): Limpieza basada en hallazgos del Graphify:
-  - Borrados `data-context-for-frontend.md` (raíz) y `docs/DEPLOY_NOTES.md` — eran pre-cutover, contradecían STATE.md.
-  - Movidos los 2 KPI catalog drafts a `docs/sessions/` como historial de la decisión MVP (4 capabilities, 81 KPIs analizados).
-  - STATE.md reorganizado: portada "En una página", deuda priorizada P0/P1/P2/P3 con Node 24 deadline como P0.
+- **2026-05-15** (hoy):
+  - Limpieza basada en hallazgos del Graphify (commit `af22c02`): borrados `data-context-for-frontend.md` y `docs/DEPLOY_NOTES.md`, movidos los 2 KPI catalog drafts a `docs/sessions/`, STATE.md reorganizado con portada "En una página" + deuda P0/P1/P2/P3.
+  - **Node 24 readiness (Issue #1) cerrado** (commit `d38afdc`, 18 días antes del deadline 2026-06-02). Bumpeadas: `actions/checkout v4→v6`, `azure/login v2→v3`, `actions/setup-node v4→v6`, `pnpm/action-setup v4→v6`. Deploy verde en 4m02s, smoke test al `/api/health` pasó.
 
 ---
 

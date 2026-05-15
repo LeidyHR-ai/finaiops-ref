@@ -1,10 +1,31 @@
 # Estado actual — FinAiOps
 
-> **Para Claude (futuros yo):** LEE ESTE DOC PRIMERO antes de responder cualquier pregunta sobre infraestructura, workspaces, secretos, data layer o estado del producto. Los demás docs (`DEPLOY_NOTES.md`, `data-context-for-frontend.md`) pueden estar viejos. Si encuentras algo que ya no coincide con la realidad, actualiza este archivo en el mismo commit.
+> **Para Claude (futuros yo):** ESTE ES EL ÚNICO DOC DE ESTADO. Léelo primero antes de cualquier pregunta sobre infra, workspaces, secretos, data layer, scope o features. Los docs viejos `DEPLOY_NOTES.md` y `data-context-for-frontend.md` fueron eliminados (2026-05-15). Si algo de aquí ya no coincide con la realidad, actualiza este archivo en el mismo commit.
 
-> **Para Juan:** Este doc es la fotografía de hoy. Si cambia algo (cutover, rename, deploy nuevo), pídele a Claude que lo actualice — esa es la regla.
+> **Para Juan:** Este doc es la fotografía de hoy. Si cambia algo (cutover, rename, deploy, decisión de scope), pídele a Claude que lo actualice — esa es la regla.
 
-**Última actualización:** 2026-05-12
+**Última actualización:** 2026-05-15
+
+---
+
+## En una página: qué es, cómo vamos, qué sigue
+
+**Qué es.** FinAiOps es una webapp FinOps que lee costos de Azure desde Microsoft Fabric (formato FOCUS 1.0r2 estricto, 43 columnas) y los presenta en 5 features: Overview, Spending, Trends, Anomalies, Tag Quality, Explorer y Chat AI. Single-tenant, mono-cliente (TI724), Fase 0 / MVP.
+
+**Cómo vamos.** Live en producción desde el cutover del 2026-05-11 (workspace `ws-finaiops-prod` + `kv-finaiops-prod`). Explorer v1 mergeado el 2026-05-12. FOCUS 1.0r2 estricto garantizado en silver desde el commit `13973e6` del repo paralelo `~/FOCUS/`. Sin staging — push a `main` = producción visible en ~4-5 min.
+
+**Qué sigue (3 frentes activos).**
+
+1. **P0 — Node 24 antes del 2026-06-02:** GitHub fuerza Node 24 el 2026-06-02. Hay que subir las actions del workflow Deploy (Issue [#1](https://github.com/juanpper1984/finaiops/issues/1)). **~18 días de margen al 2026-05-15.**
+2. **P1 — Validar silver post `dp_post_hub`:** Confirmar que las 43 columnas FOCUS 1.0r2 ya estén en `silver_focus_cost` (después del próximo run 06:00 UTC).
+3. **P2 — Limpiar drift de `schema.ts`:** Reemplazar lista hard-coded de columnas por `INFORMATION_SCHEMA.COLUMNS` runtime. Bloqueada por P1.
+
+**Scope MVP confirmado** (decisiones de producto, ver `docs/sessions/2026-04-30-catalogo-kpi-analisis-finops-tool*.md`):
+
+- 4 capabilities FinOps: **Reporting & Analytics, Usage Optimization, Allocation, Anomaly Management**.
+- Sustainability **OUT** del MVP (roadmap futuro).
+- 49 de los 81 KPIs del catálogo son computables directo desde FOCUS hoy.
+- Modelo: `metric` (computable desde silver) ≠ `KPI` (metric + target + relevancia estratégica).
 
 ---
 
@@ -77,14 +98,15 @@
 
 ## Deuda detectada / pending tasks
 
-| Item                                         | Tipo         | Detalle                                                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chat schema.ts alucina 4 columnas post-1.0r2 | Backend bug  | `apps/web/src/lib/anthropic/prompts/schema.ts` declara `InvoiceId`, `PublisherType`, `PricingCurrency`, `ChargeSubcategory`. Las primeras 3 son FOCUS 1.2 (no existen en 1.0r2 que es lo que silver tiene hoy); `ChargeSubcategory` no es FOCUS de ninguna versión. El LLM genera SQL que revienta. Fix de raíz: reemplazar lista hard-coded por `INFORMATION_SCHEMA.COLUMNS` runtime. ~1 día. Sesión propia futura. |
-| Validación post-FOCUS-fix de las 43 cols     | Verificación | Cuando `dp_post_hub` haya corrido con el código `13973e6`, validar desde el SQL Endpoint que las 43 cols FOCUS 1.0r2 estén en `silver_focus_cost`.                                                                                                                                                                                                                                                                   |
-| FOCUS 1.2 upgrade                            | Roadmap      | Azure CM ya exporta 1.2. Scoping pendiente: rename map 1.0r2→1.2, impacto en gold, re-map del catálogo de 381 use cases (`ProviderName → ServiceProviderName`). Sesión propia futura.                                                                                                                                                                                                                                |
-| Node 20 en GitHub Actions                    | Tech debt    | Issue [#1](https://github.com/juanpper1984/finaiops/issues/1). Antes del **2026-06-02** GitHub fuerza Node 24 — hay que actualizar `actions/checkout@v4`, `azure/login@v2`, `pnpm/action-setup@v4`, `actions/setup-node@v4`.                                                                                                                                                                                         |
-| Explorer follow-ups menores                  | Polish       | Dedup `fmtCurrency` (chart vs table), revisar mensaje del skeleton de loading (sale incluso en consultas rápidas), parse fechas como UTC explícito en el server.                                                                                                                                                                                                                                                     |
-| Docs viejos                                  | Limpieza     | `docs/DEPLOY_NOTES.md` y `data-context-for-frontend.md` quedaron del estado pre-cutover (referencian `ws-test`, `kv-kpi-platform`). Marcar OUTDATED o reescribir.                                                                                                                                                                                                                                                    |
+| Pri    | Item                                                 | Tipo         | Detalle                                                                                                                                                                                                                                                                                                                   |
+| ------ | ---------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **P0** | Node 20 → Node 24 en GitHub Actions                  | Tech debt    | Issue [#1](https://github.com/juanpper1984/finaiops/issues/1). **Deadline duro 2026-06-02** (GitHub fuerza Node 24). Subir `actions/checkout@v4`, `azure/login@v2`, `pnpm/action-setup@v4`, `actions/setup-node@v4`. Sin esto, el workflow Deploy se rompe silencioso. Esfuerzo: 30-45 min.                               |
+| **P1** | Validación post-FOCUS-fix de las 43 cols             | Verificación | Cuando `dp_post_hub` corra con el código `13973e6` (próximo run 06:00 UTC), validar: `SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME='silver_focus_cost'`. Bloquea P2.                                                                                                                               |
+| **P2** | Chat `schema.ts` alucina columnas post-1.0r2         | Backend bug  | `apps/web/src/lib/anthropic/prompts/schema.ts` declara columnas que no existen en silver: `InvoiceId`, `PublisherType`, `PricingCurrency`, `ChargeSubcategory` (mínimo). El LLM genera SQL que revienta. **Fix de raíz:** reemplazar lista hard-coded por `INFORMATION_SCHEMA.COLUMNS` runtime. ~1 día. Bloqueada por P1. |
+| **P3** | Explorer follow-ups menores                          | Polish       | Dedup `fmtCurrency` (chart vs table), revisar mensaje del skeleton de loading (sale incluso en consultas rápidas), parse fechas como UTC explícito en el server.                                                                                                                                                          |
+| **P3** | Refactor `lib/fabric/queries/spend.ts` (40 símbolos) | Tech debt    | Split por granularidad temporal (daily/monthly) + extraer módulo común de WHERE-builders. Mismo patrón para `server/services/trends.ts`. **No hacer antes del upgrade FOCUS 1.2** (sería trabajo doble).                                                                                                                  |
+| **P3** | Refactor admin actions / Anthropic tools             | Tech debt    | El Graphify detectó cohesión 0.05 en la comunidad "Server Actions & Anthropic Tools" (52 nodos) — mezcla allowed-users actions con bootstrap de chat y tools. Separar `features/admin/` y `features/chat-tools/`.                                                                                                         |
+| Future | FOCUS 1.2 upgrade                                    | Roadmap      | Azure CM ya exporta 1.2. Scoping pendiente: rename map 1.0r2→1.2, impacto en gold, re-map del catálogo (`ProviderName → ServiceProviderName`, etc.). Va a tocar `spend.ts` + `trends.ts` + `explorer.ts`, así que cualquier refactor de esos archivos espera a esta sesión. Sesión propia futura.                         |
 
 ---
 
@@ -92,12 +114,17 @@
 
 - **2026-05-06**: la sesión paralela de Numerario subió notebooks regenerados al workspace compartido `ws-test`, escribiendo schema nuevo (`silver_daily`/`gold_monthly_consolidated`) y rompiendo las 11 tablas que FinAiOps leía. Resultado: data congelada en May 5 / Apr 30 en el frontend.
 - **2026-05-11**: cutover de aislamiento. Workspace nuevo `ws-finaiops-prod` + KV nuevo `kv-finaiops-prod`. Container App repuntado vía env vars. 5 notebooks originales (de FOCUS) re-subidos al workspace nuevo. SP `sp_kpi_reader_test` asignado Viewer.
-- **2026-05-12** (hoy):
+- **2026-05-12**:
   - Explorer v1 implementado, mergeado a main, deployado (commit `96062b8` → revision `0000034`).
   - Fix de "e.toISOString is not a function" en filtros de fecha (`ff708ad`) — causa: dos hooks de nuqs con parsers distintos sobre la misma URL key.
   - Fix paralelo FOCUS 1.0r2 estricto en `~/FOCUS/` (`13973e6`) — silver ahora garantiza las 43 columnas.
   - STATE.md creado como fuente de verdad evergreen (`e840301`).
   - Explorer expone `x_ResourceGroupName` como única extensión Azure aprobada (`b2e1a58`).
+- **2026-05-13**: `/graphify . --mode deep` corrido sobre el repo. Resultado: 1.227 nodos · 2.033 edges · 169 comunidades. Reporte en `graphify-out/GRAPH_REPORT.md`.
+- **2026-05-15** (hoy): Limpieza basada en hallazgos del Graphify:
+  - Borrados `data-context-for-frontend.md` (raíz) y `docs/DEPLOY_NOTES.md` — eran pre-cutover, contradecían STATE.md.
+  - Movidos los 2 KPI catalog drafts a `docs/sessions/` como historial de la decisión MVP (4 capabilities, 81 KPIs analizados).
+  - STATE.md reorganizado: portada "En una página", deuda priorizada P0/P1/P2/P3 con Node 24 deadline como P0.
 
 ---
 

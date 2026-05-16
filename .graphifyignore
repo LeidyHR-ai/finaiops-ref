@@ -1,0 +1,38 @@
+# Build / dependency outputs
+node_modules
+.next
+dist
+build
+out
+.turbo
+.cache
+coverage
+playwright-report
+test-results
+
+# Python virtualenvs (none today, but pre-empt the rule)
+.venv
+venv
+__pycache__
+*.pyc
+
+# Lockfiles / generated manifests — noise for the AST graph
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# Repo metadata
+.git
+.github/workflows/cache/
+.DS_Store
+*.log
+
+# Graphify's own output
+graphify-out
+
+# Docs preview build (binary-ish, regenerated)
+docs/preview
+
+# Local superpowers state — ephemeral chat/brainstorm content
+.superpowers/brainstorm/*/content
+.superpowers/brainstorm/*/state

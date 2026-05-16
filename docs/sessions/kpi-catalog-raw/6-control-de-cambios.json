@@ -1,0 +1,21 @@
+{
+  "sheet_name": "Control de cambios",
+  "sheet_index": 6,
+  "source_file": "kpiusecasefocuskpi.xlsx",
+  "header_row_excel": 8,
+  "data_first_row_excel": 9,
+  "data_last_row_excel": 9,
+  "row_count": 1,
+  "column_count": 5,
+  "headers": ["Versión", "Elaboró", "Aprobó", "Modificaciones", "Fecha"],
+  "rows": [
+    {
+      "Versión": 1,
+      "Elaboró": null,
+      "Aprobó": null,
+      "Modificaciones": null,
+      "Fecha": null
+    }
+  ],
+  "notes": "Header row detected at Excel row 8; data rows 9–9. Columns with all-empty data: ['Elaboró', 'Aprobó', 'Modificaciones', 'Fecha'] Document change log; only the metadata header is filled, no actual changes logged yet (only one empty version \"1\" row)."
+}

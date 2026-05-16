@@ -1,0 +1,123 @@
+{
+  "sheet_name": "Use_Case",
+  "sheet_index": 5,
+  "source_file": "kpiusecasefocuskpi.xlsx",
+  "header_row_excel": 7,
+  "data_first_row_excel": 8,
+  "data_last_row_excel": 16,
+  "row_count": 9,
+  "column_count": 9,
+  "headers": [
+    "Versión",
+    "Capability",
+    "Caso de Uso",
+    "Contexto",
+    "FOCUS Columns",
+    "Related Capabilities",
+    "Related Personas",
+    "Related KPIs",
+    "FOCUS SQL Query"
+  ],
+  "rows": [
+    {
+      "Versión": "v1.0",
+      "Capability": "Allocation",
+      "Caso de Uso": "Allocate multi-currency charges per application",
+      "Contexto": "Finance needs to allocate costs and perform chargeback for charges for all applications that come from different geographic locations and are in different currencies.",
+      "FOCUS Columns": "Provider Name, Billing Account ID, Billing Account Name, Billing Currency, Billed Cost, Tags, Billing Period Start, Billing Period End",
+      "Related Capabilities": "Allocation, Invoicing & Chargeback",
+      "Related Personas": "Finance",
+      "Related KPIs": "Usage or Spend Apportionment Validation; Percentage of Unallocated Shared CSP Cloud Cost; Percentage of Costs Associated with Untagged CSP Cloud Resources; Percentage of Costs Associated with Unallocated CSP Cloud Resources; General Ledger Recharge Rate; General Ledger Recharge Rate per Cost Center; Fixed Percentage Apportionment Validation",
+      "FOCUS SQL Query": "SELECT Tags[\"ApplicationId\"], ProviderName, BillingAccountId, BillingAccountName, BillingCurrency, SUM(BilledCost) AS TotalBilledCost FROM focus_data_table WHERE BillingPeriodStart >= ? AND BillingPeriodEnd < ? GROUP BY Tags[\"ApplicationId\"], ProviderName, BillingAccountId, BillingAccountName, BillingCurrency"
+    },
+    {
+      "Versión": "v1.0",
+      "Capability": "Allocation",
+      "Caso de Uso": "Analyze tag coverage",
+      "Contexto": "Analyzing the amount of costs for a provider that have been tagged with a specific tag can enable the FinOps practitioner to check the amount of costs being allocated via tags.",
+      "FOCUS Columns": "Charge Period Start, Charge Period End, Tags, Effective Cost, Provider Name",
+      "Related Capabilities": "Allocation, Reporting & Analytics",
+      "Related Personas": "FinOps Practitioner, Engineering",
+      "Related KPIs": "Percentage of CSP Cloud Carbon that is Tagging Policy Compliant; Percentage of CSP Cloud Costs that are Tagging Policy Compliant",
+      "FOCUS SQL Query": "SELECT SUM(CASE WHEN JSON_CONTAINS_PATH(tags, 'one', '$.?') THEN EffectiveCost ELSE 0 END) / SUM(EffectiveCost) * 100 AS TaggedPercentage FROM focus_data_table WHERE ChargePeriodStart >= ? and ChargePeriodEnd < ? AND EffectiveCost > 0 AND ProviderName = ?"
+    },
+    {
+      "Versión": "v1.0",
+      "Capability": "Allocation",
+      "Caso de Uso": "Report corrections by subaccount for a previously invoiced billing period",
+      "Contexto": "Large organizations often re-allocate prior-period corrections down to individual projects, subscriptions, or resource groups. This allows each team to see the historical adjustments that affect its spend.",
+      "FOCUS Columns": "Provider Name, Billing Account ID, Service Category, Billed Cost, Billing Period Start, Sub Account ID, Sub Account Name, Charge Class",
+      "Related Capabilities": "Allocation",
+      "Related Personas": "(No especificado en imagen)",
+      "Related KPIs": "N/A",
+      "FOCUS SQL Query": "SELECT ProviderName, BillingAccountId, ServiceCategory, SubAccountId, SubAccountName, SUM(BilledCost) AS TotalBilledCost FROM focus_data_table WHERE BillingPeriodStart >= ? AND BillingPeriodEnd < ? AND ChargeClass = 'Correction' GROUP BY ProviderName, BillingAccountId, SubAccountId, SubAccountName, ServiceCategory"
+    },
+    {
+      "Versión": "v1.0",
+      "Capability": "Budgeting",
+      "Caso de Uso": "Compare billed cost per subaccount to budget",
+      "Contexto": "Product wants to confirm charges are in line with expectations (budgets) for a business which has all its cost within a single subaccount. The ChargePeriod is used for filtering to capture items that apply to the period only (excludes adjustments from previous periods that were applied in the current BillingPeriod).",
+      "FOCUS Columns": "Provider Name, Sub Account ID, Sub Account Name, Billed Cost, Charge Category, Charge Period Start, Charge Period End",
+      "Related Capabilities": "Budgeting",
+      "Related Personas": "Product",
+      "Related KPIs": "Percentage Variance of Budgeted vs. Actual CSP Cloud Spend; CSP Cloud Budget Burn Rate",
+      "FOCUS SQL Query": "SELECT ProviderName, SubAccountId, SubAccountName, SUM(BilledCost) AS TotalBilledCost FROM focus_data_table WHERE ChargeCategory = 'Usage' AND ChargePeriodStart >= ? and ChargePeriodEnd <= ? AND ProviderName = ? AND SubAccountId = ? GROUP BY ProviderName, SubAccountId, SubAccountName"
+    },
+    {
+      "Versión": "v1.0",
+      "Capability": "Budgeting",
+      "Caso de Uso": "Update budgets for each application",
+      "Contexto": "Finance manages tracking of budgets and must update application budgets with the actual costs billed each month so the budget is not exceeded.",
+      "FOCUS Columns": "Provider Name, Tags, Billing Period Start, Billing Period End, Billed Cost",
+      "Related Capabilities": "Budgeting",
+      "Related Personas": "Finance",
+      "Related KPIs": "CSP Cloud Budget Burn Rate; Percentage Variance of Budgeted vs. Actual CSP Cloud Spend; Percentage Variance of Budgeted vs. Forecasted CSP Cloud Spend",
+      "FOCUS SQL Query": "SELECT ProviderName, BillingPeriodStart, BillingPeriodEnd, Tags[\"Application\"] AS Application, SUM(BilledCost) AS TotalBilledCost FROM focus_data_table WHERE BillingPeriodStart >= ? AND BillingPeriodEnd < ? GROUP BY ProviderName, BillingPeriodStart, BillingPeriodEnd, Tags[\"Application\"]"
+    },
+    {
+      "Versión": "v1.0",
+      "Capability": "Budgeting",
+      "Caso de Uso": "Update budgets with billed costs",
+      "Contexto": "Finance manages tracking of budgets and must update long-term budgets with the actual costs billed each month so the budget is not exceeded.",
+      "FOCUS Columns": "Provider Name, Billing Period Start, Billing Period End, Billed Cost",
+      "Related Capabilities": "Budgeting",
+      "Related Personas": "Finance",
+      "Related KPIs": "CSP Cloud Budget Burn Rate; Percentage Variance of Budgeted vs. Actual CSP Cloud Spend; Percentage Variance of Budgeted vs. Forecasted CSP Cloud Spend",
+      "FOCUS SQL Query": "SELECT ProviderName, BillingPeriodStart, BillingPeriodEnd, SUM(BilledCost) AS TotalBilledCost FROM focus_data_table WHERE BillingPeriodStart >= ? AND BillingPeriodEnd < ? GROUP BY ProviderName, BillingPeriodStart, BillingPeriodEnd"
+    },
+    {
+      "Versión": "v1.0",
+      "Capability": "Forecasting",
+      "Caso de Uso": "Forecast amortized costs month over month based on historical trends",
+      "Contexto": "Finance needs to perform month over month forecasting by extrapolating amortized costs based on historical rates. Having this data enables Finance to create amortized cost models.",
+      "FOCUS Columns": "Provider Name, Billing Period Start, Service Category, Service Name, Charge Category, Effective Cost, Billing Period End",
+      "Related Capabilities": "Forecasting",
+      "Related Personas": "Finance",
+      "Related KPIs": "Forecast Drift Rate; Forecast Accuracy Rate (Usage); Forecast Accuracy Rate (Spend)",
+      "FOCUS SQL Query": "SELECT MONTH(BillingPeriodStart), ProviderName, ServiceCategory, ServiceName, ChargeCategory, SUM(EffectiveCost) AS TotalEffectiveCost FROM focus_data_table WHERE BillingPeriodStart >= ? AND BillingPeriodEnd < ? GROUP BY MONTH(BillingPeriodStart), ProviderName, ServiceCategory, ServiceName, ChargeCategory"
+    },
+    {
+      "Versión": "v1.0",
+      "Capability": "Forecasting",
+      "Caso de Uso": "Forecast cashflow month over month based on historical trends by service",
+      "Contexto": "Finance needs to perform month over month forecasting of cashflow by extrapolating from historical cash costs. Having this data enables Finance to create cashflow cost models.",
+      "FOCUS Columns": "Provider Name, Billing Period Start, Service Category, Service Name, Billed Cost, Billing Period End",
+      "Related Capabilities": "Forecasting, Budgeting",
+      "Related Personas": "Finance",
+      "Related KPIs": "Forecast Accuracy Rate (Spend); Forecast Accuracy Rate (Usage); Forecast Drift Rate; Percentage Variance of Budgeted vs. Forecasted CSP Cloud Spend; Percentage Variance of Budgeted vs. Actual CSP Cloud Spend; CSP Cloud Budget Burn Rate",
+      "FOCUS SQL Query": "SELECT MONTH(BillingPeriodStart), ProviderName, ServiceCategory, ServiceName, SUM(BilledCost) AS TotalBilledCost FROM focus_data_table WHERE BillingPeriodStart >= ? AND BillingPeriodEnd < ? GROUP BY MONTH(BillingPeriodStart), ProviderName, ServiceCategory, ServiceName"
+    },
+    {
+      "Versión": "v1.0",
+      "Capability": "Forecasting",
+      "Caso de Uso": "Get historical usage and rates to enable cost forecasting",
+      "Contexto": "While Finance will look at higher-level forecasting data such as amortized costs and total cashflow, a FinOps Practitioner needs to forecast costs from quantities of priced units and effective costs based on historical rates. Effective costs are used to account for the costs of commitment purchases.",
+      "FOCUS Columns": "Provider Name, Billing Period Start, Service Category, Service Name, Region ID, Pricing Unit, Effective Cost, Pricing Quantity, Billing Period End, Region Name",
+      "Related Capabilities": "(No especificado en imagen)",
+      "Related Personas": "FinOps Practitioner",
+      "Related KPIs": "N/A",
+      "FOCUS SQL Query": "SELECT ProviderName, BillingPeriodStart, BillingPeriodEnd, ServiceCategory, ServiceName, RegionId, RegionName, PricingUnit, SUM(EffectiveCost) AS TotalEffectiveCost, SUM(PricingQuantity) AS TotalPricingQuantity FROM focus_data_table WHERE BillingPeriodStart >= ? AND BillingPeriodEnd <= ? GROUP BY ProviderName, BillingPeriodStart, BillingPeriodEnd, ServiceCategory, ServiceName, RegionId, RegionName, PricingUnit"
+    }
+  ],
+  "notes": "Header row detected at Excel row 7; data rows 8–16. This is the SHORTER duplicate \"Use_Case\" tab (no trailing space, 9 columns, only ~9 data rows). The fuller tab \"Use_Case \" (with trailing space, 11 cols, ~381 data rows) appears to be the canonical version."
+}

@@ -13,3 +13,12 @@ coverage
 !apps/web/src/app/**/coverage/**
 playwright-report
 test-results
+
+# Local Claude Code state (per-machine, never commit)
+.claude/
+
+# Graphify output (regenerated locally; see .graphifyignore for what it scans)
+graphify-out/
+
+# Generated doc previews (HTML mockups regenerated from source)
+docs/preview/

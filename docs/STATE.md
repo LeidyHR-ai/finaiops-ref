@@ -16,7 +16,7 @@
 
 **Qué sigue.** Sin P0/P1 críticos activos. La deuda restante es polish (P3) y el upgrade FOCUS 1.2 (Future).
 
-_(2026-05-16/17: cerró el eje de **unit cost por aplicación con granularidad diaria**, de punta a punta. Nueva gold table `daily_spend_by_tag` en pipeline `~/FOCUS` con rolling window 35 días (commit `8045f3e`). Dos bugs latentes de tag conventions en el producto fixed y deployed (commit `e55f596`): default `'Application'` → `'Application_Service'` real de TI724, y bucket `_untagged_` filtrado en columna correcta (`tag_key`, no `tag_value`). Tag Coverage en prod pasó de reportar 100% falso a 58.5% real. Adicional: biblioteca FOCUS curada disponible en `agents/library/` — 32 KPIs + 20 fórmulas + 64 use cases + 1.090 Azure VM SKUs — brief-grade comercial.)_
+_(2026-05-16/17: cerró el eje de **unit cost por aplicación con granularidad diaria**, de punta a punta. Nueva gold table `daily_spend_by_tag` en pipeline `~/FOCUS` con rolling window 35 días (commit `8045f3e`). Dos bugs latentes de tag conventions en el producto fixed y deployed (commit `e55f596`): default `'Application'` → `'Application_Service'` real de TI724, y bucket `\_untagged_` filtrado en columna correcta (`tag*key`, no `tag_value`). Tag Coverage en prod pasó de reportar 100% falso a 58.5% real. Adicional: biblioteca FOCUS curada disponible en `agents/library/` — 32 KPIs + 20 fórmulas + 64 use cases + 1.090 Azure VM SKUs — brief-grade comercial.)*
 
 _(2026-05-15 cerraron los dos P0 anteriores: bump de GitHub Actions para Node 24 — commit `d38afdc`, deploy verde en 4m02s — y validación del schema real de silver — herramienta nueva en `apps/web/scripts/verify-silver-schema.ts`. El supuesto "drift" de `apps/web/src/lib/anthropic/prompts/schema.ts` resultó ser un mal diagnóstico: el chat NO genera SQL roto.)_
 
@@ -51,12 +51,13 @@ _(2026-05-15 cerraron los dos P0 anteriores: bump de GitHub Actions para Node 24
 | Service Principal lector   | `sp_kpi_reader_test` (clientId `e8aeabf7-b60c-4816-b190-61de876d2857`), rol Viewer sobre el workspace |
 | Tenant                     | `0794e87e-5c66-4a45-a83d-6c775a893785`                                                                |
 
-**Versión FOCUS:** 1.0r2 base + extensiones. Realidad medida 2026-05-15 con `apps/web/scripts/verify-silver-schema.ts`:
+**Dialecto FOCUS:** Azure CM (mezcla de v1.0 + renombres v1.3 + adds v1.2). NO es "1.0 estricto" — Azure ya exporta cosas post-v1.0. v1.1 no figura porque no fue adoptado comercialmente por ningún CSP. Realidad medida 2026-05-15 con `apps/web/scripts/verify-silver-schema.ts`:
 
 - **104 columnas totales** en `silver_focus_cost`.
-- **44 / 45 FOCUS 1.0r2 standard** presentes. La única "faltante" es `Tags` (MapType, no es queryable desde T-SQL; vive como tabla aparte).
-- **8 columnas FOCUS post-1.0r2 (1.2):** `InvoiceId`, `PricingCurrency`, `PublisherType`, `MarketplacePublisher`, `MarketplaceOffer`, `CapacityReservationId`, `CapacityReservationStatus`, `ChargeSubcategory`. Existen en silver porque Azure CM ya las exporta — `schema.ts` del chat las refleja (no es "drift", es la realidad).
-- **52 extensiones Azure (`x_*`)**: `x_ResourceGroupName` (única expuesta en Explorer hoy), `x_AccountId`, `x_BillingProfile*`, `x_CostCenter`, `x_Sku*` (~13 cols), `x_*InUsd` (4 cols normalizados a USD), etc.
+- **40 cols FOCUS v1.0 con nombre canónico match** + **3 cols con nombre renombrado en v1.3** (`ProviderName` / `PublisherName` / `InvoiceIssuerName`; en v1.0 eran `Provider` / `Publisher` / `Invoice Issuer`). Tags (44ª col v1.0) es MapType — vive aparte en `monthly_spend_by_tag` y `daily_spend_by_tag`, no como col escalar.
+- **6 cols post-v1.0 que Azure CM ya exporta** (todas se introducen via el export Azure v1.2, no via v1.1 que nunca fue adoptado comercialmente): `BillingAccountType`, `SubAccountType`, `InvoiceId`, `PricingCurrency`, `CapacityReservationId`, `CapacityReservationStatus`.
+- **4 cols Azure-only sin prefijo `x_`** (NO son FOCUS estándar en v1.0 hasta v1.4-cr): `PublisherType`, `MarketplacePublisher`, `MarketplaceOffer`, `ChargeSubcategory`. En `FORBIDDEN_COLUMNS` del Explorer hoy.
+- **52 extensiones Azure (`x_*`) — first-class del producto:** 14 expuestas como filtros en Explorer (`x_ResourceGroupName` es la más crítica — RG embebido en `ResourceId`, sin esto habría que parsear ARM paths), resto excluidas por política (métricas numéricas, CSP/Reseller null, IDs redundantes, detalle SKU granular).
 
 Re-correr el script tras cualquier deploy del pipeline `~/FOCUS/` para detectar deriva.
 

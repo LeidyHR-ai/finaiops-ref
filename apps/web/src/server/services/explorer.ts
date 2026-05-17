@@ -61,6 +61,36 @@ function usesTagDimensions(q: ExplorerQuery): boolean {
   return cols.some((c) => c === 'tag_key' || c === 'tag_value');
 }
 
+// Cols disponibles cuando ruteamos a monthly_spend_by_tag / daily_spend_by_tag.
+// Las tag tables están agregadas por (período, sub_account_id, billing_currency,
+// tag_key, tag_value) — esas son las únicas dims que se pueden filtrar/agrupar
+// en ese path. Combinar con ServiceName / RegionId / ResourceType / etc.
+// requiere JOIN contra silver_focus_cost (camino B en STATE.md P3 — pendiente).
+//
+// Mapeo PascalCase del Explorer → snake_case de las tag tables.
+const TAG_TABLE_COL: Record<string, string> = {
+  tag_key: 'tag_key',
+  tag_value: 'tag_value',
+  SubAccountId: 'sub_account_id',
+  BillingCurrency: 'billing_currency',
+};
+
+function assertTagCompatibleColumns(q: ExplorerQuery): void {
+  const cols = [q.groupBy, ...q.filters.map((f) => f.column)].filter(
+    (c): c is string => c !== null,
+  );
+  const incompatible = cols.filter((c) => !(c in TAG_TABLE_COL));
+  if (incompatible.length > 0) {
+    throw new Error(
+      `No se pueden combinar dimensiones de tag (Tag — Dimensión / Tag — Valor) con: ${incompatible.join(
+        ', ',
+      )}. Las consultas con tag soportan, además de tag, sólo Subscription y Moneda. ` +
+        `Para cruzar tags con otras dimensiones (ServiceName, RegionId, ResourceType, etc.), se necesita un JOIN con silver — feature en roadmap (camino B). ` +
+        `Mientras tanto: quitá los filtros tag para usar otras dimensiones, o usá sólo tags entre sí.`,
+    );
+  }
+}
+
 function canServeMonthlyGold(q: ExplorerQuery): boolean {
   if (q.granularity !== 'month') return false;
   if (usesTagDimensions(q)) return false;
@@ -134,15 +164,18 @@ function buildTagSql(
   q: ExplorerQuery,
   table: 'monthly_spend_by_tag' | 'daily_spend_by_tag',
 ): string {
+  // Pre-condición: assertTagCompatibleColumns(q) ya pasó (todas las cols
+  // referenciadas están en TAG_TABLE_COL). Mapeamos Explorer-side names
+  // (PascalCase) → tag-table cols (snake_case).
   const metric = METRIC_MAP[q.metric];
   const dateCol = table === 'daily_spend_by_tag' ? 'charge_period_start' : 'billing_month';
-  const groupCol = q.groupBy ?? 'NULL';
+  const groupCol = q.groupBy ? TAG_TABLE_COL[q.groupBy] : 'NULL';
   const where: string[] = [
     `${dateCol} >= '${dateLit(q.from)}'`,
     `${dateCol} <= '${dateLit(q.to)}'`,
   ];
   for (const f of q.filters) {
-    where.push(`${f.column} IN (${quoteList(f.values)})`);
+    where.push(`${TAG_TABLE_COL[f.column]} IN (${quoteList(f.values)})`);
   }
   const groupClause = q.groupBy ? `, ${groupCol}` : '';
   return `
@@ -201,10 +234,13 @@ export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult
   let tableUsed: QueryTable;
 
   if (usesTagDimensions(q)) {
-    // Cualquier query con tag_key o tag_value en filters/groupBy va a las
-    // tablas tag-aware. Granularidad month → monthly_spend_by_tag (full
-    // history). Granularidad day/week → daily_spend_by_tag (rolling 35-day
-    // window; queries fuera de la ventana devolverán parcial / vacío).
+    // Validar que todas las dims referenciadas están disponibles en las tag
+    // tables ANTES de armar el SQL. Sin esto, una col como ServiceName
+    // generaría "Invalid column name" cuando el SQL endpoint la encuentra.
+    assertTagCompatibleColumns(q);
+    // Granularidad month → monthly_spend_by_tag (full history).
+    // Granularidad day/week → daily_spend_by_tag (rolling 35-day window;
+    // queries fuera de la ventana devolverán parcial / vacío).
     if (q.granularity === 'month') {
       sql = buildTagSql(q, 'monthly_spend_by_tag');
       tableUsed = 'monthly_spend_by_tag';

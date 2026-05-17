@@ -140,6 +140,42 @@ describe('runExplorerQuery — table routing', () => {
     await expect(runExplorerQuery(q)).rejects.toThrow(/not in FOCUS/i);
   });
 
+  it('rechaza combinar tag dimensions con dimensiones no-tag (camino B pendiente)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'tag_value',
+      filters: [{ column: 'ServiceName', values: ['Compute'] }],
+    };
+    // Antes: SQL endpoint devolvía "Invalid column name 'ServiceName'" (críptico).
+    // Ahora: error claro mencionando ServiceName + qué alternativas existen.
+    await expect(runExplorerQuery(q)).rejects.toThrow(/ServiceName/);
+    await expect(runExplorerQuery(q)).rejects.toThrow(/Subscription y Moneda/);
+  });
+
+  it('acepta tag dimensions combinados con SubAccountId (mapeado a sub_account_id)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'tag_value',
+      filters: [
+        { column: 'tag_key', values: ['Application_Service'] },
+        { column: 'SubAccountId', values: ['sub-a'] },
+      ],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('FROM daily_spend_by_tag');
+    expect(captured.sql[0]).toContain("tag_key IN ('Application_Service')");
+    expect(captured.sql[0]).toContain("sub_account_id IN ('sub-a')");
+    expect(result.tableUsed).toBe('daily_spend_by_tag');
+  });
+
   it('rejects non-FOCUS columns in groupBy', async () => {
     const { runExplorerQuery } = await import('../../src/server/services/explorer');
     const q: ExplorerQuery = {

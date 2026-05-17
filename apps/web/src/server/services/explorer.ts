@@ -63,17 +63,33 @@ function usesTagDimensions(q: ExplorerQuery): boolean {
 
 // Cols disponibles cuando ruteamos a monthly_spend_by_tag / daily_spend_by_tag.
 // Las tag tables están agregadas por (período, sub_account_id, billing_currency,
-// tag_key, tag_value) — esas son las únicas dims que se pueden filtrar/agrupar
-// en ese path. Combinar con ServiceName / RegionId / ResourceType / etc.
-// requiere JOIN contra silver_focus_cost (camino B en STATE.md P3 — pendiente).
+// tag_key, tag_value) — esas son las dims nativas. SubAccountName se enriquece
+// vía LEFT JOIN con silver (1:1 con sub_account_id, sin riesgo de explosion).
+// Combinar con ServiceName / RegionId / ResourceType / etc. requiere camino B
+// completo (JOIN charge-level — STATE.md P3 pendiente).
 //
-// Mapeo PascalCase del Explorer → snake_case de las tag tables.
+// Mapeo PascalCase del Explorer → ref SQL final (tabla + col). El alias `t`
+// se aplica condicionalmente en buildTagSql cuando hay JOIN.
 const TAG_TABLE_COL: Record<string, string> = {
   tag_key: 'tag_key',
   tag_value: 'tag_value',
   SubAccountId: 'sub_account_id',
   BillingCurrency: 'billing_currency',
+  // SubAccountName se resuelve via JOIN con silver (la tabla agregada
+  // no la tiene, sólo tiene el ID).
+  SubAccountName: 'sa.SubAccountName',
 };
+
+// Dim que vive en la subquery aliased `sa`, NO en la tag table.
+// Cuando aparece en filter/groupBy, buildTagSql agrega un LEFT JOIN.
+const TAG_QUERY_JOIN_COLS = new Set(['SubAccountName']);
+
+function needsSilverJoin(q: ExplorerQuery): boolean {
+  const cols = [q.groupBy, ...q.filters.map((f) => f.column)].filter(
+    (c): c is string => c !== null,
+  );
+  return cols.some((c) => TAG_QUERY_JOIN_COLS.has(c));
+}
 
 function assertTagCompatibleColumns(q: ExplorerQuery): void {
   const cols = [q.groupBy, ...q.filters.map((f) => f.column)].filter(
@@ -84,8 +100,8 @@ function assertTagCompatibleColumns(q: ExplorerQuery): void {
     throw new Error(
       `No se pueden combinar dimensiones de tag (Tag — Dimensión / Tag — Valor) con: ${incompatible.join(
         ', ',
-      )}. Las consultas con tag soportan, además de tag, sólo Subscription y Moneda. ` +
-        `Para cruzar tags con otras dimensiones (ServiceName, RegionId, ResourceType, etc.), se necesita un JOIN con silver — feature en roadmap (camino B). ` +
+      )}. Las consultas con tag soportan, además de tag, sólo Subscription (Id/Name) y Moneda. ` +
+        `Para cruzar tags con otras dimensiones (ServiceName, RegionId, ResourceType, etc.), se necesita un JOIN completo con silver — feature en roadmap (camino B). ` +
         `Mientras tanto: quitá los filtros tag para usar otras dimensiones, o usá sólo tags entre sí.`,
     );
   }
@@ -164,28 +180,55 @@ function buildTagSql(
   q: ExplorerQuery,
   table: 'monthly_spend_by_tag' | 'daily_spend_by_tag',
 ): string {
-  // Pre-condición: assertTagCompatibleColumns(q) ya pasó (todas las cols
-  // referenciadas están en TAG_TABLE_COL). Mapeamos Explorer-side names
-  // (PascalCase) → tag-table cols (snake_case).
+  // Pre-condición: assertTagCompatibleColumns(q) ya pasó.
+  // Si alguna col necesita silver (ej: SubAccountName, que la tag table no
+  // tiene), agregamos LEFT JOIN con un sub-select de silver. Window últimos
+  // 90 días + MAX(name) GROUP BY id = 1 fila por subscription, sin explosion
+  // y con cobertura de cualquier sub que haya facturado recientemente.
+  const useJoin = needsSilverJoin(q);
+  const t = useJoin ? 't.' : ''; // prefijo de cols de tag table cuando hay JOIN
+
   const metric = METRIC_MAP[q.metric];
   const dateCol = table === 'daily_spend_by_tag' ? 'charge_period_start' : 'billing_month';
-  const groupCol = q.groupBy ? TAG_TABLE_COL[q.groupBy] : 'NULL';
+  const dateRef = `${t}${dateCol}`;
+
+  // resolveCol: convierte logical col del Explorer → ref SQL final.
+  // Para cols de tag table: agrega prefijo t. si hay JOIN.
+  // Para cols joined (sa.SubAccountName): ya viene con su alias en TAG_TABLE_COL.
+  const resolveCol = (logical: string): string => {
+    // assertTagCompatibleColumns ya garantizó que logical está en TAG_TABLE_COL.
+    const mapped = TAG_TABLE_COL[logical]!;
+    if (mapped.startsWith('sa.')) return mapped;
+    return `${t}${mapped}`;
+  };
+
+  const groupCol = q.groupBy ? resolveCol(q.groupBy) : 'NULL';
   const where: string[] = [
-    `${dateCol} >= '${dateLit(q.from)}'`,
-    `${dateCol} <= '${dateLit(q.to)}'`,
+    `${dateRef} >= '${dateLit(q.from)}'`,
+    `${dateRef} <= '${dateLit(q.to)}'`,
   ];
   for (const f of q.filters) {
-    where.push(`${TAG_TABLE_COL[f.column]} IN (${quoteList(f.values)})`);
+    where.push(`${resolveCol(f.column)} IN (${quoteList(f.values)})`);
   }
   const groupClause = q.groupBy ? `, ${groupCol}` : '';
+
+  const fromClause = useJoin
+    ? `${table} t LEFT JOIN (
+        SELECT SubAccountId, MAX(SubAccountName) AS SubAccountName
+        FROM silver_focus_cost
+        WHERE ChargePeriodStart >= DATEADD(day, -90, GETDATE())
+        GROUP BY SubAccountId
+      ) sa ON sa.SubAccountId = t.sub_account_id`
+    : table;
+
   return `
-    SELECT TOP ${ROW_CAP} ${bucketExpr(dateCol, q.granularity)} AS period,
+    SELECT TOP ${ROW_CAP} ${bucketExpr(dateRef, q.granularity)} AS period,
            ${groupCol} AS category,
-           SUM(${metric}) AS total
-    FROM ${table}
+           SUM(${t}${metric}) AS total
+    FROM ${fromClause}
     WHERE ${where.join(' AND ')}
-    GROUP BY ${bucketExpr(dateCol, q.granularity)}${groupClause}
-    ORDER BY ${bucketExpr(dateCol, q.granularity)}
+    GROUP BY ${bucketExpr(dateRef, q.granularity)}${groupClause}
+    ORDER BY ${bucketExpr(dateRef, q.granularity)}
   `;
 }
 

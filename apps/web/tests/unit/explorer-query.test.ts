@@ -153,7 +153,25 @@ describe('runExplorerQuery — table routing', () => {
     // Antes: SQL endpoint devolvía "Invalid column name 'ServiceName'" (críptico).
     // Ahora: error claro mencionando ServiceName + qué alternativas existen.
     await expect(runExplorerQuery(q)).rejects.toThrow(/ServiceName/);
-    await expect(runExplorerQuery(q)).rejects.toThrow(/Subscription y Moneda/);
+    await expect(runExplorerQuery(q)).rejects.toThrow(/Subscription \(Id\/Name\) y Moneda/);
+  });
+
+  it('acepta tag dimensions combinados con SubAccountName via LEFT JOIN con silver', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'SubAccountName',
+      filters: [{ column: 'tag_key', values: ['Application_Service'] }],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('FROM daily_spend_by_tag t LEFT JOIN');
+    expect(captured.sql[0]).toContain('silver_focus_cost');
+    expect(captured.sql[0]).toContain('sa.SubAccountName AS category');
+    expect(captured.sql[0]).toContain("t.tag_key IN ('Application_Service')");
+    expect(result.tableUsed).toBe('daily_spend_by_tag');
   });
 
   it('acepta tag dimensions combinados con SubAccountId (mapeado a sub_account_id)', async () => {

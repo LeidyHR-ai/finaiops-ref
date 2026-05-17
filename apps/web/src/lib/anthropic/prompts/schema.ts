@@ -39,10 +39,19 @@ Granularity: one row per month x subaccount x service x service_category x charg
 - Metrics: billed_cost (decimal), effective_cost (decimal)
 
 ## monthly_spend_by_tag
-Granularity: one row per month x subaccount x billing_currency x tag_key x tag_value. Includes an '_untagged_' bucket.
-- Keys: billing_month (date), sub_account_id, billing_currency, tag_key, tag_value
+Granularity: one row per month x subaccount x billing_currency x tag_key x tag_value, full history.
+- Keys: billing_month (date, primer día del mes), sub_account_id, billing_currency, tag_key, tag_value
 - Metrics: billed_cost (decimal), effective_cost (decimal), resource_count (int)
+- Untagged bucket: rows with **tag_key = '_untagged_'** and tag_value = '' (empty string). NEVER use tag_value = '_untagged_' as filter — that always returns 0. To compute untagged cost: WHERE tag_key = '_untagged_'. To compute coverage for a specific tag_key X: WHERE tag_key IN (X, '_untagged_') and split with CASE WHEN tag_key = '_untagged_'.
+- Canonical "application" tag_key in TI724 prod: 'Application_Service' (NOT 'Application').
 This table has tag grain only. Join or compare to monthly_spend_fact only at compatible grains.
+
+## daily_spend_by_tag
+Granularity: one row per day x subaccount x billing_currency x tag_key x tag_value. **Rolling 35-day window** (matching daily_spend_fact retention).
+- Keys: charge_period_start (date, día — NOT billing_month), sub_account_id, billing_currency, tag_key, tag_value
+- Metrics: billed_cost (decimal), effective_cost (decimal), resource_count (int)
+- Same untagged bucket convention as monthly_spend_by_tag: tag_key = '_untagged_', tag_value = ''.
+- For history >35 days, fall back to monthly_spend_by_tag.
 
 ## monthly_commitment
 Granularity: one row per month x commitment x type x service_category.

@@ -2,18 +2,19 @@ import { getSpendingByTag } from '@/server/services/spending';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { TreemapCard } from '@/components/charts/treemap';
 import { DataTableCard } from '@/components/charts/data-table';
+import { DEFAULT_TAG_KEY_CANONICAL } from '@/lib/config/tags';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-const VALID_VIEWS = ['Application', 'Environment'];
+const VALID_VIEWS = ['Application_Service', 'Environment'];
 
 export default async function SpendingPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
   const viewRaw = (Array.isArray(sp.view) ? sp.view[0] : sp.view) as string | undefined;
-  const tagKey = VALID_VIEWS.includes(viewRaw ?? '') ? viewRaw! : 'Application';
+  const tagKey = VALID_VIEWS.includes(viewRaw ?? '') ? viewRaw! : DEFAULT_TAG_KEY_CANONICAL;
 
   const rows = await getSpendingByTag(filters, tagKey);
   const hasDateRange = Boolean(filters.from || filters.to);

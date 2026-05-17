@@ -61,7 +61,12 @@ export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]
   const subFilter = filters.subAccountIds?.length
     ? `AND sub_account_id IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
     : '';
-  const keyFilter = filters.tagKey ? `AND tag_key = '${escape(filters.tagKey)}'` : '';
+  // Include the `_untagged_` sentinel bucket alongside the requested tag_key
+  // so consumers can compute coverage (tagged vs untagged) from a single result.
+  // Structure of the untagged row: { tag_key: '_untagged_', tag_value: '' }.
+  const keyFilter = filters.tagKey
+    ? `AND tag_key IN ('${escape(filters.tagKey)}', '_untagged_')`
+    : '';
   const fromClause = filters.from ? `AND billing_month >= '${dateLitMonth(filters.from)}'` : '';
   const toClause = filters.to ? `AND billing_month <= '${dateLitMonth(filters.to)}'` : '';
   const currencyClause = filters.currency
@@ -123,10 +128,10 @@ export async function getCoverageByService(
     ),
     tagged_per_sub AS (
       SELECT t.sub_account_id,
-             SUM(CASE WHEN t.tag_value = '_untagged_' THEN 0 ELSE t.billed_cost END) AS tagged_cost,
-             SUM(CASE WHEN t.tag_value = '_untagged_' THEN t.billed_cost ELSE 0 END) AS untagged_cost
+             SUM(CASE WHEN t.tag_key = '_untagged_' THEN 0 ELSE t.billed_cost END) AS tagged_cost,
+             SUM(CASE WHEN t.tag_key = '_untagged_' THEN t.billed_cost ELSE 0 END) AS untagged_cost
       FROM monthly_spend_by_tag t
-      WHERE t.tag_key = '${escape(tagKey)}'
+      WHERE t.tag_key IN ('${escape(tagKey)}', '_untagged_')
         ${fromClauseT}
         ${toClauseT}
         ${subFilterT}
@@ -160,7 +165,6 @@ export async function getDistinctTagValues(
     FROM monthly_spend_by_tag
     WHERE tag_key = '${escape(tagKey)}'
       AND billing_month = '${dateLit(period)}'
-      AND tag_value <> '_untagged_'
     GROUP BY tag_value
     ORDER BY cost DESC
   `);

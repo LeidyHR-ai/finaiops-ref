@@ -12,21 +12,25 @@ export interface SpendingByTagRow {
 }
 
 function aggregateByTag(
-  rows: Array<{ tag_value: string; total_cost: number; resource_count: number }>,
-): Array<{ tag_value: string; total_cost: number; resource_count: number }> {
+  rows: Array<{ tag_key: string; tag_value: string; total_cost: number; resource_count: number }>,
+): Array<{ tag_key: string; tag_value: string; total_cost: number; resource_count: number }> {
   const totals = new Map<
     string,
-    { tag_value: string; total_cost: number; resource_count: number }
+    { tag_key: string; tag_value: string; total_cost: number; resource_count: number }
   >();
   for (const row of rows) {
-    const current = totals.get(row.tag_value) ?? {
+    // Composite key con NUL separator (no aparece en tags) para distinguir
+    // sentinel `_untagged_` de tag_values legítimos vacíos.
+    const mapKey = `${row.tag_key} ${row.tag_value}`;
+    const current = totals.get(mapKey) ?? {
+      tag_key: row.tag_key,
       tag_value: row.tag_value,
       total_cost: 0,
       resource_count: 0,
     };
     current.total_cost += Number(row.total_cost);
     current.resource_count += Number(row.resource_count);
-    totals.set(row.tag_value, current);
+    totals.set(mapKey, current);
   }
   return Array.from(totals.values());
 }
@@ -60,7 +64,7 @@ export async function getSpendingByTag(
   if (isFakeMode()) {
     const cur = fakeTagSpend(tagKey);
     return cur
-      .filter((r) => r.tag_value !== '_untagged_')
+      .filter((r) => r.tag_key !== '_untagged_')
       .map((r) => {
         const prev = r.total_cost * (0.85 + Math.random() * 0.3);
         return {
@@ -98,7 +102,7 @@ export async function getSpendingByTag(
   const currentRows = aggregateByTag(cur);
   const prevMap = new Map(aggregateByTag(prev).map((r) => [r.tag_value, Number(r.total_cost)]));
   return currentRows
-    .filter((r) => r.tag_value !== '_untagged_')
+    .filter((r) => r.tag_key !== '_untagged_')
     .map((r) => {
       const cost = Number(r.total_cost);
       const prevCost = prevMap.get(r.tag_value) ?? 0;

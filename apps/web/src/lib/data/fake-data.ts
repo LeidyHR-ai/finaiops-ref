@@ -141,14 +141,14 @@ export interface FakeTagSpend {
   resource_count: number;
 }
 
-export function fakeTagSpend(tagKey = 'Application'): FakeTagSpend[] {
+export function fakeTagSpend(tagKey = 'Application_Service'): FakeTagSpend[] {
   const period = new Date();
   period.setUTCDate(1);
   const apps = ['ERP', 'CRM', 'Billing', 'DataLake', 'IAM', 'Marketing', 'Reporting'];
   const variations = ['ERP', 'erp', 'Erp']; // intentional consistency-issues sample
   const rows: FakeTagSpend[] = [];
 
-  if (tagKey === 'Application') {
+  if (tagKey === 'Application_Service') {
     apps.forEach((app, i) => {
       rows.push({
         charge_period_start: period,
@@ -186,11 +186,13 @@ export function fakeTagSpend(tagKey = 'Application'): FakeTagSpend[] {
     });
   }
 
-  // _untagged_ bucket
+  // _untagged_ bucket — mismo formato que prod: tag_key sentinel, tag_value vacío.
+  // Cualquier consumidor que filtre por tag_value === '_untagged_' es bug (filter
+  // debe ser por tag_key === '_untagged_'). Ver apps/web/src/lib/config/tags.ts.
   rows.push({
     charge_period_start: period,
-    tag_key: tagKey,
-    tag_value: '_untagged_',
+    tag_key: '_untagged_',
+    tag_value: '',
     total_cost: 1480,
     resource_count: 32,
   });

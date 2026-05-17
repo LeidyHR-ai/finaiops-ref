@@ -13,6 +13,7 @@ import {
 } from '@/lib/fabric/queries/spend';
 import { listAnomalies } from '@/lib/fabric/queries/anomalies';
 import { getMonthlySpendByTag } from '@/lib/fabric/queries/tags';
+import { DEFAULT_TAG_KEY_CANONICAL } from '@/lib/config/tags';
 import type { GlobalFilters } from '@/lib/filters/global';
 
 export interface OverviewData {
@@ -51,9 +52,9 @@ function buildDailySeries(
 export async function getOverviewData(filters: GlobalFilters): Promise<OverviewData> {
   if (isFakeMode()) {
     const daily = fakeDailySpend(90);
-    const tagSpend = fakeTagSpend('Application');
+    const tagSpend = fakeTagSpend(DEFAULT_TAG_KEY_CANONICAL);
     const tagged = tagSpend
-      .filter((r) => r.tag_value !== '_untagged_')
+      .filter((r) => r.tag_key !== '_untagged_')
       .reduce((a, b) => a + b.total_cost, 0);
     const total = tagSpend.reduce((a, b) => a + b.total_cost, 0);
     return {
@@ -84,7 +85,7 @@ export async function getOverviewData(filters: GlobalFilters): Promise<OverviewD
       topN: 50,
     }),
     getMonthlySpendByTag({
-      tagKey: 'Application',
+      tagKey: DEFAULT_TAG_KEY_CANONICAL,
       from: filters.from ?? undefined,
       to: filters.to ?? undefined,
       subAccountIds: filters.subs,
@@ -93,7 +94,7 @@ export async function getOverviewData(filters: GlobalFilters): Promise<OverviewD
   ]);
 
   const tagged = tagSpend
-    .filter((r) => r.tag_value !== '_untagged_')
+    .filter((r) => r.tag_key !== '_untagged_')
     .reduce((a, b) => a + Number(b.total_cost), 0);
   const total = tagSpend.reduce((a, b) => a + Number(b.total_cost), 0);
 

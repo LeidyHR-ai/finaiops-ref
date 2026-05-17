@@ -80,14 +80,17 @@ describe('anomaly severity', () => {
 });
 
 describe('tags queries', () => {
-  it('getMonthlySpendByTag filters on tag_key and floors date range to month', async () => {
+  it('getMonthlySpendByTag filters on tag_key (+ _untagged_ bucket) and floors date range to month', async () => {
     const { getMonthlySpendByTag } = await import('../../src/lib/fabric/queries/tags');
     await getMonthlySpendByTag({
       tagKey: 'Application',
       from: new Date('2026-04-01'),
       to: new Date('2026-04-30'),
     });
-    expect(captured.sql[0]).toMatch(/tag_key = 'Application'/);
+    // El filtro debe incluir tanto el tag_key solicitado como el bucket sentinel
+    // '_untagged_' para que el consumidor pueda computar coverage (tagged vs untagged).
+    // La estructura real del bucket en silver es { tag_key: '_untagged_', tag_value: '' }.
+    expect(captured.sql[0]).toMatch(/tag_key IN \('Application', '_untagged_'\)/);
     // Both `from` and `to` floor to first-of-month so day-precision filters
     // (e.g. "Last 7 days") still resolve to the month they fall inside.
     expect(captured.sql[0]).toMatch(/billing_month >= '2026-04-01'/);

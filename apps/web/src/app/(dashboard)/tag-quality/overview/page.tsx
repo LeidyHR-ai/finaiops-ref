@@ -2,6 +2,7 @@ import { getTagQualityOverview } from '@/server/services/tag-quality';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { KpiTile } from '@/components/charts/kpi-tile';
 import { Card } from '@/components/ui/card';
+import { DEFAULT_TAG_KEY_CANONICAL } from '@/lib/config/tags';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -10,7 +11,7 @@ interface PageProps {
 export default async function TagQualityOverviewPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
-  const tagKey = (Array.isArray(sp.tag) ? sp.tag[0] : sp.tag) ?? 'Application';
+  const tagKey = (Array.isArray(sp.tag) ? sp.tag[0] : sp.tag) ?? DEFAULT_TAG_KEY_CANONICAL;
   const data = await getTagQualityOverview(tagKey, filters);
   const fmt = (n: number) =>
     new Intl.NumberFormat('en-US', {

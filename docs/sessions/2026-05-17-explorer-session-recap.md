@@ -118,7 +118,7 @@ docs/sessions/
 - Aceptar multi-counting con disclaimer
 - Pedirle al pipeline `~/FOCUS/` la col `Tags_json NVARCHAR(MAX)` (1 línea Spark, expone tags como JSON queryable con `JSON_VALUE`)
 
-**Prompt para sesión paralela:** ver historial de esta conversación, mensaje con encabezado "Camino B — Explorer: soportar queries que combinen tag dimensions con dimensiones no-tag". Self-contained, listo para pegar en sesión nueva.
+**Prompt para sesión paralela:** guardado verbatim en `docs/sessions/2026-05-17-camino-b-prompt.md`. Self-contained, listo para pegar en sesión nueva.
 
 **Cuando se cierre B completo:** retirar `assertTagCompatibleColumns` de `explorer.ts`.
 

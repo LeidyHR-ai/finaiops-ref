@@ -10,13 +10,13 @@
 
 ## En una página: qué es, cómo vamos, qué sigue
 
-**Qué es.** FinAiOps es una webapp FinOps que lee costos de Azure desde Microsoft Fabric (formato FOCUS 1.0r2 estricto, 43 columnas) y los presenta en 5 features: Overview, Spending, Trends, Anomalies, Tag Quality, Explorer y Chat AI. Single-tenant, mono-cliente (TI724), Fase 0 / MVP.
+**Qué es.** FinAiOps es una webapp FinOps que lee costos de Azure desde Microsoft Fabric (dialecto FOCUS de Azure CM — base v1.0 + adds v1.2; detalle en sección "Capa de datos") y los presenta en 7 features: Overview, Spending, Trends, Anomalies, Tag Quality, Explorer y Chat AI. Single-tenant, mono-cliente (TI724), Fase 0 / MVP.
 
 **Cómo vamos.** Live en producción desde el cutover del 2026-05-11 (workspace `ws-finaiops-prod` + `kv-finaiops-prod`). Explorer v1 mergeado el 2026-05-12. FOCUS 1.0r2 estricto garantizado en silver desde el commit `13973e6` del repo paralelo `~/FOCUS/`. Sin staging — push a `main` = producción visible en ~4-5 min.
 
 **Qué sigue.** Sin P0/P1 críticos activos. La deuda restante es polish (P3) y el upgrade FOCUS 1.2 (Future).
 
-_(2026-05-16/17: cerró el eje de **unit cost por aplicación con granularidad diaria**, de punta a punta. Nueva gold table `daily_spend_by_tag` en pipeline `~/FOCUS` con rolling window 35 días (commit `8045f3e`). Dos bugs latentes de tag conventions en el producto fixed y deployed (commit `e55f596`): default `'Application'` → `'Application_Service'` real de TI724, y bucket `\_untagged_` filtrado en columna correcta (`tag*key`, no `tag_value`). Tag Coverage en prod pasó de reportar 100% falso a 58.5% real. Adicional: biblioteca FOCUS curada disponible en `agents/library/` — 32 KPIs + 20 fórmulas + 64 use cases + 1.090 Azure VM SKUs — brief-grade comercial.)*
+**2026-05-16/17:** cerró el eje de unit cost por aplicación con granularidad diaria, de punta a punta. Nueva gold table `daily_spend_by_tag` en pipeline `~/FOCUS` con rolling window 35 días (commit `8045f3e`). Dos bugs latentes de tag conventions en el producto fixed y deployed (commit `e55f596`): default `'Application'` → `'Application_Service'` real de TI724, y bucket `_untagged_` filtrado en columna correcta (`tag_key`, no `tag_value`). Tag Coverage en prod pasó de reportar 100% falso a 58.5% real. Adicional: biblioteca FOCUS curada disponible en `agents/library/` — 32 KPIs + 20 fórmulas + 64 use cases + 1.090 Azure VM SKUs — brief-grade comercial.
 
 _(2026-05-15 cerraron los dos P0 anteriores: bump de GitHub Actions para Node 24 — commit `d38afdc`, deploy verde en 4m02s — y validación del schema real de silver — herramienta nueva en `apps/web/scripts/verify-silver-schema.ts`. El supuesto "drift" de `apps/web/src/lib/anthropic/prompts/schema.ts` resultó ser un mal diagnóstico: el chat NO genera SQL roto.)_
 

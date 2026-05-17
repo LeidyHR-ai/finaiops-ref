@@ -1,0 +1,668 @@
+{
+  "version": "1.0",
+  "generated_by": "focus-formula-curator",
+  "generated_at": "2026-05-16T00:00:00Z",
+  "source_documents": [
+    "agents/spec/formulas_focus_curadas.json",
+    "agents/spec/focus-columns.md",
+    "apps/web/scripts/verify-silver-schema.ts",
+    "agents/roundtable/01-formula-curator.md",
+    "agents/roundtable/02-formula-curator.md"
+  ],
+  "tier_definitions": {
+    "1": "Unit cost — cost per unit (technical: core/GB-RAM/GB-storage; business: application/customer/order). Requires denominator.",
+    "2": "Sliced aggregate — sum/derivative grouped by FOCUS dimension (service, region, account, resource, time slice).",
+    "3": "Total aggregate — table stakes, global rollup metric for top-line cards and invoice reconciliation."
+  },
+  "status_definitions": {
+    "viable": "Computable today from silver_focus_cost using FOCUS 1.0r2 standard cols only.",
+    "viable_con_dependencia": "Computable but requires an external dependency (reference table, business denominator, or join to a side table that exists).",
+    "bloqueado_por_data": "Required FOCUS col is not present in silver_focus_cost (gap in pipeline bronze→silver promotion).",
+    "bloqueado_por_dependencia_externa": "Required input lives outside FOCUS spec entirely (e.g. external invoice feed, business taxonomy)."
+  },
+  "conventions": {
+    "col_names": "PascalCase as materialized in silver_focus_cost. The FOCUS spec uses 'Pricing Quantity' (with space) — the curated JSON normalizes to 'PricingQuantity'. Mismatch is cosmetic, handled by any SQL emitter / schema.ts.",
+    "tags_access": "FOCUS Tags col is NOT in silver_focus_cost as a queryable scalar — but arrives at daily-charge level in silver as MapType<string,string> (focus_schema.py:142-159 en ~/FOCUS). El pipeline pivotea a monthly_spend_by_tag (existente, full history, granularidad mensual) en build_04_build_monthly_aggregates.py. Granularidad diaria viable vía nueva tabla daily_spend_by_tag (35-day window, alineada con daily_spend_fact) — propuesta documentada en ~/FOCUS/docs/proposals/daily-spend-by-tag.md, status: aprobada técnicamente (aditivo, +1-2min refresh, no rompe nada), pending decisión de implementación. Tag key canónico en FinAiOps: 'Application' (singular, verificado en spending/, tag-quality/*, overview.ts). NO 'ApplicationId' como sugiere el catálogo FOCUS upstream.",
+    "currency": "Default cost cols (BilledCost, EffectiveCost, ListCost, ContractedCost) are in BillingCurrency native. Azure-extension x_*InUsd cols normalize to USD. Each formula declares which it uses; multi-currency rollups must GROUP BY BillingCurrency."
+  },
+  "formulas": [
+    {
+      "id": "FOCUS-01",
+      "name": "List Cost",
+      "expression": "ListCost = PricingQuantity * ListUnitPrice",
+      "description_es": "Costo sin descuentos de un cargo. Referencia base para medir ahorros de tarifa y commitments. En silver es columna materializada (no se recalcula).",
+      "description_en": "Undiscounted cost. Baseline reference for measuring rate-optimization and commitment-based savings. Materialized as a column in silver (do not recompute).",
+      "required_focus_cols": ["ListCost", "PricingQuantity", "ListUnitPrice"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "ListUnitPrice puede ser NULL en cargos no-usage (Tax, Adjustment, Credit) — preferir la col materializada ListCost en lugar de recalcular",
+        "ListCost = 0 en negotiated free tier o créditos — distorsiona ratios derivados (FOCUS-09/10)"
+      ],
+      "filters_recommended": ["ChargeCategory IN ('Usage','Purchase')"],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json (curso FOCUS oficial)",
+      "notes": "Es un lookup, no un cómputo. Las 4 cols de costo (FOCUS-01..04) están materializadas en silver. El valor semántico es decidir cuál usar en cada KPI."
+    },
+    {
+      "id": "FOCUS-02",
+      "name": "Contracted Cost",
+      "expression": "ContractedCost = PricingQuantity * ContractedUnitPrice",
+      "description_es": "Costo tras descuentos negociados (no por compromiso). Aísla el ahorro proveniente únicamente de tarifa negociada.",
+      "description_en": "Cost after negotiated (non-commitment) discounts. Isolates the portion of savings from rate-card negotiations.",
+      "required_focus_cols": ["ContractedCost", "PricingQuantity", "ContractedUnitPrice"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "ContractedUnitPrice NULL en cargos no-usage — usar col materializada",
+        "Si no hay contrato negociado activo, ContractedCost = ListCost (no es bug)"
+      ],
+      "filters_recommended": ["ChargeCategory IN ('Usage','Purchase')"],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json"
+    },
+    {
+      "id": "FOCUS-03",
+      "name": "Effective Cost",
+      "expression": "EffectiveCost = PricingQuantity * AmortizedRates",
+      "description_es": "Costo con todos los descuentos + amortización proporcional de compras prepagadas. Tendencia real de gasto. AmortizedRates lo calcula el CSP upstream — no es col propia.",
+      "description_en": "Cost including all discounts plus the proportional amortization of upfront purchases. Tracks real spending trends. AmortizedRates is computed by the CSP upstream — not a native col.",
+      "required_focus_cols": ["EffectiveCost", "PricingQuantity"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "Confiar en EffectiveCost del CSP — no intentar recalcular AmortizedRates sin las cols de FOCUS-12",
+        "EffectiveCost > ListCost cuando commitments están mal dimensionados — es información real, no bug"
+      ],
+      "filters_recommended": ["ChargeCategory IN ('Usage','Purchase')"],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json"
+    },
+    {
+      "id": "FOCUS-04",
+      "name": "Billed Cost",
+      "expression": "BilledCost = PricingQuantity * AllRates",
+      "description_es": "Cargo que aparece en la factura del período. Todos los descuentos aplicados, sin amortizar upfronts. Base efectivo (cash-basis FinOps).",
+      "description_en": "Charge that appears on the invoice for the billing period — all discounts applied but excluding amortization of upfronts. Cash-basis FinOps.",
+      "required_focus_cols": ["BilledCost", "PricingQuantity"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "BilledCost ≠ EffectiveCost intencionalmente: el upfront del commitment aparece como Purchase puntual, no distribuido",
+        "Para chargeback contable estricto, usar BilledCost; para TCO real, EffectiveCost"
+      ],
+      "filters_recommended": [],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json"
+    },
+    {
+      "id": "FOCUS-05",
+      "name": "Generic Cloud Cost",
+      "expression": "Cost = (Time or Usage) * Rate",
+      "description_es": "Raíz conceptual: todo cargo es cantidad × tarifa. NO es fórmula SQL — es la spec narrativa de la que derivan List/Contracted/Effective/Billed.",
+      "description_en": "Conceptual root: every charge is quantity × rate. NOT a SQL formula — it is the narrative spec from which List/Contracted/Effective/Billed derive.",
+      "required_focus_cols": [],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "No se materializa. Sirve para documentación y para validar mentalmente cualquier fórmula derivada."
+      ],
+      "filters_recommended": [],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json",
+      "notes": "Solo se computan FOCUS-01..04 (que son sus instanciaciones concretas)."
+    },
+    {
+      "id": "FOCUS-06",
+      "name": "Effective Unit Price",
+      "expression": "EffectiveUnitPrice = EffectiveCost / NULLIF(PricingQuantity, 0)",
+      "description_es": "Tarifa unitaria amortizada que se paga realmente. Métrica derivada (no es col nativa FOCUS). Permite comparar tarifa real vs ListUnitPrice.",
+      "description_en": "Amortized per-unit rate actually paid. Derived metric (not a native FOCUS col). Compares real rate vs ListUnitPrice.",
+      "required_focus_cols": ["EffectiveCost", "PricingQuantity"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 2,
+      "edge_cases": [
+        "PricingQuantity = 0 en cargos no-usage → div/0 → usar NULLIF",
+        "Existe x_EffectiveUnitPrice en silver (excluido del Explorer) — útil para QA pero NO sustituye la fórmula portable"
+      ],
+      "filters_recommended": ["PricingQuantity > 0", "ChargeCategory IN ('Usage','Purchase')"],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json",
+      "notes": "Row-level: el precio unitario es del cargo individual. Cuando se agrega por SKU/Service es Tier 2 (sliced)."
+    },
+    {
+      "id": "FOCUS-07",
+      "name": "Billed Unit Price",
+      "expression": "BilledUnitPrice = BilledCost / NULLIF(PricingQuantity, 0)",
+      "description_es": "Precio unitario realmente facturado. Métrica derivada (no nativa FOCUS).",
+      "description_en": "Per-unit price actually invoiced. Derived metric (not native FOCUS).",
+      "required_focus_cols": ["BilledCost", "PricingQuantity"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 2,
+      "edge_cases": [
+        "PricingQuantity = 0 → NULLIF",
+        "Existe x_BilledUnitPrice en silver (excluido del Explorer) — proxy de validación"
+      ],
+      "filters_recommended": ["PricingQuantity > 0", "ChargeCategory IN ('Usage','Purchase')"],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json"
+    },
+    {
+      "id": "FOCUS-08",
+      "name": "Contracted Cost from negotiated discount (what-if)",
+      "expression": "ContractedCost = ListCost * (1 - :negotiated_discount_pct)",
+      "description_es": "Modela el impacto de un descuento negociado plano sobre todas las compras. NO es medición — es simulación. negotiated_discount_pct es input de negocio (fuera del schema FOCUS).",
+      "description_en": "Models the impact of a flat negotiated discount across all purchases. NOT a measurement — a simulation. negotiated_discount_pct is a business input outside FOCUS schema.",
+      "required_focus_cols": ["ListCost"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "Es Planning & Estimating (what-if), NO Reporting & Analytics",
+        "Si el contrato real tiene descuentos diferenciados por SKU/servicio, la fórmula plana subestima/sobreestima — usar ContractedCost real (FOCUS-02) para medir"
+      ],
+      "filters_recommended": ["ChargeCategory IN ('Usage','Purchase')"],
+      "status": "viable_con_dependencia",
+      "source": "agents/spec/formulas_focus_curadas.json",
+      "notes": "Dependencia: parámetro :negotiated_discount_pct provisto por el usuario en endpoint what-if. NO va en gold_focus_metrics row-level."
+    },
+    {
+      "id": "FOCUS-09",
+      "name": "Savings vs List",
+      "expression": "SavingsVsList = ListCost - EffectiveCost",
+      "description_es": "Ahorro absoluto vs precio de lista. Combina descuento negociado + commitment. KPI top-line de ahorro total — mezcla dos fuentes distintas.",
+      "description_en": "Absolute savings vs list price. Combines negotiated + commitment discounts. Top-line savings KPI but mixes two sources.",
+      "required_focus_cols": ["ListCost", "EffectiveCost"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "ListCost = 0 (free tier / negotiated) → savings engañoso, filtrar ListCost > 0",
+        "EffectiveCost > ListCost → savings negativo (commitment overspend) — es info real, mantener en el rollup"
+      ],
+      "filters_recommended": ["ChargeCategory IN ('Usage','Purchase')", "ListCost > 0"],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json"
+    },
+    {
+      "id": "FOCUS-10",
+      "name": "Rate Optimization Savings",
+      "expression": "RateOptimizationSavings = ListCost - ContractedCost",
+      "description_es": "Ahorro de tarifa negociada (sin commitments). Aísla el valor de la negociación contractual.",
+      "description_en": "Savings from negotiated rate optimization, independent of commitment discounts. Isolates rate-card negotiation value.",
+      "required_focus_cols": ["ListCost", "ContractedCost"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "Sin contrato activo, ContractedCost = ListCost → savings = 0 (no es bug)",
+        "ListCost = 0 → filtrar"
+      ],
+      "filters_recommended": ["ChargeCategory IN ('Usage','Purchase')", "ListCost > 0"],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json"
+    },
+    {
+      "id": "FOCUS-11",
+      "name": "Commitment Savings",
+      "expression": "CommitmentSavings = ContractedCost - EffectiveCost",
+      "description_es": "Ahorro por commitments (RIs, SPs, CUDs). DEBE medirse contra ContractedCost, no contra ListCost — evita doble-conteo del descuento negociado.",
+      "description_en": "Savings from commitment-based discounts. MUST be measured against ContractedCost, not ListCost — avoids double-counting the negotiated discount.",
+      "required_focus_cols": ["ContractedCost", "EffectiveCost", "CommitmentDiscountId"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "Filtrar a filas con CommitmentDiscountId IS NOT NULL para atribución limpia, o sumar global aceptando ambigüedad",
+        "EffectiveCost > ContractedCost → commitment overspend (savings negativo) — señal de optimización pendiente"
+      ],
+      "filters_recommended": ["ChargeCategory IN ('Usage','Purchase')"],
+      "status": "viable",
+      "source": "agents/spec/formulas_focus_curadas.json"
+    },
+    {
+      "id": "FOCUS-12",
+      "name": "Amortization (row-level upfront distribution)",
+      "expression": "Amortization = (UpfrontFee / (NormalizedUnitsReserved * Periods)) * NormalizedUnitsConsumed",
+      "description_es": "Distribuye un upfront de commitment entre periodos y unidades normalizadas reservadas, aplicado a las unidades consumidas en cada renglón. Es como EffectiveCost prorratea prepagados.",
+      "description_en": "Distributes an upfront commitment fee across periods and normalized reserved units, applied to units consumed per row. This is how EffectiveCost spreads prepaid charges.",
+      "required_focus_cols": [
+        "CommitmentDiscountQuantity",
+        "CommitmentDiscountUnit",
+        "ContractCommitmentPeriodStart",
+        "ContractCommitmentPeriodEnd",
+        "ContractCommitmentCost"
+      ],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 2,
+      "edge_cases": [
+        "Workaround actual: confiar en EffectiveCost (ya amortizado por el CSP upstream)",
+        "Reconstrucción row-by-row imposible sin las cols faltantes"
+      ],
+      "filters_recommended": ["CommitmentDiscountId IS NOT NULL"],
+      "status": "bloqueado_por_data",
+      "source": "agents/spec/formulas_focus_curadas.json",
+      "gap_details": {
+        "missing_cols": ["CommitmentDiscountQuantity", "CommitmentDiscountUnit"],
+        "missing_from": "FOCUS_1_0_R2_STANDARD set en apps/web/scripts/verify-silver-schema.ts",
+        "spec_reference": "agents/spec/focus-columns.md L51, L54 (ambas son cols Commitment Discount FOCUS 1.0)",
+        "hypothesis": "[inferencia] Más probable: cols existen en bronze pero ETL bronze→silver no las promueve. Fix esperado: one-line en SELECT del ETL.",
+        "workaround_actual": "Usar EffectiveCost agregado (FOCUS-03) — pierde granularidad por reservation",
+        "escalation_status": "Ticket borrador en agents/roundtable/02-formula-curator.md §Escalación FOCUS-12 — pendiente envío al repo ~/FOCUS"
+      }
+    },
+    {
+      "id": "FOCUS-13",
+      "name": "Stair Step Cost",
+      "expression": "StairStepCost = CEILING(ConsumedQuantity / BlockSize) * BlockPrice",
+      "description_es": "Pricing por bloques: cualquier consumo sobre umbral fuerza la compra del bloque completo siguiente. Aún +1 unidad cobra un bloque adicional.",
+      "description_en": "Block (stair-step) pricing: any consumption above a block boundary forces purchase of the next whole block. Even 1 unit over triggers a full extra block.",
+      "required_focus_cols": ["ConsumedQuantity", "ListUnitPrice", "PricingCategory"],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 2,
+      "edge_cases": [
+        "Solo aplica a SKUs con block pricing (subset). Filtrar por PricingCategory = 'Block' o por presencia de x_PricingBlockSize > 0",
+        "BlockSize y BlockPrice no son cols FOCUS estándar — Azure los expone como x_PricingBlockSize (excluido del Explorer pero queryable). NO PORTABLE multi-cloud."
+      ],
+      "filters_recommended": ["x_PricingBlockSize IS NOT NULL", "x_PricingBlockSize > 0"],
+      "status": "viable_con_dependencia",
+      "source": "agents/spec/formulas_focus_curadas.json",
+      "notes": "Dependencia: x_PricingBlockSize (Azure-extension, no portable). Para AWS/GCP multi-cloud futuro habrá que evaluar equivalente o aceptar que el KPI no se computa allí."
+    },
+    {
+      "id": "FOCUS-14",
+      "name": "Invoice Reconciliation Check",
+      "expression": "SUM(BilledCost) over (BillingPeriod, BillingAccount) == SUM(InvoicesExternal) for same (period, account)",
+      "description_es": "Regla de validación: la suma de BilledCost de un período + cuenta debe igualar las facturas emitidas. Verifica integridad del dataset frente a registros financieros.",
+      "description_en": "Validation rule: aggregated BilledCost for a period+account must equal invoices issued for the same period+account. Verifies dataset integrity vs finance records.",
+      "required_focus_cols": [
+        "BilledCost",
+        "BillingPeriodStart",
+        "BillingPeriodEnd",
+        "BillingAccountId"
+      ],
+      "required_joins": ["external_invoices ON (BillingPeriodStart, BillingAccountId)"],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 3,
+      "edge_cases": [
+        "Lado izquierdo (BilledCost agregado) computable hoy. Lado derecho (invoices reales) NO se ingesta en FinAiOps.",
+        "Proxy parcial: agregar por InvoiceId (post-1.0r2, hoy FORBIDDEN en Explorer) — solo verifica coherencia interna, no contra factura del CSP"
+      ],
+      "filters_recommended": [],
+      "status": "bloqueado_por_dependencia_externa",
+      "source": "agents/spec/formulas_focus_curadas.json",
+      "gap_details": {
+        "missing_dependency": "feed externo de invoices reales (Azure Cost Management Invoices API o feed contable)",
+        "scope": "Es un check de QA, NO un KPI de Reporting. Output esperado: tabla data_quality_invoice_check(billing_period, billing_account, sum_focus, sum_invoices, diff).",
+        "partial_unlock": "Upgrade a FOCUS 1.2 destrabaría InvoiceId como proxy interno (no resuelve la verificación contra el CSP)"
+      }
+    },
+    {
+      "id": "FOCUS-DERIVED-01",
+      "name": "Cost per Application",
+      "expression": "SUM(EffectiveCost) GROUP BY tag_value WHERE tag_key='Application_Service' — JOIN daily_spend_by_tag (35-day window, NUEVA propuesta) o monthly_spend_by_tag (full history, existente)",
+      "description_es": "Costo amortizado agrupado por valor de tag de aplicación. Útil para chargeback honesto y allocation por unidad de negocio. Granularidad diaria disponible vía daily_spend_by_tag (últimos 35 días, propuesta aprobada en ~/FOCUS/docs/proposals/daily-spend-by-tag.md, pending implementación). Mensual disponible hoy vía monthly_spend_by_tag (full history). Cuál col de costo usar (Effective vs Billed) es decisión semántica del feature.",
+      "description_en": "Amortized cost aggregated by application tag value. Used for honest chargeback and business-unit allocation. Daily granularity available via daily_spend_by_tag (35-day window, proposal in ~/FOCUS/docs/proposals/daily-spend-by-tag.md, pending implementation). Monthly available today via monthly_spend_by_tag (full history). Which cost col (Effective vs Billed) is a feature-level semantic decision.",
+      "required_focus_cols": [
+        "EffectiveCost",
+        "BillingPeriodStart",
+        "BillingCurrency",
+        "ChargeCategory",
+        "ResourceId"
+      ],
+      "required_joins": [
+        "daily_spend_by_tag (NUEVA — 35-day rolling window, granularidad diaria, columna fecha 'charge_period_start'; implementada en pipeline ~/FOCUS, pending deploy)",
+        "monthly_spend_by_tag (existente — full history, granularidad mensual, columna fecha 'billing_month')"
+      ],
+      "schema_asymmetry_warning": "Las 2 tablas comparten todas las columnas salvo la columna de fecha: daily usa 'charge_period_start' (DATE, día), monthly usa 'billing_month' (DATE, primer día del mes). Cualquier abstracción que unifique las 2 tablas debe normalizar el nombre del campo fecha — un dev que copie la query de monthly y solo cambie FROM se va a romper en daily.",
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 1,
+      "tier_rationale": "Tier 1 porque es 'cost per business unit' (aplicación). Aunque el denominador es discreto (tag_value), conceptualmente es unit cost por unidad de allocation — alineado con la familia FOCUS-DERIVED-02/04/05.",
+      "edge_cases": [
+        "Cargos sin tag → en daily_spend_by_tag aparecen como una fila con tag_key='_untagged_' Y tag_value='' (string vacío). NO usar `tag_value='_untagged_'` como filtro — devuelve 0. Filtrar por `tag_key='_untagged_'` para identificar costo sin allocation tag alguno. Mismo patrón en monthly_spend_by_tag.",
+        "Multi-currency: nunca sumar entre BillingCurrency distintos — siempre en el GROUP BY",
+        "Tag key canónico VERIFICADO EMPÍRICAMENTE en prod TI724 (2026-05-16): 'Application_Service' (650 rows, 18 valores distintos). El 'Application' que aparece como default en código de FinAiOps (page.tsx, etc.) es default de fake-data, NO existe como tag_key en datos reales. Multi-tenant futuro: cada cliente tendrá su propio canonical — NO hardcodear 'Application_Service'.",
+        "Granularidad diaria: limitada a 35 días (alineado con daily_spend_fact). Para histórico >35 días, usar monthly_spend_by_tag.",
+        "Shape de monthly_spend_by_tag verificado en ~/FOCUS (build_04_build_monthly_aggregates.py:36-78): pivot solo ocurre en gold; tags llegan al cargo nivel daily en silver como MapType. Sin bloqueos.",
+        "Decisión semántica de col: EffectiveCost default (TCO real, chargeback honesto), BilledCost alternativa (factura tal cual)"
+      ],
+      "filters_recommended": ["ChargeCategory IN ('Usage','Purchase')"],
+      "status": "viable",
+      "source": "PROPUESTA DERIVADA — Ronda 2 §FOCUS-DERIVED-01. Casos del catálogo: 'Report application cost MoM' (L371), 'Allocate multi-currency charges per application' (L314). Pipeline shipped + deployed en producción 2026-05-16: tabla `daily_spend_by_tag` (Managed delta) en lakehouse `lh_focus_data` del workspace `ws-finaiops-prod`, pipeline `dp_post_hub` corre daily 06:00 UTC con duración ~13 min (+~3 min sobre baseline). Git commit `8045f3e` en `juanpper1984/FOCUS@main`. Validación de cardinalidad/sanity/feature pendiente de correr 3 queries en SQL endpoint (queries en `agents/library/daily_spend_by_tag_validation.sql`).",
+      "pseudo_sql": [
+        "SELECT",
+        "  COALESCE(t.tag_value, '(untagged)') AS application_id,",
+        "  c.BillingPeriodStart,",
+        "  c.BillingCurrency,",
+        "  SUM(c.EffectiveCost) AS cost_amortized,",
+        "  SUM(c.BilledCost)    AS cost_billed",
+        "FROM silver_focus_cost c",
+        "LEFT JOIN monthly_spend_by_tag t",
+        "  ON  t.<join_key> = c.<matching_col>",
+        "  AND t.BillingPeriodStart = c.BillingPeriodStart",
+        "  AND t.tag_key = 'Application'",
+        "WHERE c.ChargeCategory IN ('Usage','Purchase')",
+        "GROUP BY COALESCE(t.tag_value,'(untagged)'), c.BillingPeriodStart, c.BillingCurrency"
+      ],
+      "decisions_applied_2026_05_16": {
+        "D1_build_daily_spend_by_tag": "SHIPPED + DEPLOYED — pipeline en producción (commit 8045f3e, workspace ws-finaiops-prod, lakehouse lh_focus_data)",
+        "D2_daily_window": "35 días rolling alineado con daily_spend_fact (expandible si product UX lo pide)",
+        "D3_default_cost_column": "EffectiveCost (TCO honesto, amortiza commitments) — toggle UI a BilledCost permitido"
+      },
+      "granularity_availability": {
+        "monthly": "available_in_production — via monthly_spend_by_tag, columna fecha 'billing_month' (DATE, primer día del mes), full history",
+        "daily": "available_in_production — via daily_spend_by_tag (deployed 2026-05-16 en lakehouse lh_focus_data del workspace ws-finaiops-prod), columna fecha 'charge_period_start' (DATE, día), 35-day rolling window. Pipeline dp_post_hub corre 06:00 UTC daily. Validación queries: agents/library/daily_spend_by_tag_validation.sql"
+      },
+      "resolved_2026_05_16": [
+        "Validación post-deploy: corrió `apps/web/scripts/sanity-check-untagged-fix.ts` contra prod TI724 — untagged $997 USD, coverage 58.5% (antes era falsamente 100% por el bug del filtro). Pipeline + bug fixes deployed en `finaiops-web` prod commit e55f596 (2026-05-17 03:56 UTC).",
+        "Pipeline maintenance guardrail (sorpresa #1 del deploy daily_spend_by_tag): CI check 'fabric_ipynb in sync with generator' verde en primer run (FOCUS commit f203fa2). Cualquier PR futuro que toque generator o helpers de _shared/ sin regenerar el .ipynb falla el job de drift con `::error::` indicando comando local exacto."
+      ],
+      "open_items": [
+        "Consumer FinAiOps debe agregar `getDailySpendByTag()` paralelo a `getMonthlySpendByTag()` en apps/web/src/lib/fabric/queries/tags.ts — usar 'charge_period_start' (NO 'billing_month'). UI route necesita selector daily-vs-monthly o detección automática por window.",
+        "Caveat UTC: query frontend en zona UTC-5 puede pedir día aún no procesado a las 23:00 local — mismo comportamiento que daily_spend_fact, no bloquea pero documentar en UX (empty state 'datos del [date] se actualizan a las 06:00 UTC').",
+        "Si el producto consume daily intensivamente y 35-day window queda corto, expandir window en pipeline (impacto: tabla crece proporcional)."
+      ]
+    },
+    {
+      "id": "FOCUS-DERIVED-02",
+      "name": "Cost per Core-Hour",
+      "expression": "EffectiveCost / (ConsumedQuantity * sku_reference.vcpu_count) — agregado o row-level",
+      "description_es": "Costo efectivo por hora-núcleo de CPU. Normaliza el costo de compute por el tamaño real del SKU (un D64as_v5 con 64 vCPU es 32× más grande que un D2s_v5). Es la evolución Tier 1 del baseline Tier 2 FOCUS-DERIVED-06 (Cost per VM-Hour by SKU). Coexisten: VM-Hour para análisis dentro de un mismo SKU, Core-Hour para comparación cross-SKU.",
+      "description_en": "Effective cost per CPU core-hour. Normalizes compute cost by actual SKU size. Tier 1 evolution layered on top of Tier 2 baseline FOCUS-DERIVED-06 (Cost per VM-Hour by SKU). Both coexist: VM-Hour for same-SKU analysis, Core-Hour for cross-SKU comparison.",
+      "required_focus_cols": [
+        "EffectiveCost",
+        "ConsumedQuantity",
+        "ConsumedUnit",
+        "SkuId",
+        "ServiceCategory",
+        "ChargeCategory"
+      ],
+      "required_joins": ["sku_reference ON SkuId"],
+      "requires_business_denominator": false,
+      "requires_sku_reference": true,
+      "tier": 1,
+      "tier_rationale": "Tier 1 unit cost técnico. Da $/core-hora, denominador granular (no VM-level).",
+      "edge_cases": [
+        "SkuId no presente en sku_reference → vcpu_count NULL → propagar NULL (NO error, NO estimación). Loggear para mantenimiento del reference table.",
+        "ConsumedQuantity = 0 → div/0 → NULLIF",
+        "ConsumedUnit variado en Azure ('Hours','1 Hour','Hour','vCore-Hours') — normalizar antes de agregar. [inferencia: verificar valores reales en prod]",
+        "ServiceCategory='Compute' incluye AppService/Functions sin core_count discreto — quedan NULL como (unmapped), preferible a estimar"
+      ],
+      "filters_recommended": [
+        "ServiceCategory = 'Compute'",
+        "ChargeCategory IN ('Usage','Purchase')",
+        "ConsumedUnit IN ('Hours','1 Hour','Hour')",
+        "ConsumedQuantity > 0"
+      ],
+      "status": "viable_con_dependencia",
+      "source": "PROPUESTA DERIVADA — path (b) reference table externa. Coexiste con FOCUS-DERIVED-06 (path c, VM-Hour by SKU, ya materializado en monthly_unit_cost) como evolución hacia unit cost más granular: VM-Hour es Tier 2 baseline; Core-Hour es Tier 1. Decisión de proyecto: 'add specificity, don't break what works' (memoria user_finops_thesis_unit_cost).",
+      "pseudo_sql": [
+        "SELECT",
+        "  c.ServiceName,",
+        "  c.SubAccountId,",
+        "  c.BillingPeriodStart,",
+        "  c.BillingCurrency,",
+        "  SUM(c.EffectiveCost)",
+        "    / NULLIF(SUM(c.ConsumedQuantity * v.vcpu_count), 0) AS cost_per_core_hour",
+        "FROM silver_focus_cost c",
+        "LEFT JOIN sku_reference v ON v.sku_id = c.SkuId",
+        "WHERE c.ServiceCategory = 'Compute'",
+        "  AND c.ConsumedUnit IN ('Hours','1 Hour','Hour')",
+        "  AND c.ChargeCategory IN ('Usage','Purchase')",
+        "  AND c.ConsumedQuantity > 0",
+        "GROUP BY c.ServiceName, c.SubAccountId, c.BillingPeriodStart, c.BillingCurrency"
+      ],
+      "open_decisions": [
+        "Mantenimiento del sku_reference (cadence, owner, política de SKUs nuevos no mapeados) — ver agents/library/sku_reference.schema.md"
+      ]
+    },
+    {
+      "id": "FOCUS-DERIVED-03",
+      "name": "Usage MoM Delta",
+      "expression": "(qty_this_month - qty_prev_month) / NULLIF(qty_prev_month, 0) GROUP BY (ResourceId, SkuId, ConsumedUnit)",
+      "description_es": "Cambio porcentual y absoluto en ConsumedQuantity mes a mes, por recurso + SKU + unidad. Detecta saltos de consumo (anomalies / capacity planning). Window function (LAG) cross-month.",
+      "description_en": "Percent and absolute change in ConsumedQuantity month-over-month, per resource + SKU + unit. Surfaces usage spikes (anomalies / capacity planning). Cross-month window (LAG).",
+      "required_focus_cols": [
+        "ResourceId",
+        "SkuId",
+        "ConsumedUnit",
+        "ConsumedQuantity",
+        "BillingPeriodStart",
+        "ChargeCategory"
+      ],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 2,
+      "tier_rationale": "Tier 2 sliced aggregate: agrega ConsumedQuantity por (ResourceId, SkuId, ConsumedUnit, mes) y aplica LAG para derivar delta. No es row-level del cargo individual.",
+      "edge_cases": [
+        "Resource nuevo sin mes previo → qty_prev_month NULL → delta_pct NULL + flag is_new_resource=true (el feature decide cómo mostrar)",
+        "Cambio de ConsumedUnit entre meses (GB-Hours → GiB-Hours) → comparar es engañoso. Agrupar por (ResourceId, SkuId, ConsumedUnit) y flagear unit_changed=true",
+        "ResourceId NULL (Tax, Marketplace) → filtrar (no aplica LAG)",
+        "Destruir+recrear con mismo ResourceId path → LAG lo trata como continuo (falso 'delta=0 tras baja'). [inferencia: verificar si existe ResourceLifecycleStart en silver]"
+      ],
+      "filters_recommended": [
+        "ChargeCategory = 'Usage'",
+        "ConsumedQuantity > 0",
+        "ResourceId IS NOT NULL"
+      ],
+      "status": "viable",
+      "source": "PROPUESTA DERIVADA — Ronda 2 §FOCUS-DERIVED-03. Caso del catálogo: 'Compare resource usage MoM' (L345).",
+      "pseudo_sql": [
+        "WITH monthly_usage AS (",
+        "  SELECT",
+        "    ResourceId, SkuId, ConsumedUnit,",
+        "    DATE_TRUNC('month', BillingPeriodStart) AS billing_month,",
+        "    SUM(ConsumedQuantity) AS qty",
+        "  FROM silver_focus_cost",
+        "  WHERE ChargeCategory='Usage' AND ConsumedQuantity>0 AND ResourceId IS NOT NULL",
+        "  GROUP BY ResourceId, SkuId, ConsumedUnit, DATE_TRUNC('month', BillingPeriodStart)",
+        "),",
+        "with_prev AS (",
+        "  SELECT *, LAG(qty) OVER (PARTITION BY ResourceId, SkuId, ConsumedUnit ORDER BY billing_month) AS qty_prev",
+        "  FROM monthly_usage",
+        ")",
+        "SELECT *,",
+        "  (qty - qty_prev) AS delta_abs,",
+        "  CASE WHEN qty_prev IS NULL OR qty_prev=0 THEN NULL ELSE (qty-qty_prev)/qty_prev END AS delta_pct,",
+        "  (qty_prev IS NULL) AS is_new_resource",
+        "FROM with_prev"
+      ],
+      "open_decisions": [
+        "Ventana: mes calendario (recomendado) vs rolling 30d",
+        "Política de cambios de unidad: agrupar separado (recomendado) vs reconciliar con tabla de equivalencias"
+      ]
+    },
+    {
+      "id": "FOCUS-DERIVED-04",
+      "name": "Cost per GB-RAM-Hour",
+      "expression": "EffectiveCost / (ConsumedQuantity * sku_reference.memory_gb)",
+      "description_es": "Costo efectivo por GB de RAM-hora. Normaliza compute cost por la memoria del SKU. Útil para workloads memory-bound (cache, in-memory DB, analytics) donde el core es secundario.",
+      "description_en": "Effective cost per GB of RAM-hour. Normalizes compute cost by SKU memory. Useful for memory-bound workloads (caches, in-memory DBs, analytics) where cores are secondary.",
+      "required_focus_cols": [
+        "EffectiveCost",
+        "ConsumedQuantity",
+        "ConsumedUnit",
+        "SkuId",
+        "ServiceCategory",
+        "ChargeCategory"
+      ],
+      "required_joins": ["sku_reference ON SkuId"],
+      "requires_business_denominator": false,
+      "requires_sku_reference": true,
+      "tier": 1,
+      "tier_rationale": "Tier 1 unit cost técnico. Da $/GB-RAM-hora.",
+      "edge_cases": [
+        "SkuId sin memory_gb → NULL propagado (NO error)",
+        "Memory accounting heterogéneo: Azure expone memory_gb por VM size; AppService Plan / Functions Consumption no tienen ese atributo discreto → filtrar a SKUs IaaS o expandir reference para PaaS [inferencia: requiere decisión de scope]",
+        "ConsumedQuantity = 0 → NULLIF",
+        "Mismas normalizaciones de ConsumedUnit que FOCUS-DERIVED-02"
+      ],
+      "filters_recommended": [
+        "ServiceCategory = 'Compute'",
+        "ChargeCategory IN ('Usage','Purchase')",
+        "ConsumedUnit IN ('Hours','1 Hour','Hour')",
+        "ConsumedQuantity > 0"
+      ],
+      "status": "viable_con_dependencia",
+      "source": "PROPUESTA DERIVADA — Ronda 3. Tesis FinOps del usuario (memoria user_finops_thesis_unit_cost): unit cost debe ser granular técnico (core/GB-RAM/GB-storage), no VM-level.",
+      "pseudo_sql": [
+        "SELECT",
+        "  c.ServiceName,",
+        "  c.SubAccountId,",
+        "  c.BillingPeriodStart,",
+        "  c.BillingCurrency,",
+        "  SUM(c.EffectiveCost)",
+        "    / NULLIF(SUM(c.ConsumedQuantity * v.memory_gb), 0) AS cost_per_gb_ram_hour",
+        "FROM silver_focus_cost c",
+        "LEFT JOIN sku_reference v ON v.sku_id = c.SkuId",
+        "WHERE c.ServiceCategory = 'Compute'",
+        "  AND c.ConsumedUnit IN ('Hours','1 Hour','Hour')",
+        "  AND c.ChargeCategory IN ('Usage','Purchase')",
+        "  AND c.ConsumedQuantity > 0",
+        "GROUP BY c.ServiceName, c.SubAccountId, c.BillingPeriodStart, c.BillingCurrency"
+      ],
+      "open_decisions": [
+        "Scope IaaS-only vs incluir PaaS (sin memory_gb discreto)",
+        "Mismas dependencias de mantenimiento del sku_reference que FOCUS-DERIVED-02"
+      ]
+    },
+    {
+      "id": "FOCUS-DERIVED-05",
+      "name": "Cost per GB-Storage-Month",
+      "expression": "EffectiveCost / ConsumedQuantity, donde ConsumedUnit es ya unidad de storage (GB-Month / GiB-Month)",
+      "description_es": "Costo efectivo por GB de storage al mes. A diferencia de compute, los SKUs de storage suelen reportar ConsumedQuantity ya en unidades de storage (GB-Month, GiB-Month, GB) — NO requiere reference table para el cálculo base. Sí requiere normalización de ConsumedUnit (GB vs GiB) y filtros por ServiceCategory='Storage'.",
+      "description_en": "Effective cost per GB of storage per month. Unlike compute, storage SKUs typically report ConsumedQuantity already in storage units (GB-Month, GiB-Month, GB) — base calc does NOT require a reference table. It DOES require ConsumedUnit normalization (GB vs GiB) and ServiceCategory='Storage' filtering.",
+      "required_focus_cols": [
+        "EffectiveCost",
+        "ConsumedQuantity",
+        "ConsumedUnit",
+        "ServiceCategory",
+        "ChargeCategory",
+        "BillingPeriodStart"
+      ],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 1,
+      "tier_rationale": "Tier 1 unit cost técnico. Da $/GB-mes. NO requiere sku_reference porque la unidad ya está en ConsumedUnit (storage es self-describing en FOCUS).",
+      "edge_cases": [
+        "ConsumedUnit heterogéneo en storage: 'GB-Month', 'GiB-Month', 'GB', 'TB' — normalizar a una unidad canónica antes de agregar (preferido: GiB-Month). Conversión: 1 TB ≈ 1024 GB ≈ 931 GiB; 1 GB = 0.931 GiB; mantener factor en una tabla de conversión o constante",
+        "ConsumedQuantity = 0 → NULLIF (snapshots vacíos, accounts con storage solo en transacciones)",
+        "Storage que cobra por transacciones (Storage Account class read/write) NO es 'per GB-month' — filtrar a SKUs de capacity (no transactional). Marker probable: PricingUnit o SkuMeter contiene 'Storage'/'Capacity'/'GB' — verificar valores reales en prod [inferencia]",
+        "Storage tiers (Hot/Cool/Archive) tienen $/GB distintos → agregar por tier si la dimensión está en silver (probable via x_SkuTier o derivada de SkuId)"
+      ],
+      "filters_recommended": [
+        "ServiceCategory = 'Storage'",
+        "ChargeCategory IN ('Usage','Purchase')",
+        "ConsumedQuantity > 0",
+        "ConsumedUnit IN ('GB-Month','GiB-Month','GB','GiB','TB','TiB')"
+      ],
+      "status": "viable",
+      "source": "PROPUESTA DERIVADA — Ronda 3. Tesis FinOps del usuario: unit cost granular técnico para storage.",
+      "pseudo_sql": [
+        "WITH normalized AS (",
+        "  SELECT",
+        "    BillingPeriodStart, BillingCurrency, ServiceName, SubAccountId,",
+        "    EffectiveCost,",
+        "    CASE ConsumedUnit",
+        "      WHEN 'GiB-Month' THEN ConsumedQuantity",
+        "      WHEN 'GB-Month'  THEN ConsumedQuantity * 0.9313",
+        "      WHEN 'GiB'       THEN ConsumedQuantity",
+        "      WHEN 'GB'        THEN ConsumedQuantity * 0.9313",
+        "      WHEN 'TiB'       THEN ConsumedQuantity * 1024",
+        "      WHEN 'TB'        THEN ConsumedQuantity * 953.7",
+        "      ELSE NULL",
+        "    END AS gib_month",
+        "  FROM silver_focus_cost",
+        "  WHERE ServiceCategory = 'Storage'",
+        "    AND ChargeCategory IN ('Usage','Purchase')",
+        "    AND ConsumedQuantity > 0",
+        ")",
+        "SELECT",
+        "  BillingPeriodStart, BillingCurrency, ServiceName, SubAccountId,",
+        "  SUM(EffectiveCost) / NULLIF(SUM(gib_month), 0) AS cost_per_gib_month",
+        "FROM normalized",
+        "WHERE gib_month IS NOT NULL",
+        "GROUP BY BillingPeriodStart, BillingCurrency, ServiceName, SubAccountId"
+      ],
+      "open_decisions": [
+        "Confirmar valores reales de ConsumedUnit en storage (verificar en prod con explorer o pingar al data engineer — [inferencia] sobre el set de unidades arriba)",
+        "Decidir si la unidad canónica es GB-Month o GiB-Month (la spec FOCUS prefiere binary IEC: GiB)",
+        "Separar storage capacity de storage transactions con un filtro adicional (probablemente sobre PricingUnit / SkuMeter)"
+      ]
+    },
+    {
+      "id": "FOCUS-DERIVED-06",
+      "name": "Cost per VM-Hour by SKU",
+      "expression": "SUM(EffectiveCost) / SUM(ConsumedQuantity) — agrupado por SkuId, ServiceName, SubAccountId, RegionId, BillingPeriodStart",
+      "description_es": "Costo efectivo por VM-hora consumida, agrupado por SKU. Tier 2 baseline de unit cost: el denominador es 'VM-hora' como Azure lo factura, sin descomponer a primitivas (cores, GB-RAM). Ya está materializado en la tabla gold monthly_unit_cost. Coexiste con FOCUS-DERIVED-02 (Cost per Core-Hour) y FOCUS-DERIVED-04 (Cost per GB-RAM-Hour) como evolución Tier 1.",
+      "description_en": "Effective cost per VM-hour consumed, grouped by SKU. Tier 2 baseline of unit cost: denominator is 'VM-hour' as Azure bills it, without decomposition to primitives (cores, GB-RAM). Already materialized in gold table monthly_unit_cost. Coexists with FOCUS-DERIVED-02 (Cost per Core-Hour) and FOCUS-DERIVED-04 (Cost per GB-RAM-Hour) as Tier 1 evolution.",
+      "required_focus_cols": [
+        "EffectiveCost",
+        "ConsumedQuantity",
+        "SkuId",
+        "ServiceCategory",
+        "ChargeCategory",
+        "BillingPeriodStart"
+      ],
+      "required_joins": [],
+      "requires_business_denominator": false,
+      "requires_sku_reference": false,
+      "tier": 2,
+      "tier_rationale": "Tier 2 sliced aggregate: agrupa por SKU (dim FOCUS) sin descomponer al primitivo técnico. Esconde asimetría de tamaño entre SKUs (B2s y D64as son ambos '1 VM-hour') — naturaleza intencional: baseline para comparar costos por mismo SKU, no entre SKUs distintos.",
+      "edge_cases": [
+        "ConsumedQuantity = 0 → NULLIF (cargos no-usage como Tax/Adjustment)",
+        "ConsumedUnit no es 'Hours' / '1 Hour' / 'Hour' → posiblemente storage o transactional, filtrar a compute",
+        "SKUs de AppService/Functions/serverless: ConsumedQuantity puede no ser hora canónica → filtrar o documentar"
+      ],
+      "filters_recommended": [
+        "ServiceCategory = 'Compute'",
+        "ChargeCategory IN ('Usage','Purchase')",
+        "ConsumedUnit IN ('Hours','1 Hour','Hour')",
+        "ConsumedQuantity > 0"
+      ],
+      "status": "viable",
+      "source": "MATERIALIZADA — ya existe como tabla gold monthly_unit_cost (pipeline dp_post_hub). Forma parte de la familia unit-cost: VM-Hour (Tier 2 baseline) ↔ Core-Hour / GB-RAM-Hour (Tier 1 evolución vía sku_reference). NO reemplazada por DERIVED-02; coexisten como niveles de granularidad. Decisión de proyecto: 'add specificity, don't break what works' (memoria user_finops_thesis_unit_cost).",
+      "pseudo_sql": [
+        "-- Patrón conceptual; en producción usar monthly_unit_cost directamente",
+        "SELECT",
+        "  SkuId, ServiceName, SubAccountId, RegionId,",
+        "  DATE_TRUNC('month', BillingPeriodStart) AS month,",
+        "  SUM(EffectiveCost) AS total_cost,",
+        "  SUM(ConsumedQuantity) AS vm_hours,",
+        "  SUM(EffectiveCost) / NULLIF(SUM(ConsumedQuantity), 0) AS cost_per_vm_hour",
+        "FROM silver_focus_cost",
+        "WHERE ServiceCategory = 'Compute'",
+        "  AND ChargeCategory IN ('Usage','Purchase')",
+        "  AND ConsumedUnit IN ('Hours','1 Hour','Hour')",
+        "  AND ConsumedQuantity > 0",
+        "GROUP BY SkuId, ServiceName, SubAccountId, RegionId, DATE_TRUNC('month', BillingPeriodStart)"
+      ]
+    }
+  ]
+}

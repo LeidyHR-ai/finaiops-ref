@@ -1,0 +1,13 @@
+# Generados / dependencies
+scripts/node_modules/
+master/
+
+# Workspace local de la sesión de curación — NO se commitea.
+# El deliverable comercial vive en library/. Estos directorios son
+# materiales y audit trail internos:
+#   spec/        → source data (xlsx, json), FOCUS spec snapshot
+#   roundtable/  → outputs de los curadores agentes durante la sesión
+#   memory/      → notas persistentes de cada curador entre rondas
+spec/
+roundtable/
+memory/

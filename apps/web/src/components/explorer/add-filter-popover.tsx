@@ -15,7 +15,7 @@ const GROUP_LABELS: Record<FocusColumn['group'], string> = {
   invoice_provider: 'Factura / proveedor',
   commitment: 'Compromisos',
   sku: 'SKU',
-  tags: 'Tags (sólo Mes)',
+  tags: 'Tags',
   period: '',
   cost: '',
   unit: 'Unidad',
@@ -40,6 +40,11 @@ export function AddFilterPopover({ onClose }: { onClose: () => void }) {
   const [picked, setPicked] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // tag_value's dropdown se acota a los tag_keys filtrados activamente
+  // (scoping contextual — UX más útil cuando hay tag_key filter aplicado).
+  const filtersForScoping = selectedCol === 'tag_value' ? state.filters : null;
+  const filtersJson = filtersForScoping ? JSON.stringify(filtersForScoping) : '';
+
   useEffect(() => {
     if (!selectedCol) return;
     const ctl = new AbortController();
@@ -47,8 +52,9 @@ export function AddFilterPopover({ onClose }: { onClose: () => void }) {
     (async () => {
       setLoading(true);
       try {
+        const filtersParam = filtersJson ? `&filters=${encodeURIComponent(filtersJson)}` : '';
         const r = await fetch(
-          `/api/explorer/dimensions/${encodeURIComponent(selectedCol)}?q=${encodeURIComponent(query)}`,
+          `/api/explorer/dimensions/${encodeURIComponent(selectedCol)}?q=${encodeURIComponent(query)}${filtersParam}`,
           { signal: ctl.signal },
         );
         const d = (await r.json()) as { values?: string[] };
@@ -63,7 +69,7 @@ export function AddFilterPopover({ onClose }: { onClose: () => void }) {
       cancelled = true;
       ctl.abort();
     };
-  }, [selectedCol, query]);
+  }, [selectedCol, query, filtersJson]);
 
   function commit() {
     if (!selectedCol) return;

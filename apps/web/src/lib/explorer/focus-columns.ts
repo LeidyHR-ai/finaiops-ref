@@ -73,13 +73,27 @@ export const CATEGORICAL_COLUMNS: FocusColumn[] = [
   // SKU
   { name: 'SkuId', kind: 'categorical', group: 'sku', goldTable: null },
   { name: 'SkuPriceId', kind: 'categorical', group: 'sku', goldTable: null },
-  // Tags — monthly only
+  // Tags — viven en monthly_spend_by_tag (full history) y daily_spend_by_tag
+  // (rolling 35 días, deployed 2026-05-16). FOCUS Tags es MapType; el pipeline
+  // las explota en (tag_key, tag_value), que el Explorer trata como dos
+  // dimensiones independientes. Combinaciones útiles:
+  //   - filter tag_key='Application_Service' + groupBy tag_value → costo por app
+  //   - groupBy tag_key → costo por tipo de tag (mix de Application_Service,
+  //     Project, Client, etc.)
+  //   - filter tag_key='_untagged_' → solo costos sin tag
   {
-    name: 'Tags',
+    name: 'tag_key',
+    label: 'Tag — Dimensión',
     kind: 'categorical',
     group: 'tags',
     goldTable: 'monthly_spend_by_tag',
-    monthlyOnly: true,
+  },
+  {
+    name: 'tag_value',
+    label: 'Tag — Valor',
+    kind: 'categorical',
+    group: 'tags',
+    goldTable: 'monthly_spend_by_tag',
   },
 ];
 

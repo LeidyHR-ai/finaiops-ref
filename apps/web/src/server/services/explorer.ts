@@ -54,9 +54,16 @@ function canServeFromDailyGold(q: ExplorerQuery): boolean {
   return usedColumns.every((c) => c in GOLD_DAILY_COL);
 }
 
+function usesTagDimensions(q: ExplorerQuery): boolean {
+  const cols = [q.groupBy, ...q.filters.map((f) => f.column)].filter(
+    (c): c is string => c !== null,
+  );
+  return cols.some((c) => c === 'tag_key' || c === 'tag_value');
+}
+
 function canServeMonthlyGold(q: ExplorerQuery): boolean {
   if (q.granularity !== 'month') return false;
-  if (q.groupBy === 'Tags') return false;
+  if (usesTagDimensions(q)) return false;
   const used = [q.groupBy, ...q.filters.map((f) => f.column)].filter(
     (c): c is string => c !== null,
   );
@@ -110,20 +117,42 @@ function buildMonthlyGoldSql(q: ExplorerQuery): string {
   `;
 }
 
-function buildMonthlyTagSql(q: ExplorerQuery): string {
+/**
+ * Query contra las tablas tag-aware (`monthly_spend_by_tag` o
+ * `daily_spend_by_tag`). El groupBy puede ser:
+ *   - 'tag_key'   → categoría = tag_key (ej: "Application_Service", "Project")
+ *   - 'tag_value' → categoría = tag_value (ej: "AI-Testing", "Sentinel")
+ *   - null        → sin breakdown (total agregado por período)
+ *
+ * Los filters pueden ser sobre `tag_key`, `tag_value`, o ambos (cualquier
+ * combinación), más opcionalmente otros campos de la tabla
+ * (sub_account_id, billing_currency).
+ *
+ * Para combinaciones útiles ver el comentario en focus-columns.ts §tags.
+ */
+function buildTagSql(
+  q: ExplorerQuery,
+  table: 'monthly_spend_by_tag' | 'daily_spend_by_tag',
+): string {
   const metric = METRIC_MAP[q.metric];
+  const dateCol = table === 'daily_spend_by_tag' ? 'charge_period_start' : 'billing_month';
+  const groupCol = q.groupBy ?? 'NULL';
   const where: string[] = [
-    `billing_month >= '${dateLit(q.from)}'`,
-    `billing_month <= '${dateLit(q.to)}'`,
+    `${dateCol} >= '${dateLit(q.from)}'`,
+    `${dateCol} <= '${dateLit(q.to)}'`,
   ];
+  for (const f of q.filters) {
+    where.push(`${f.column} IN (${quoteList(f.values)})`);
+  }
+  const groupClause = q.groupBy ? `, ${groupCol}` : '';
   return `
-    SELECT TOP ${ROW_CAP} billing_month AS period,
-           tag_key + '=' + tag_value AS category,
+    SELECT TOP ${ROW_CAP} ${bucketExpr(dateCol, q.granularity)} AS period,
+           ${groupCol} AS category,
            SUM(${metric}) AS total
-    FROM monthly_spend_by_tag
+    FROM ${table}
     WHERE ${where.join(' AND ')}
-    GROUP BY billing_month, tag_key, tag_value
-    ORDER BY billing_month
+    GROUP BY ${bucketExpr(dateCol, q.granularity)}${groupClause}
+    ORDER BY ${bucketExpr(dateCol, q.granularity)}
   `;
 }
 
@@ -158,7 +187,7 @@ export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult
     }
     const col = findColumn(c);
     if (col?.monthlyOnly && q.granularity !== 'month') {
-      throw new Error(`Column "${c}" only works at monthly granularity — use Tags with month`);
+      throw new Error(`Column "${c}" only works at monthly granularity`);
     }
   }
 
@@ -171,9 +200,18 @@ export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult
   let sql: string;
   let tableUsed: QueryTable;
 
-  if (q.granularity === 'month' && q.groupBy === 'Tags') {
-    sql = buildMonthlyTagSql(q);
-    tableUsed = 'monthly_spend_by_tag';
+  if (usesTagDimensions(q)) {
+    // Cualquier query con tag_key o tag_value en filters/groupBy va a las
+    // tablas tag-aware. Granularidad month → monthly_spend_by_tag (full
+    // history). Granularidad day/week → daily_spend_by_tag (rolling 35-day
+    // window; queries fuera de la ventana devolverán parcial / vacío).
+    if (q.granularity === 'month') {
+      sql = buildTagSql(q, 'monthly_spend_by_tag');
+      tableUsed = 'monthly_spend_by_tag';
+    } else {
+      sql = buildTagSql(q, 'daily_spend_by_tag');
+      tableUsed = 'daily_spend_by_tag';
+    }
   } else if (canServeMonthlyGold(q)) {
     sql = buildMonthlyGoldSql(q);
     tableUsed = 'monthly_spend_fact';

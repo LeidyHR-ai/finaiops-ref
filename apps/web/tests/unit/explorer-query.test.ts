@@ -78,20 +78,38 @@ describe('runExplorerQuery — table routing', () => {
     expect(result.tableUsed).toBe('silver_focus_cost');
   });
 
-  it('routes monthly + Tags groupBy to monthly_spend_by_tag', async () => {
+  it('routes monthly + tag_key groupBy to monthly_spend_by_tag', async () => {
     const { runExplorerQuery } = await import('../../src/server/services/explorer');
     const q: ExplorerQuery = {
       from: new Date('2026-01-01T00:00:00Z'),
       to: new Date('2026-05-01T00:00:00Z'),
       granularity: 'month',
       metric: 'EffectiveCost',
-      groupBy: 'Tags',
+      groupBy: 'tag_key',
       filters: [],
     };
     const result = await runExplorerQuery(q);
     expect(captured.sql[0]).toContain('FROM monthly_spend_by_tag');
+    expect(captured.sql[0]).toContain('tag_key AS category');
     expect(captured.sql[0]).toContain('SUM(effective_cost)');
     expect(result.tableUsed).toBe('monthly_spend_by_tag');
+  });
+
+  it('routes daily + tag_value groupBy to daily_spend_by_tag (35-day window)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'tag_value',
+      filters: [{ column: 'tag_key', values: ['Application_Service'] }],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('FROM daily_spend_by_tag');
+    expect(captured.sql[0]).toContain('tag_value AS category');
+    expect(captured.sql[0]).toContain("tag_key IN ('Application_Service')");
+    expect(result.tableUsed).toBe('daily_spend_by_tag');
   });
 
   it('routes monthly + gold dimension to monthly_spend_fact', async () => {
@@ -109,7 +127,7 @@ describe('runExplorerQuery — table routing', () => {
     expect(result.tableUsed).toBe('monthly_spend_fact');
   });
 
-  it('rejects Tags groupBy when granularity is day', async () => {
+  it('rechaza el singleton "Tags" como column (reemplazado por tag_key/tag_value)', async () => {
     const { runExplorerQuery } = await import('../../src/server/services/explorer');
     const q: ExplorerQuery = {
       from: new Date('2026-04-12T00:00:00Z'),
@@ -119,7 +137,7 @@ describe('runExplorerQuery — table routing', () => {
       groupBy: 'Tags',
       filters: [],
     };
-    await expect(runExplorerQuery(q)).rejects.toThrow(/Tags.*month/i);
+    await expect(runExplorerQuery(q)).rejects.toThrow(/not in FOCUS/i);
   });
 
   it('rejects non-FOCUS columns in groupBy', async () => {

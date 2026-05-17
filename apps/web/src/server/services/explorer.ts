@@ -202,7 +202,20 @@ function buildTagSql(
     return `${t}${mapped}`;
   };
 
-  const groupCol = q.groupBy ? resolveCol(q.groupBy) : 'NULL';
+  // Para groupBy sobre dims tag (tag_key / tag_value), reemplazar el bucket
+  // sentinel "_untagged_" por la etiqueta "(untagged)" visible al usuario.
+  // La fila untagged real tiene tag_key='_untagged_' y tag_value='' — ambas
+  // se muestran feas (un blank o un guión bajo) en charts/tablas. Wrap con
+  // CASE solo cuando tiene sentido (groupBy es tag_key o tag_value);
+  // SubAccountName / BillingCurrency mantienen su valor literal.
+  const resolveGroupBy = (logical: string): string => {
+    if (logical === 'tag_key' || logical === 'tag_value') {
+      return `CASE WHEN ${t}tag_key = '_untagged_' THEN '(untagged)' ELSE ${resolveCol(logical)} END`;
+    }
+    return resolveCol(logical);
+  };
+
+  const groupCol = q.groupBy ? resolveGroupBy(q.groupBy) : 'NULL';
   const where: string[] = [
     `${dateRef} >= '${dateLit(q.from)}'`,
     `${dateRef} <= '${dateLit(q.to)}'`,

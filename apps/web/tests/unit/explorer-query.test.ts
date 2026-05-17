@@ -90,7 +90,10 @@ describe('runExplorerQuery — table routing', () => {
     };
     const result = await runExplorerQuery(q);
     expect(captured.sql[0]).toContain('FROM monthly_spend_by_tag');
-    expect(captured.sql[0]).toContain('tag_key AS category');
+    // category wrapper: bucket '_untagged_' se renderiza como '(untagged)'.
+    expect(captured.sql[0]).toMatch(
+      /CASE WHEN tag_key = '_untagged_' THEN '\(untagged\)' ELSE tag_key END AS category/,
+    );
     expect(captured.sql[0]).toContain('SUM(effective_cost)');
     expect(result.tableUsed).toBe('monthly_spend_by_tag');
   });
@@ -107,7 +110,10 @@ describe('runExplorerQuery — table routing', () => {
     };
     const result = await runExplorerQuery(q);
     expect(captured.sql[0]).toContain('FROM daily_spend_by_tag');
-    expect(captured.sql[0]).toContain('tag_value AS category');
+    // category wrapper: bucket untagged → '(untagged)' aunque tag_value sea ''
+    expect(captured.sql[0]).toMatch(
+      /CASE WHEN tag_key = '_untagged_' THEN '\(untagged\)' ELSE tag_value END AS category/,
+    );
     expect(captured.sql[0]).toContain("tag_key IN ('Application_Service')");
     expect(result.tableUsed).toBe('daily_spend_by_tag');
   });

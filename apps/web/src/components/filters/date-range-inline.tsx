@@ -95,7 +95,6 @@ export function DateRangeInline() {
           value={current}
           onChange={(e) => {
             const k = e.target.value as PresetKey;
-            if (k === 'custom') return;
             const { from, to } = rangeFor(k);
             setFilters({ from, to });
           }}
@@ -106,7 +105,11 @@ export function DateRangeInline() {
               {p.label}
             </option>
           ))}
-          <option value="custom">Personalizado</option>
+          {current === 'custom' && (
+            <option value="custom" disabled>
+              Personalizado
+            </option>
+          )}
         </select>
       </div>
       <div className="flex flex-col">

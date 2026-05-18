@@ -32,6 +32,16 @@ function safeFilters(s: string | undefined): ExplorerFilter[] {
   }
 }
 
+function parseSubs(raw: string | string[] | undefined): string[] {
+  if (!raw) return [];
+  const s = Array.isArray(raw) ? raw[0] : raw;
+  if (!s) return [];
+  return s
+    .split(',')
+    .map((v) => v.trim())
+    .filter((v) => v.length > 0);
+}
+
 export function parseExplorerQuery(sp: ExplorerSearchParams): ExplorerQuery {
   const now = new Date();
   const defaultFrom = new Date(now.getTime() - 30 * 86_400_000);
@@ -47,5 +57,13 @@ export function parseExplorerQuery(sp: ExplorerSearchParams): ExplorerQuery {
   const gbRaw = first(sp.gb);
   const groupBy = gbRaw && isFocusColumn(gbRaw) ? gbRaw : null;
   const filters = safeFilters(first(sp.filters));
+  // Scope subs del PageControlBar (?subs=a,b,c) — se aplica como filter
+  // implícito sobre SubAccountId. Si el FilterPanel ya tiene un filter
+  // SubAccountId, los dos se interseccionan vía las dos cláusulas WHERE
+  // que produce el SQL builder.
+  const subs = parseSubs(sp.subs);
+  if (subs.length > 0) {
+    filters.push({ column: 'SubAccountId', values: subs });
+  }
   return { from, to, granularity, metric, groupBy, filters };
 }

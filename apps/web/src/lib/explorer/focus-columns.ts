@@ -35,7 +35,14 @@ export const CATEGORICAL_COLUMNS: FocusColumn[] = [
     goldTable: 'daily_spend_fact',
     isAdvanced: true,
   },
-  { name: 'SubAccountName', kind: 'categorical', group: 'identity', goldTable: null },
+  // SubAccountName: groupBy sí, filter no (subs scope vive en PageControlBar).
+  {
+    name: 'SubAccountName',
+    kind: 'categorical',
+    group: 'identity',
+    goldTable: null,
+    nonFilterableInPopover: true,
+  },
   // Service / region
   {
     name: 'ServiceName',

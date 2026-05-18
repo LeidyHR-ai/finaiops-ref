@@ -31,6 +31,9 @@ export interface FocusColumn {
   // When true, the column is hidden from the main groupBy dropdown and only
   // shown under the "Avanzado" section. Filter popover still lists it.
   isAdvanced?: boolean;
+  // When true, the column is hidden from the filter popover (eg. when scope
+  // already covers it via PageControlBar). Still available as groupBy.
+  nonFilterableInPopover?: boolean;
   /**
    * Optional display label for UI. When set, the popover, group-by selector
    * and filter chips show this instead of the raw SQL column name. The SQL

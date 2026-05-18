@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
-import { ControlBar } from '@/components/explorer/control-bar';
+import { PageControlBar } from '@/components/layout/page-control-bar';
+import { ExplorerControls } from '@/components/explorer/control-bar';
 import { FilterPanel } from '@/components/explorer/filter-panel';
 import { ExplorerStackedBar } from '@/components/explorer/stacked-bar-chart';
 import { ExplorerPivotTable } from '@/components/explorer/pivot-table';
@@ -69,7 +70,9 @@ export default async function ExplorerPage({ searchParams }: PageProps) {
         </span>
       </div>
       <Suspense fallback={null}>
-        <ControlBar />
+        <PageControlBar>
+          <ExplorerControls />
+        </PageControlBar>
       </Suspense>
       <div className="flex gap-4">
         <Suspense fallback={null}>

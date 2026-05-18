@@ -25,6 +25,7 @@ const GROUP_LABELS: Record<FocusColumn['group'], string> = {
 function groupColumns(): Array<{ group: string; cols: FocusColumn[] }> {
   const byGroup = new Map<string, FocusColumn[]>();
   for (const c of FILTERABLE_DIMENSIONS) {
+    if (c.nonFilterableInPopover) continue;
     const label = GROUP_LABELS[c.group];
     if (!byGroup.has(label)) byGroup.set(label, []);
     byGroup.get(label)!.push(c);

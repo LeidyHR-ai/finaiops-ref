@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import { auth, signOut } from '@/lib/auth/config';
 import { Button } from '@/components/ui/button';
-import { GlobalFiltersBar } from '@/components/filters/global-filters-bar';
+import { GlobalFiltersBarConditional } from '@/components/filters/global-filters-bar-conditional';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 
 export async function Topbar() {
@@ -31,7 +31,7 @@ export async function Topbar() {
         </span>
       </div>
       <div className="flex-1">
-        <GlobalFiltersBar />
+        <GlobalFiltersBarConditional />
       </div>
       <div className="flex items-center gap-2">
         <ThemeToggle />

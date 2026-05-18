@@ -60,6 +60,9 @@ function rangeFor(key: PresetKey): { from: Date; to: Date } {
 }
 
 function detectPreset(from: Date | null, to: Date | null): PresetKey {
+  // URL sin ?from/?to → server defaultea a "Mes actual"; el dropdown
+  // refleja ese default para no quedar vacío al cargar la página.
+  if (!from && !to) return 'current_month';
   if (!from || !to) return 'custom';
   for (const p of PRESETS) {
     const r = rangeFor(p.key);
@@ -92,24 +95,23 @@ export function DateRangeInline() {
       <div className="flex flex-col">
         <label className="text-muted-foreground text-xs">Período</label>
         <select
-          value={current}
+          value={current === 'custom' ? '' : current}
           onChange={(e) => {
-            const k = e.target.value as PresetKey;
-            const { from, to } = rangeFor(k);
+            const v = e.target.value;
+            if (!v) return;
+            const { from, to } = rangeFor(v as PresetKey);
             setFilters({ from, to });
           }}
           className="h-7 rounded border px-2 text-xs"
         >
+          <option value="" disabled hidden>
+            —
+          </option>
           {PRESETS.map((p) => (
             <option key={p.key} value={p.key}>
               {p.label}
             </option>
           ))}
-          {current === 'custom' && (
-            <option value="custom" disabled>
-              Personalizado
-            </option>
-          )}
         </select>
       </div>
       <div className="flex flex-col">

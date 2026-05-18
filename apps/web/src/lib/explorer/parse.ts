@@ -44,7 +44,10 @@ function parseSubs(raw: string | string[] | undefined): string[] {
 
 export function parseExplorerQuery(sp: ExplorerSearchParams): ExplorerQuery {
   const now = new Date();
-  const defaultFrom = new Date(now.getTime() - 30 * 86_400_000);
+  // Default = "Mes actual" (primer día del mes UTC → hoy). Coincide con el
+  // preset 'current_month' del DateRangeInline para que el dropdown arranque
+  // matched cuando no hay ?from/?to en la URL.
+  const defaultFrom = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
   const from = parseDate(first(sp.from)) ?? defaultFrom;
   const to = parseDate(first(sp.to)) ?? now;
   const granRaw = first(sp.gran);

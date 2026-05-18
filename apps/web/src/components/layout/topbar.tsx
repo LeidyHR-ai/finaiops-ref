@@ -1,7 +1,6 @@
 import Image from 'next/image';
 import { auth, signOut } from '@/lib/auth/config';
 import { Button } from '@/components/ui/button';
-import { GlobalFiltersBarConditional } from '@/components/filters/global-filters-bar-conditional';
 import { ThemeToggle } from '@/components/layout/theme-toggle';
 
 export async function Topbar() {
@@ -30,10 +29,7 @@ export async function Topbar() {
           <span className="text-primary">TI724</span>
         </span>
       </div>
-      <div className="flex-1">
-        <GlobalFiltersBarConditional />
-      </div>
-      <div className="flex items-center gap-2">
+      <div className="ml-auto flex items-center gap-2">
         <ThemeToggle />
         <span className="text-muted-foreground hidden text-sm md:inline">
           {session?.user?.email}

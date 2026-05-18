@@ -3,10 +3,10 @@
 import { useQueryStates, parseAsString, parseAsIsoDate } from 'nuqs';
 import type { Granularity, Metric, ExplorerFilter } from './types';
 
-// from/to MUST use parseAsIsoDate (same as useGlobalFilters in the topbar).
-// If both hooks watch the same URL key with different parsers, nuqs' internal
-// cache returns the wrong type to one of them, causing `.toISOString is not a
-// function` errors when the topbar's DateRangeFilter renders.
+// from/to MUST use parseAsIsoDate (same parser as useGlobalFilters consumed
+// by DateRangeInline + SubAccountFilter). If dos hooks watchean la misma URL
+// key con parsers distintos, el cache interno de nuqs devuelve el tipo
+// equivocado a uno de los dos → `.toISOString is not a function` crash.
 // Defaults coordinados con parseExplorerQuery (server-side). Si cambian
 // acá, también allá.
 const parsers = {

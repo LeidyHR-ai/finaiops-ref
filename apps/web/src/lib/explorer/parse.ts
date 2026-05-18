@@ -25,8 +25,7 @@ function safeFilters(s: string | undefined): ExplorerFilter[] {
         'column' in f &&
         typeof (f as ExplorerFilter).column === 'string' &&
         isFocusColumn((f as ExplorerFilter).column) &&
-        Array.isArray((f as ExplorerFilter).values) &&
-        (f as ExplorerFilter).values.length > 0,
+        Array.isArray((f as ExplorerFilter).values),
     );
   } catch {
     return [];

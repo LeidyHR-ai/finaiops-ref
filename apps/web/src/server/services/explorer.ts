@@ -91,20 +91,49 @@ function needsSilverJoin(q: ExplorerQuery): boolean {
   return cols.some((c) => TAG_QUERY_JOIN_COLS.has(c));
 }
 
-function assertTagCompatibleColumns(q: ExplorerQuery): void {
+// Camino B (2026-05-18): cuando hay tag dims mezcladas con dims no-tag, la
+// query NO puede ir a las tag tables (que no tienen ServiceName, RegionId,
+// x_ResourceGroupName, etc.). En su lugar la rutamos a silver_focus_cost
+// usando JSON_VALUE(Tags_json, '$.<key>'). La col Tags_json fue deployada
+// en silver el 2026-05-18 (pipeline ~/FOCUS/, commit 9608a96).
+//
+// Requisito: para extraer un tag específico desde Tags_json necesitamos saber
+// QUÉ key extraer. Eso solo es posible cuando hay un filter tag_key con UN
+// valor específico. Sin esto, no podemos armar el JSON path.
+function canServeFromSilverWithJson(q: ExplorerQuery): boolean {
+  if (!usesTagDimensions(q)) return false;
+  const tagKeyFilter = q.filters.find((f) => f.column === 'tag_key');
+  const hasTagValue = q.filters.some((f) => f.column === 'tag_value') || q.groupBy === 'tag_value';
+  // groupBy=tag_key sin filter tag_key específico requeriría OPENJSON
+  // cross-apply para enumerar todas las keys → fuera de scope MVP.
+  if (q.groupBy === 'tag_key' && (!tagKeyFilter || tagKeyFilter.values.length !== 1)) return false;
+  // tag_value (groupBy o filter) requiere tag_key específico (1 valor) para
+  // saber qué JSON key extraer.
+  if (hasTagValue && (!tagKeyFilter || tagKeyFilter.values.length !== 1)) return false;
+  return true;
+}
+
+// Validate that a tag key is safe to embed in a JSON path / SQL literal.
+// TI724 keys son alfanuméricos + underscore (Application_Service, Project,
+// Client, etc.). Si llegara algo con comillas, espacios o caracteres SQL-meta,
+// rechazamos antes de generar SQL.
+const TAG_KEY_SAFE_RE = /^[A-Za-z0-9_-]+$/;
+function safeJsonPath(key: string): string {
+  if (!TAG_KEY_SAFE_RE.test(key)) {
+    throw new Error(
+      `El tag "${key}" tiene caracteres no soportados. Solo letras, números, guiones bajos y guiones medios.`,
+    );
+  }
+  return `'$.${key}'`;
+}
+
+// Caso puro tag: todos los cols (groupBy + filters) están en TAG_TABLE_COL.
+// → tag tables (más eficientes que silver para queries tag-only).
+function canServeFromTagTables(q: ExplorerQuery): boolean {
   const cols = [q.groupBy, ...q.filters.map((f) => f.column)].filter(
     (c): c is string => c !== null,
   );
-  const incompatible = cols.filter((c) => !(c in TAG_TABLE_COL));
-  if (incompatible.length > 0) {
-    throw new Error(
-      `No se pueden combinar dimensiones de tag (Tag — Dimensión / Tag — Valor) con: ${incompatible.join(
-        ', ',
-      )}. Las consultas con tag soportan, además de tag, sólo Subscription (Id/Name) y Moneda. ` +
-        `Para cruzar tags con otras dimensiones (ServiceName, RegionId, ResourceType, etc.), se necesita un JOIN completo con silver — feature en roadmap (camino B). ` +
-        `Mientras tanto: quitá los filtros tag para usar otras dimensiones, o usá sólo tags entre sí.`,
-    );
-  }
+  return cols.every((c) => c in TAG_TABLE_COL);
 }
 
 function canServeMonthlyGold(q: ExplorerQuery): boolean {
@@ -180,7 +209,8 @@ function buildTagSql(
   q: ExplorerQuery,
   table: 'monthly_spend_by_tag' | 'daily_spend_by_tag',
 ): string {
-  // Pre-condición: assertTagCompatibleColumns(q) ya pasó.
+  // Pre-condición: canServeFromTagTables(q) === true (todas las cols están en
+  // TAG_TABLE_COL). El routing en runExplorerQuery garantiza eso.
   // Si alguna col necesita silver (ej: SubAccountName, que la tag table no
   // tiene), agregamos LEFT JOIN con un sub-select de silver. Window últimos
   // 90 días + MAX(name) GROUP BY id = 1 fila por subscription, sin explosion
@@ -196,7 +226,7 @@ function buildTagSql(
   // Para cols de tag table: agrega prefijo t. si hay JOIN.
   // Para cols joined (sa.SubAccountName): ya viene con su alias en TAG_TABLE_COL.
   const resolveCol = (logical: string): string => {
-    // assertTagCompatibleColumns ya garantizó que logical está en TAG_TABLE_COL.
+    // canServeFromTagTables (gate del routing) garantizó que logical está en TAG_TABLE_COL.
     const mapped = TAG_TABLE_COL[logical]!;
     if (mapped.startsWith('sa.')) return mapped;
     return `${t}${mapped}`;
@@ -264,6 +294,65 @@ function buildSilverSql(q: ExplorerQuery): string {
   `;
 }
 
+/**
+ * Camino B — query a silver_focus_cost usando JSON_VALUE(Tags_json, ...) para
+ * filtros/groupBy sobre tags, combinables con cualquier col de silver.
+ *
+ * Pre-condición: canServeFromSilverWithJson(q) === true. Eso garantiza que
+ * exista un filter tag_key con UN valor específico (el JSON path key).
+ */
+function buildSilverSqlWithJson(q: ExplorerQuery): string {
+  const tagKeyFilter = q.filters.find((f) => f.column === 'tag_key');
+  const tagValueFilter = q.filters.find((f) => f.column === 'tag_value');
+  const nonTagFilters = q.filters.filter((f) => f.column !== 'tag_key' && f.column !== 'tag_value');
+  // tagKeyFilter garantizado por canServeFromSilverWithJson siempre que haya
+  // tag_value en filter o groupBy=tag_value/tag_key.
+  const tagKey = tagKeyFilter?.values[0];
+  const jsonPath = tagKey ? safeJsonPath(tagKey) : null;
+  const jsonValueExpr = jsonPath ? `JSON_VALUE(Tags_json, ${jsonPath})` : null;
+
+  let groupCol: string;
+  if (q.groupBy === 'tag_value' && jsonValueExpr) {
+    // El bucket sentinel "_untagged_" en las tag tables no aparece en
+    // Tags_json; los recursos sin ese tag salen como NULL. Mostrarlos como
+    // "(untagged)" para consistencia visual con buildTagSql.
+    groupCol = `COALESCE(${jsonValueExpr}, '(untagged)')`;
+  } else if (q.groupBy === 'tag_key') {
+    // Solo soportado cuando hay filter tag_key específico — todas las filas
+    // del resultado tendrán esa key. Devolvemos el literal para preservar UX.
+    groupCol = `'${tagKey}'`;
+  } else if (q.groupBy) {
+    groupCol = q.groupBy;
+  } else {
+    groupCol = 'NULL';
+  }
+
+  const where: string[] = [
+    `ChargePeriodStart >= '${dateLit(q.from)}'`,
+    `ChargePeriodStart <= '${dateLit(q.to)}'`,
+  ];
+  if (jsonValueExpr) {
+    if (tagValueFilter && tagValueFilter.values.length > 0) {
+      where.push(`${jsonValueExpr} IN (${quoteList(tagValueFilter.values)})`);
+    } else {
+      where.push(`${jsonValueExpr} IS NOT NULL`);
+    }
+  }
+  for (const f of nonTagFilters) {
+    where.push(`${f.column} IN (${quoteList(f.values)})`);
+  }
+  const groupClause = q.groupBy ? `, ${groupCol}` : '';
+  return `
+    SELECT TOP ${ROW_CAP} ${bucketExpr('ChargePeriodStart', q.granularity)} AS period,
+           ${groupCol} AS category,
+           SUM(${q.metric}) AS total
+    FROM silver_focus_cost
+    WHERE ${where.join(' AND ')}
+    GROUP BY ${bucketExpr('ChargePeriodStart', q.granularity)}${groupClause}
+    ORDER BY ${bucketExpr('ChargePeriodStart', q.granularity)}
+  `;
+}
+
 // ─── Public API ───────────────────────────────────────────────────────────────
 
 export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult> {
@@ -290,19 +379,26 @@ export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult
   let tableUsed: QueryTable;
 
   if (usesTagDimensions(q)) {
-    // Validar que todas las dims referenciadas están disponibles en las tag
-    // tables ANTES de armar el SQL. Sin esto, una col como ServiceName
-    // generaría "Invalid column name" cuando el SQL endpoint la encuentra.
-    assertTagCompatibleColumns(q);
-    // Granularidad month → monthly_spend_by_tag (full history).
-    // Granularidad day/week → daily_spend_by_tag (rolling 35-day window;
-    // queries fuera de la ventana devolverán parcial / vacío).
-    if (q.granularity === 'month') {
-      sql = buildTagSql(q, 'monthly_spend_by_tag');
-      tableUsed = 'monthly_spend_by_tag';
+    if (canServeFromTagTables(q)) {
+      // Caso puro tag (todas las cols disponibles en tag tables) → ruta
+      // eficiente vía monthly_spend_by_tag / daily_spend_by_tag.
+      if (q.granularity === 'month') {
+        sql = buildTagSql(q, 'monthly_spend_by_tag');
+        tableUsed = 'monthly_spend_by_tag';
+      } else {
+        sql = buildTagSql(q, 'daily_spend_by_tag');
+        tableUsed = 'daily_spend_by_tag';
+      }
+    } else if (canServeFromSilverWithJson(q)) {
+      // Camino B (2026-05-18) — tag mezclado con dims no-tag → silver con
+      // JSON_VALUE(Tags_json, '$.<tag_key>'). Requiere tag_key específico.
+      sql = buildSilverSqlWithJson(q);
+      tableUsed = 'silver_focus_cost';
     } else {
-      sql = buildTagSql(q, 'daily_spend_by_tag');
-      tableUsed = 'daily_spend_by_tag';
+      // Sin filter tag_key específico no podemos extraer la key desde el JSON.
+      throw new Error(
+        `Para combinar tags con otras dimensiones (ServiceName, RegionId, x_ResourceGroupName, etc.), agregá un filtro de "Tag — Dimensión" con UN solo valor (ej: Application_Service). Eso le dice al Explorer qué tag extraer del recurso.`,
+      );
     }
   } else if (canServeMonthlyGold(q)) {
     sql = buildMonthlyGoldSql(q);

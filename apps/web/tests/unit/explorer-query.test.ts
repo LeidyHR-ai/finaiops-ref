@@ -146,7 +146,7 @@ describe('runExplorerQuery — table routing', () => {
     await expect(runExplorerQuery(q)).rejects.toThrow(/not in FOCUS/i);
   });
 
-  it('rechaza combinar tag dimensions con dimensiones no-tag (camino B pendiente)', async () => {
+  it('rechaza tag + non-tag sin tag_key específico (camino B requiere saber qué key extraer)', async () => {
     const { runExplorerQuery } = await import('../../src/server/services/explorer');
     const q: ExplorerQuery = {
       from: new Date('2026-04-12T00:00:00Z'),
@@ -156,10 +156,82 @@ describe('runExplorerQuery — table routing', () => {
       groupBy: 'tag_value',
       filters: [{ column: 'ServiceName', values: ['Compute'] }],
     };
-    // Antes: SQL endpoint devolvía "Invalid column name 'ServiceName'" (críptico).
-    // Ahora: error claro mencionando ServiceName + qué alternativas existen.
-    await expect(runExplorerQuery(q)).rejects.toThrow(/ServiceName/);
-    await expect(runExplorerQuery(q)).rejects.toThrow(/Subscription \(Id\/Name\) y Moneda/);
+    // Camino B (2026-05-18) shipped — pero requiere tag_key específico para
+    // saber qué key extraer de Tags_json. Sin eso, error útil con guidance.
+    await expect(runExplorerQuery(q)).rejects.toThrow(/Tag — Dimensión/);
+    await expect(runExplorerQuery(q)).rejects.toThrow(/Application_Service/);
+  });
+
+  it('camino B: filter tag_key+tag_value específico + groupBy non-tag → silver con JSON_VALUE', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'x_ResourceGroupName',
+      filters: [
+        { column: 'tag_key', values: ['Application_Service'] },
+        { column: 'tag_value', values: ['AI-Testing'] },
+      ],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('FROM silver_focus_cost');
+    expect(captured.sql[0]).toContain("JSON_VALUE(Tags_json, '$.Application_Service')");
+    expect(captured.sql[0]).toContain("IN ('AI-Testing')");
+    expect(captured.sql[0]).toContain('x_ResourceGroupName AS category');
+    expect(result.tableUsed).toBe('silver_focus_cost');
+  });
+
+  it('camino B: filter tag_key sin tag_value + groupBy non-tag → silver con JSON_VALUE IS NOT NULL', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'x_ResourceGroupName',
+      filters: [{ column: 'tag_key', values: ['Application_Service'] }],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('FROM silver_focus_cost');
+    expect(captured.sql[0]).toContain("JSON_VALUE(Tags_json, '$.Application_Service') IS NOT NULL");
+    expect(result.tableUsed).toBe('silver_focus_cost');
+  });
+
+  it('camino B: groupBy=tag_value + filter tag_key + filter non-tag → silver con JSON_VALUE en groupBy', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'tag_value',
+      filters: [
+        { column: 'tag_key', values: ['Application_Service'] },
+        { column: 'ServiceName', values: ['Microsoft.Compute'] },
+      ],
+    };
+    const result = await runExplorerQuery(q);
+    expect(captured.sql[0]).toContain('FROM silver_focus_cost');
+    expect(captured.sql[0]).toContain(
+      "COALESCE(JSON_VALUE(Tags_json, '$.Application_Service'), '(untagged)')",
+    );
+    expect(captured.sql[0]).toContain("ServiceName IN ('Microsoft.Compute')");
+    expect(result.tableUsed).toBe('silver_focus_cost');
+  });
+
+  it('camino B: rechaza tag_key con caracteres no soportados (SQL injection guard)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'x_ResourceGroupName',
+      filters: [{ column: 'tag_key', values: ["foo'); DROP TABLE x;--"] }],
+    };
+    await expect(runExplorerQuery(q)).rejects.toThrow(/caracteres no soportados/);
   });
 
   it('acepta tag dimensions combinados con SubAccountName via LEFT JOIN con silver', async () => {

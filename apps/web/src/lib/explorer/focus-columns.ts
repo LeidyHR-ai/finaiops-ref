@@ -20,9 +20,21 @@ export const METRIC_COLUMNS: FocusColumn[] = [
 
 export const CATEGORICAL_COLUMNS: FocusColumn[] = [
   // Identity
-  { name: 'BillingAccountId', kind: 'categorical', group: 'identity', goldTable: null },
+  {
+    name: 'BillingAccountId',
+    kind: 'categorical',
+    group: 'identity',
+    goldTable: null,
+    isAdvanced: true,
+  },
   { name: 'BillingAccountName', kind: 'categorical', group: 'identity', goldTable: null },
-  { name: 'SubAccountId', kind: 'categorical', group: 'identity', goldTable: 'daily_spend_fact' },
+  {
+    name: 'SubAccountId',
+    kind: 'categorical',
+    group: 'identity',
+    goldTable: 'daily_spend_fact',
+    isAdvanced: true,
+  },
   { name: 'SubAccountName', kind: 'categorical', group: 'identity', goldTable: null },
   // Service / region
   {
@@ -37,28 +49,47 @@ export const CATEGORICAL_COLUMNS: FocusColumn[] = [
     group: 'service_region',
     goldTable: 'daily_spend_fact',
   },
-  { name: 'RegionId', kind: 'categorical', group: 'service_region', goldTable: 'daily_spend_fact' },
+  {
+    name: 'RegionId',
+    kind: 'categorical',
+    group: 'service_region',
+    goldTable: 'daily_spend_fact',
+    isAdvanced: true,
+  },
   { name: 'RegionName', kind: 'categorical', group: 'service_region', goldTable: null },
   { name: 'AvailabilityZone', kind: 'categorical', group: 'service_region', goldTable: null },
   // Resource
-  { name: 'ResourceId', kind: 'categorical', group: 'resource', goldTable: null },
-  { name: 'ResourceName', kind: 'categorical', group: 'resource', goldTable: null },
+  { name: 'ResourceId', kind: 'categorical', group: 'resource', goldTable: null, isAdvanced: true },
+  {
+    name: 'ResourceName',
+    kind: 'categorical',
+    group: 'resource',
+    goldTable: null,
+    isAdvanced: true,
+  },
   { name: 'ResourceType', kind: 'categorical', group: 'resource', goldTable: null },
   // Charge
   { name: 'ChargeCategory', kind: 'categorical', group: 'charge', goldTable: 'daily_spend_fact' },
-  { name: 'ChargeClass', kind: 'categorical', group: 'charge', goldTable: null },
-  { name: 'ChargeDescription', kind: 'categorical', group: 'charge', goldTable: null },
+  { name: 'ChargeClass', kind: 'categorical', group: 'charge', goldTable: null, isAdvanced: true },
+  {
+    name: 'ChargeDescription',
+    kind: 'categorical',
+    group: 'charge',
+    goldTable: null,
+    isAdvanced: true,
+  },
   { name: 'ChargeFrequency', kind: 'categorical', group: 'charge', goldTable: null },
   // Pricing / unit
   { name: 'PricingCategory', kind: 'categorical', group: 'pricing', goldTable: null },
   { name: 'PricingUnit', kind: 'categorical', group: 'unit', goldTable: null },
-  { name: 'ConsumedUnit', kind: 'categorical', group: 'unit', goldTable: null },
+  { name: 'ConsumedUnit', kind: 'categorical', group: 'unit', goldTable: null, isAdvanced: true },
   // Currency
   {
     name: 'BillingCurrency',
     kind: 'categorical',
     group: 'currency',
     goldTable: 'daily_spend_fact',
+    isAdvanced: true,
   },
   // Invoice / provider
   { name: 'InvoiceIssuerName', kind: 'categorical', group: 'invoice_provider', goldTable: null },
@@ -66,13 +97,19 @@ export const CATEGORICAL_COLUMNS: FocusColumn[] = [
   { name: 'PublisherName', kind: 'categorical', group: 'invoice_provider', goldTable: null },
   // Commitment
   { name: 'CommitmentDiscountCategory', kind: 'categorical', group: 'commitment', goldTable: null },
-  { name: 'CommitmentDiscountId', kind: 'categorical', group: 'commitment', goldTable: null },
+  {
+    name: 'CommitmentDiscountId',
+    kind: 'categorical',
+    group: 'commitment',
+    goldTable: null,
+    isAdvanced: true,
+  },
   { name: 'CommitmentDiscountName', kind: 'categorical', group: 'commitment', goldTable: null },
   { name: 'CommitmentDiscountStatus', kind: 'categorical', group: 'commitment', goldTable: null },
   { name: 'CommitmentDiscountType', kind: 'categorical', group: 'commitment', goldTable: null },
   // SKU
-  { name: 'SkuId', kind: 'categorical', group: 'sku', goldTable: null },
-  { name: 'SkuPriceId', kind: 'categorical', group: 'sku', goldTable: null },
+  { name: 'SkuId', kind: 'categorical', group: 'sku', goldTable: null, isAdvanced: true },
+  { name: 'SkuPriceId', kind: 'categorical', group: 'sku', goldTable: null, isAdvanced: true },
   // Tags — viven en monthly_spend_by_tag (full history) y daily_spend_by_tag
   // (rolling 35 días, deployed 2026-05-16). FOCUS Tags es MapType; el pipeline
   // las explota en (tag_key, tag_value), que el Explorer trata como dos
@@ -130,6 +167,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   // Billing structure (Azure enterprise tenants — billing account → profile → invoice section)
   {
@@ -139,6 +177,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   {
     name: 'x_BillingProfileName',
@@ -147,6 +186,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   {
     name: 'x_InvoiceSectionName',
@@ -155,6 +195,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   // Account / ownership
   {
@@ -164,6 +205,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   {
     name: 'x_AccountOwnerId',
@@ -172,6 +214,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   // Chargeback / cost allocation (when Fase 1 introduces internal allocation)
   {
@@ -181,6 +224,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   {
     name: 'x_CostAllocationRuleName',
@@ -189,6 +233,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   // SKU tier-level detail (FOCUS SkuId is per-meter; these are coarser groupings)
   {
@@ -214,6 +259,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   {
     name: 'x_SkuRegion',
@@ -222,6 +268,7 @@ export const AZURE_EXTENSIONS: FocusColumn[] = [
     group: 'azure_extension',
     goldTable: null,
     isExtension: true,
+    isAdvanced: true,
   },
   // Publisher metadata (Microsoft vs marketplace ISVs)
   {
@@ -242,12 +289,26 @@ export const FOCUS_COLUMNS: FocusColumn[] = [
   ...AZURE_EXTENSIONS,
 ];
 
-// What the UI (filter popover, "group by" selector) actually shows.
-// = CATEGORICAL_COLUMNS + any categorical Azure extensions.
+// What the filter popover actually shows: all 46 columns, no curation.
+// (Filter still allows any dimension — a user may want to filter by a high-
+// cardinality column if they know the exact value.)
 export const FILTERABLE_DIMENSIONS: FocusColumn[] = [
   ...CATEGORICAL_COLUMNS,
   ...AZURE_EXTENSIONS.filter((c) => c.kind === 'categorical'),
 ];
+
+// What the "Agrupar por" dropdown shows in the main section: the 24 cols
+// that are useful as a groupBy (curated 2026-05-17 — see STATE.md).
+export const MAIN_GROUPBY_DIMENSIONS: FocusColumn[] = FILTERABLE_DIMENSIONS.filter(
+  (c) => !c.isAdvanced,
+);
+
+// What the "Avanzado" subsection of the groupBy shows: the 22 cols that are
+// either redundant, high-cardinality, or rarely useful as a groupBy but still
+// need to be accessible (advanced users).
+export const ADVANCED_GROUPBY_DIMENSIONS: FocusColumn[] = FILTERABLE_DIMENSIONS.filter(
+  (c) => c.isAdvanced === true,
+);
 
 const FOCUS_NAMES = new Set(FOCUS_COLUMNS.map((c) => c.name));
 

@@ -14,9 +14,24 @@ export function FilterPanel() {
     setState({ filters: state.filters.filter((f) => f.column !== column) });
   }
 
+  function clearAll() {
+    setState({ filters: [] });
+  }
+
   return (
     <div className="bg-card w-56 shrink-0 space-y-2 rounded-md border p-3">
-      <h3 className="text-muted-foreground text-xs font-medium uppercase">Filtros</h3>
+      <div className="flex items-center justify-between">
+        <h3 className="text-muted-foreground text-xs font-medium uppercase">Filtros</h3>
+        {state.filters.length > 0 && (
+          <button
+            type="button"
+            onClick={clearAll}
+            className="text-muted-foreground hover:text-foreground text-[10px] underline"
+          >
+            limpiar todos
+          </button>
+        )}
+      </div>
       {state.filters.length === 0 && (
         <p className="text-muted-foreground text-xs">Sin filtros activos.</p>
       )}

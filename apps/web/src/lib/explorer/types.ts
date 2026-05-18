@@ -28,6 +28,9 @@ export interface FocusColumn {
   goldTable: GoldTable | null;
   monthlyOnly?: boolean;
   isExtension?: boolean;
+  // When true, the column is hidden from the main groupBy dropdown and only
+  // shown under the "Avanzado" section. Filter popover still lists it.
+  isAdvanced?: boolean;
   /**
    * Optional display label for UI. When set, the popover, group-by selector
    * and filter chips show this instead of the raw SQL column name. The SQL

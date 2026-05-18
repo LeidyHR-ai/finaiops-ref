@@ -48,17 +48,19 @@ export default async function ExplorerPage({ searchParams }: PageProps) {
     truncated: false,
   };
   let queryError: string | null = parseError;
+  let capped = { rows: result.rows, categories: result.categories };
+  let chartData: ReturnType<typeof pivotForChart> = [];
+  let tableData: ReturnType<typeof pivotForTable> = [];
   if (!parseError) {
     try {
       result = await runExplorerQuery(query);
+      capped = capTopCategories(result.rows, result.categories, 20);
+      chartData = pivotForChart(capped.rows, capped.categories);
+      tableData = pivotForTable(result.rows, result.categories);
     } catch (e) {
       queryError = (e as Error).message;
     }
   }
-
-  const capped = capTopCategories(result.rows, result.categories, 20);
-  const chartData = pivotForChart(capped.rows, capped.categories);
-  const tableData = pivotForTable(result.rows, result.categories);
 
   return (
     <div className="space-y-4">

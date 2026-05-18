@@ -59,7 +59,10 @@ function dailyStackColumns(stackBy: StackBy): { gold: string; silver: string } {
     case 'service_name':
       return { gold: 'service_name', silver: 'ServiceName' };
     case 'sub_account_name':
-      return { gold: 'sub_account_id', silver: 'SubAccountId' };
+      // Gold (daily_spend_fact) solo tiene sub_account_id; el nombre vive en
+      // silver_focus_cost. Lo resolvemos vía LEFT JOIN selectivo (ver
+      // buildDailyTrendQuery). Silver SÍ tiene SubAccountName como col directa.
+      return { gold: 'sa.SubAccountName', silver: 'SubAccountName' };
     case 'region':
       return { gold: 'region_id', silver: 'RegionId' };
     case 'charge_category':
@@ -68,10 +71,21 @@ function dailyStackColumns(stackBy: StackBy): { gold: string; silver: string } {
 }
 
 function monthlyStackColumn(stackBy: StackBy): string {
-  if (stackBy === 'sub_account_name') return 'sub_account_id';
+  // sub_account_name resuelto vía LEFT JOIN con silver en buildMonthlyTrendQuery.
+  if (stackBy === 'sub_account_name') return 'sa.SubAccountName';
   if (stackBy === 'region') return 'service_category';
   return stackBy;
 }
+
+// Subquery 1:1 con silver para enriquecer sub_account_id → SubAccountName
+// sin riesgo de explosion. Window 90 días = cubre toda sub que haya facturado
+// recientemente. MAX(name) para colapsar a 1 fila por id.
+const SUB_NAME_LOOKUP_JOIN = `LEFT JOIN (
+  SELECT SubAccountId, MAX(SubAccountName) AS SubAccountName
+  FROM silver_focus_cost
+  WHERE ChargePeriodStart >= DATEADD(day, -90, GETDATE())
+  GROUP BY SubAccountId
+) sa`;
 
 function shouldQuerySilverDaily(f: GlobalFilters, cutoff: Date): boolean {
   const fromBeforeCutoff = f.from !== null && f.from.getTime() < cutoff.getTime();
@@ -121,20 +135,29 @@ function buildDailyTrendQuery(f: GlobalFilters, stackBy: StackBy): string {
   }
 
   if (shouldQueryGoldDaily(f, cutoff)) {
+    const join =
+      stackBy === 'sub_account_name'
+        ? `${SUB_NAME_LOOKUP_JOIN} ON sa.SubAccountId = daily_spend_fact.sub_account_id`
+        : '';
     selects.push(`
       SELECT charge_period_start AS period, ${stack.gold} AS category, SUM(billed_cost) AS total
       FROM daily_spend_fact
+      ${join}
       WHERE ${buildGoldDailyWhere(f, cutoff)}
       GROUP BY charge_period_start, ${stack.gold}
     `);
   }
 
   if (selects.length === 0) {
+    // Edge case: ningún branch aplicó (rango fuera de ambas ventanas).
+    // Para evitar referenciar sa.SubAccountName en un FROM sin JOIN,
+    // fallback al sub_account_id cuando es sub_account_name.
+    const emptyCol = stackBy === 'sub_account_name' ? 'sub_account_id' : stack.gold;
     return `
-      SELECT charge_period_start AS period, ${stack.gold} AS category, SUM(billed_cost) AS total
+      SELECT charge_period_start AS period, ${emptyCol} AS category, SUM(billed_cost) AS total
       FROM daily_spend_fact
       WHERE 1=0
-      GROUP BY charge_period_start, ${stack.gold}
+      GROUP BY charge_period_start, ${emptyCol}
     `;
   }
 
@@ -147,15 +170,20 @@ function buildDailyTrendQuery(f: GlobalFilters, stackBy: StackBy): string {
 function buildMonthlyTrendQuery(f: GlobalFilters, stackBy: StackBy): string {
   const stackCol = monthlyStackColumn(stackBy);
   const subFilter = f.subs.length
-    ? `AND sub_account_id IN (${f.subs.map((s) => `'${s.replace(/'/g, "''")}'`).join(',')})`
+    ? `AND monthly_spend_fact.sub_account_id IN (${f.subs.map((s) => `'${s.replace(/'/g, "''")}'`).join(',')})`
     : '';
   const fromClause = f.from ? `AND billing_month >= '${dateLit(f.from)}'` : '';
   const toClause = f.to ? `AND billing_month <= '${dateLit(f.to)}'` : '';
   const cur = f.cur.replace(/'/g, "''");
+  const join =
+    stackBy === 'sub_account_name'
+      ? `${SUB_NAME_LOOKUP_JOIN} ON sa.SubAccountId = monthly_spend_fact.sub_account_id`
+      : '';
 
   return `
     SELECT billing_month AS period, ${stackCol} AS category, SUM(billed_cost) AS total
     FROM monthly_spend_fact
+    ${join}
     WHERE billing_currency = '${cur}' ${subFilter} ${fromClause} ${toClause}
     GROUP BY billing_month, ${stackCol}
     ORDER BY billing_month

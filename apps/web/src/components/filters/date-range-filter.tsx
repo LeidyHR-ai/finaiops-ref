@@ -1,47 +1,76 @@
 'use client';
 
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useGlobalFilters } from '@/lib/filters/use-global-filters';
 
+type PresetKey =
+  | 'last_day'
+  | 'last_7'
+  | 'current_month'
+  | 'last_month'
+  | 'last_90'
+  | 'last_year'
+  | 'custom';
+
 interface Preset {
+  key: PresetKey;
   label: string;
-  daysBack: number;
 }
 
 const PRESETS: Preset[] = [
-  { label: 'Últimos 7 días', daysBack: 7 },
-  { label: 'Últimos 30 días', daysBack: 30 },
-  { label: 'Últimos 90 días', daysBack: 90 },
-  { label: 'Mes en curso', daysBack: -1 },
-  { label: 'Mes anterior', daysBack: -2 },
-  { label: 'Año en curso', daysBack: -3 },
+  { key: 'last_day', label: 'Último día' },
+  { key: 'last_7', label: 'Últimos 7 días' },
+  { key: 'current_month', label: 'Mes actual' },
+  { key: 'last_month', label: 'Mes anterior' },
+  { key: 'last_90', label: 'Últimos 90 días' },
+  { key: 'last_year', label: 'Último año' },
 ];
 
-function rangeFor(preset: Preset): { from: Date; to: Date } {
+function rangeFor(key: PresetKey): { from: Date; to: Date } {
   const today = new Date();
-  if (preset.daysBack === -1) {
+  const utcToday = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+  );
+  if (key === 'last_day') {
+    const from = new Date(utcToday.getTime() - 86_400_000);
+    return { from, to: utcToday };
+  }
+  if (key === 'last_7') {
+    const from = new Date(utcToday.getTime() - 7 * 86_400_000);
+    return { from, to: utcToday };
+  }
+  if (key === 'current_month') {
     return {
       from: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)),
-      to: today,
+      to: utcToday,
     };
   }
-  if (preset.daysBack === -2) {
+  if (key === 'last_month') {
     return {
       from: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)),
       to: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0)),
     };
   }
-  if (preset.daysBack === -3) {
-    return { from: new Date(Date.UTC(today.getUTCFullYear(), 0, 1)), to: today };
+  if (key === 'last_90') {
+    const from = new Date(utcToday.getTime() - 90 * 86_400_000);
+    return { from, to: utcToday };
   }
-  const from = new Date(today);
-  from.setUTCDate(from.getUTCDate() - preset.daysBack);
-  return { from, to: today };
+  // last_year — trailing 365 días (T12M)
+  const from = new Date(utcToday.getTime() - 365 * 86_400_000);
+  return { from, to: utcToday };
 }
 
-function fmtDay(d: Date | null): string {
-  return d ? d.toISOString().slice(0, 10) : '—';
+function detectPreset(from: Date | null, to: Date | null): PresetKey {
+  if (!from || !to) return 'custom';
+  for (const p of PRESETS) {
+    const r = rangeFor(p.key);
+    if (
+      r.from.toISOString().slice(0, 10) === from.toISOString().slice(0, 10) &&
+      r.to.toISOString().slice(0, 10) === to.toISOString().slice(0, 10)
+    ) {
+      return p.key;
+    }
+  }
+  return 'custom';
 }
 
 function toInputValue(d: Date | null): string {
@@ -56,62 +85,48 @@ function fromInputValue(s: string): Date | null {
 
 export function DateRangeFilter() {
   const [filters, setFilters] = useGlobalFilters();
-
-  const label =
-    filters.from && filters.to ? `${fmtDay(filters.from)} → ${fmtDay(filters.to)}` : 'Mes en curso';
+  const current = detectPreset(filters.from, filters.to);
 
   return (
-    <Popover>
-      <PopoverTrigger render={<Button variant="outline" size="sm" className="h-7 px-3 text-xs" />}>
-        {label}
-      </PopoverTrigger>
-      <PopoverContent className="w-64 p-2" align="start">
-        <div className="mb-2 px-2 text-xs font-medium">Período</div>
-        {PRESETS.map((p) => (
-          <button
-            key={p.label}
-            type="button"
-            onClick={() => {
-              const { from, to } = rangeFor(p);
-              setFilters({ from, to });
-            }}
-            className="hover:bg-accent block w-full rounded-md px-2 py-1.5 text-left text-sm"
-          >
-            {p.label}
-          </button>
-        ))}
-        <div className="mt-2 border-t pt-2">
-          <div className="text-muted-foreground mb-1 px-2 text-xs">Personalizado</div>
-          <div className="flex flex-col gap-1 px-2">
-            <label className="text-muted-foreground text-[10px]">Desde</label>
-            <input
-              type="date"
-              value={toInputValue(filters.from)}
-              onChange={(e) => setFilters({ from: fromInputValue(e.target.value) })}
-              className="rounded border px-2 py-1 text-xs"
-            />
-            <label className="text-muted-foreground text-[10px]">Hasta</label>
-            <input
-              type="date"
-              value={toInputValue(filters.to)}
-              onChange={(e) => setFilters({ to: fromInputValue(e.target.value) })}
-              className="rounded border px-2 py-1 text-xs"
-            />
-          </div>
-        </div>
-        {(filters.from || filters.to) && (
-          <div className="mt-2 border-t pt-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-muted-foreground h-7 w-full text-xs"
-              onClick={() => setFilters({ from: null, to: null })}
-            >
-              Limpiar
-            </Button>
-          </div>
-        )}
-      </PopoverContent>
-    </Popover>
+    <div className="flex items-end gap-2">
+      <div className="flex flex-col">
+        <label className="text-muted-foreground text-[10px]">Período</label>
+        <select
+          value={current}
+          onChange={(e) => {
+            const k = e.target.value as PresetKey;
+            if (k === 'custom') return;
+            const { from, to } = rangeFor(k);
+            setFilters({ from, to });
+          }}
+          className="h-7 rounded border px-2 text-xs"
+        >
+          {PRESETS.map((p) => (
+            <option key={p.key} value={p.key}>
+              {p.label}
+            </option>
+          ))}
+          <option value="custom">Personalizado</option>
+        </select>
+      </div>
+      <div className="flex flex-col">
+        <label className="text-muted-foreground text-[10px]">Desde</label>
+        <input
+          type="date"
+          value={toInputValue(filters.from)}
+          onChange={(e) => setFilters({ from: fromInputValue(e.target.value) })}
+          className="h-7 rounded border px-2 text-xs"
+        />
+      </div>
+      <div className="flex flex-col">
+        <label className="text-muted-foreground text-[10px]">Hasta</label>
+        <input
+          type="date"
+          value={toInputValue(filters.to)}
+          onChange={(e) => setFilters({ to: fromInputValue(e.target.value) })}
+          className="h-7 rounded border px-2 text-xs"
+        />
+      </div>
+    </div>
   );
 }

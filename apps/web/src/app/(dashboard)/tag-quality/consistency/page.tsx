@@ -1,8 +1,11 @@
+import { Suspense } from 'react';
 import { getTagQualityOverview } from '@/server/services/tag-quality';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { Card } from '@/components/ui/card';
 import { DataTableCard } from '@/components/charts/data-table';
 import { DEFAULT_TAG_KEY_CANONICAL } from '@/lib/config/tags';
+import { PageControlBar } from '@/components/layout/page-control-bar';
+import { TagQualityControls } from '@/components/tag-quality/tag-quality-controls';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -21,9 +24,14 @@ export default async function TagQualityConsistencyPage({ searchParams }: PagePr
 
   return (
     <div className="space-y-6">
+      <Suspense fallback={null}>
+        <PageControlBar>
+          <TagQualityControls />
+        </PageControlBar>
+      </Suspense>
       <p className="text-muted-foreground text-sm">
-        Tag clave: <strong>{tagKey}</strong> · {data.preClusters.length} clusters detectados por
-        algoritmo. La validación con IA se ejecuta en la sección Plan IA.
+        {data.preClusters.length} clusters detectados por algoritmo. La validación con IA se ejecuta
+        en la sección Plan IA.
       </p>
 
       {data.preClusters.length === 0 ? (

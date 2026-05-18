@@ -1,7 +1,10 @@
+import { Suspense } from 'react';
 import { getTrendSeries, type Granularity, type StackBy } from '@/server/services/trends';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { AreaChartCard } from '@/components/charts/area-chart';
 import { LineChartCard } from '@/components/charts/line-chart';
+import { PageControlBar } from '@/components/layout/page-control-bar';
+import { TrendsControls } from '@/components/trends/trends-controls';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -33,12 +36,12 @@ export default async function TrendsPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between">
-        <h1 className="text-2xl font-semibold">Cost Trends</h1>
-        <div className="text-muted-foreground text-xs">
-          Granularidad: <strong>{granularity}</strong> · Stack: <strong>{stackBy}</strong>
-        </div>
-      </div>
+      <h1 className="text-2xl font-semibold">Cost Trends</h1>
+      <Suspense fallback={null}>
+        <PageControlBar>
+          <TrendsControls />
+        </PageControlBar>
+      </Suspense>
 
       <AreaChartCard
         title={`Gasto ${granularity} apilado por ${stackBy}`}

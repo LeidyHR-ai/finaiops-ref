@@ -1,8 +1,11 @@
+import { Suspense } from 'react';
 import { getTagQualityOverview } from '@/server/services/tag-quality';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { BarListCard } from '@/components/charts/bar-list';
 import { DataTableCard } from '@/components/charts/data-table';
 import { DEFAULT_TAG_KEY_CANONICAL } from '@/lib/config/tags';
+import { PageControlBar } from '@/components/layout/page-control-bar';
+import { TagQualityControls } from '@/components/tag-quality/tag-quality-controls';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -33,9 +36,11 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
 
   return (
     <div className="space-y-6">
-      <p className="text-muted-foreground text-sm">
-        Tag clave: <strong>{tagKey}</strong>
-      </p>
+      <Suspense fallback={null}>
+        <PageControlBar>
+          <TagQualityControls />
+        </PageControlBar>
+      </Suspense>
 
       <BarListCard
         title="Cobertura por categoría de servicio (% de costo)"

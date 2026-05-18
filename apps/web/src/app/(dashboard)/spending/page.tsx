@@ -1,8 +1,11 @@
+import { Suspense } from 'react';
 import { getSpendingByTag } from '@/server/services/spending';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { TreemapCard } from '@/components/charts/treemap';
 import { DataTableCard } from '@/components/charts/data-table';
 import { DEFAULT_TAG_KEY_CANONICAL } from '@/lib/config/tags';
+import { PageControlBar } from '@/components/layout/page-control-bar';
+import { SpendingControls } from '@/components/spending/spending-controls';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -37,12 +40,12 @@ export default async function SpendingPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between">
-        <h1 className="text-2xl font-semibold">Spending by App / Team</h1>
-        <div className="text-muted-foreground text-xs">
-          Vista: <strong>{tagKey}</strong>
-        </div>
-      </div>
+      <h1 className="text-2xl font-semibold">Spending by App / Team</h1>
+      <Suspense fallback={null}>
+        <PageControlBar>
+          <SpendingControls />
+        </PageControlBar>
+      </Suspense>
 
       <TreemapCard
         title={`Gasto ${hasDateRange ? 'del período' : 'del mes en curso'} por ${tagKey}`}

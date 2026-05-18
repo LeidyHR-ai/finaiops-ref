@@ -1,7 +1,10 @@
+import { Suspense } from 'react';
 import { getAnomaliesData } from '@/server/services/anomalies';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { DataTableCard } from '@/components/charts/data-table';
 import type { Severity } from '@/lib/fabric/queries/anomalies';
+import { PageControlBar } from '@/components/layout/page-control-bar';
+import { AnomaliesControls } from '@/components/anomalies/anomalies-controls';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -45,12 +48,12 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between">
-        <h1 className="text-2xl font-semibold">Anomalies</h1>
-        <div className="text-muted-foreground text-xs">
-          Severity filter: <strong>{severities.join(', ') || 'todas'}</strong>
-        </div>
-      </div>
+      <h1 className="text-2xl font-semibold">Anomalies</h1>
+      <Suspense fallback={null}>
+        <PageControlBar>
+          <AnomaliesControls />
+        </PageControlBar>
+      </Suspense>
 
       <DataTableCard
         title={`${rows.length} anomalías detectadas`}

@@ -1,8 +1,11 @@
+import { Suspense } from 'react';
 import { getTagQualityOverview } from '@/server/services/tag-quality';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { KpiTile } from '@/components/charts/kpi-tile';
 import { Card } from '@/components/ui/card';
 import { DEFAULT_TAG_KEY_CANONICAL } from '@/lib/config/tags';
+import { PageControlBar } from '@/components/layout/page-control-bar';
+import { TagQualityControls } from '@/components/tag-quality/tag-quality-controls';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -22,11 +25,11 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
 
   return (
     <div className="space-y-6">
-      <div className="flex items-end justify-between">
-        <p className="text-muted-foreground text-sm">
-          Tag clave activa: <strong>{tagKey}</strong>
-        </p>
-      </div>
+      <Suspense fallback={null}>
+        <PageControlBar>
+          <TagQualityControls />
+        </PageControlBar>
+      </Suspense>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
         <KpiTile label="Tag Quality Score" value={`${data.score}/100`} />

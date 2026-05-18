@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import { getOverviewData } from '@/server/services/overview';
 import { appendGlobalFilters, parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { KpiTile } from '@/components/charts/kpi-tile';
 import { AreaChartCard } from '@/components/charts/area-chart';
 import { BarListCard } from '@/components/charts/bar-list';
+import { PageControlBar } from '@/components/layout/page-control-bar';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -56,6 +58,9 @@ export default async function OverviewPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-semibold">Overview</h1>
+      <Suspense fallback={null}>
+        <PageControlBar />
+      </Suspense>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
         <KpiTile

@@ -72,8 +72,9 @@ function dailyStackColumns(stackBy: StackBy): { gold: string; silver: string } {
 
 function monthlyStackColumn(stackBy: StackBy): string {
   // sub_account_name resuelto vía LEFT JOIN con silver en buildMonthlyTrendQuery.
+  // region NO existe en monthly_spend_fact → buildMonthlyTrendQuery rutea a
+  // silver_focus_cost directo (esta función no se llama en ese caso).
   if (stackBy === 'sub_account_name') return 'sa.SubAccountName';
-  if (stackBy === 'region') return 'service_category';
   return stackBy;
 }
 
@@ -168,6 +169,26 @@ function buildDailyTrendQuery(f: GlobalFilters, stackBy: StackBy): string {
 }
 
 function buildMonthlyTrendQuery(f: GlobalFilters, stackBy: StackBy): string {
+  // region NO existe en monthly_spend_fact (solo daily). Fallback a silver
+  // con DATETRUNC(month, ChargePeriodStart). Más caro pero correcto.
+  if (stackBy === 'region') {
+    const cur = f.cur.replace(/'/g, "''");
+    const subFilter = f.subs.length
+      ? `AND SubAccountId IN (${f.subs.map((s) => `'${s.replace(/'/g, "''")}'`).join(',')})`
+      : '';
+    const fromClause = f.from ? `AND ChargePeriodStart >= '${dateLit(f.from)}'` : '';
+    const toClause = f.to ? `AND ChargePeriodStart <= '${dateLit(f.to)}'` : '';
+    return `
+      SELECT DATETRUNC(month, ChargePeriodStart) AS period,
+             RegionId AS category,
+             SUM(BilledCost) AS total
+      FROM silver_focus_cost
+      WHERE BillingCurrency = '${cur}' ${subFilter} ${fromClause} ${toClause}
+      GROUP BY DATETRUNC(month, ChargePeriodStart), RegionId
+      ORDER BY period
+    `;
+  }
+
   const stackCol = monthlyStackColumn(stackBy);
   const subFilter = f.subs.length
     ? `AND monthly_spend_fact.sub_account_id IN (${f.subs.map((s) => `'${s.replace(/'/g, "''")}'`).join(',')})`

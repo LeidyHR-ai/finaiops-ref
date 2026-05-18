@@ -55,10 +55,13 @@ export function parseExplorerQuery(sp: ExplorerSearchParams): ExplorerQuery {
     granRaw as Granularity,
   )
     ? (granRaw as Granularity)
-    : 'day';
+    : 'month';
   const metric: Metric = first(sp.metric) === 'BilledCost' ? 'BilledCost' : 'EffectiveCost';
   const gbRaw = first(sp.gb);
-  const groupBy = gbRaw && isFocusColumn(gbRaw) ? gbRaw : null;
+  // Default groupBy = 'SubAccountName' para que el primer render muestre el
+  // gasto del mes actual partido por subscription (no un agregado vacío).
+  // Coordinado con use-explorer-state.ts.
+  const groupBy = gbRaw ? (isFocusColumn(gbRaw) ? gbRaw : null) : 'SubAccountName';
   const filters = safeFilters(first(sp.filters));
   // Scope subs del PageControlBar (?subs=a,b,c) — se aplica como filter
   // implícito sobre SubAccountId. Si el FilterPanel ya tiene un filter

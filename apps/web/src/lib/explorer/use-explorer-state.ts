@@ -7,12 +7,14 @@ import type { Granularity, Metric, ExplorerFilter } from './types';
 // If both hooks watch the same URL key with different parsers, nuqs' internal
 // cache returns the wrong type to one of them, causing `.toISOString is not a
 // function` errors when the topbar's DateRangeFilter renders.
+// Defaults coordinados con parseExplorerQuery (server-side). Si cambian
+// acá, también allá.
 const parsers = {
   from: parseAsIsoDate,
   to: parseAsIsoDate,
-  gran: parseAsString.withDefault('day'),
+  gran: parseAsString.withDefault('month'),
   metric: parseAsString.withDefault('EffectiveCost'),
-  gb: parseAsString.withDefault(''),
+  gb: parseAsString.withDefault('SubAccountName'),
   filters: parseAsString.withDefault('[]'),
 };
 
@@ -48,7 +50,7 @@ export function useExplorerState() {
     to: raw.to,
     gran: (['day', 'week', 'month'] as const).includes(raw.gran as Granularity)
       ? (raw.gran as Granularity)
-      : 'day',
+      : 'month',
     metric: raw.metric === 'BilledCost' ? 'BilledCost' : 'EffectiveCost',
     gb: raw.gb,
     filters,

@@ -251,7 +251,7 @@ function buildTagSql(
       return `CASE WHEN ${t}tag_key = '_untagged_' THEN '(untagged)' ELSE ${resolveCol(logical)} END`;
     }
     if (logical === 'SubAccountName') {
-      return `COALESCE(sa.SubAccountName, ${t}sub_account_id)`;
+      return `COALESCE(sa.sub_account_name, ${t}sub_account_id)`;
     }
     return resolveCol(logical);
   };
@@ -266,18 +266,15 @@ function buildTagSql(
   }
   const groupClause = q.groupBy ? `, ${groupCol}` : '';
 
-  // Subquery sin window temporal — cubrimos subs históricas que aparezcan
-  // en tag tables aunque no hayan facturado recientemente. MAX(name) colapsa
-  // a 1 fila por id (un cambio de nombre toma el lexicográficamente mayor,
-  // raro en TI724 — si se vuelve issue, cambiar a window function por
-  // fecha máxima). El COALESCE con sub_account_id se aplica en resolveGroupBy
-  // para mantener el id como fallback legible si silver no tiene la sub.
+  // LEFT JOIN contra dim_sub_account (gold table, refresh diario, ~50 filas)
+  // para resolver sub_account_id → sub_account_name. Antes era un subquery
+  // MAX(name) GROUP BY sobre silver_focus_cost que escaneaba la tabla entera
+  // — Codex round 3 detectó riesgo de timeout 30s. Deployed por sesión
+  // paralela ~/FOCUS/ commits 0ecfba0 + f7a1c79 (2026-05-18).
+  // COALESCE con sub_account_id en resolveGroupBy mantiene un fallback si
+  // por algún motivo la sub no aparece en la dim (edge case raro).
   const fromClause = useJoin
-    ? `${table} t LEFT JOIN (
-        SELECT SubAccountId, MAX(SubAccountName) AS SubAccountName
-        FROM silver_focus_cost
-        GROUP BY SubAccountId
-      ) sa ON sa.SubAccountId = t.sub_account_id`
+    ? `${table} t LEFT JOIN dim_sub_account sa ON sa.sub_account_id = t.sub_account_id`
     : table;
 
   return `

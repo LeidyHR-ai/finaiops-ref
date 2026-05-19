@@ -60,12 +60,12 @@ function dailyStackColumns(stackBy: StackBy): { gold: string; silver: string } {
       return { gold: 'service_name', silver: 'ServiceName' };
     case 'sub_account_name':
       // Gold (daily_spend_fact) solo tiene sub_account_id; el nombre vive en
-      // silver_focus_cost. Lo resolvemos vía LEFT JOIN selectivo (ver
-      // buildDailyTrendQuery). Silver SÍ tiene SubAccountName como col directa.
-      // COALESCE con el id por si la sub no aparece en silver (eg: factura
-      // histórica de una sub que ya no factura).
+      // dim_sub_account (gold table refresh diario, ~50 filas) via LEFT JOIN.
+      // COALESCE con el id por si la sub no aparece en la dim (edge case
+      // rarísimo: facturó pero el pipeline aún no la incluyó en el rebuild
+      // nightly).
       return {
-        gold: 'COALESCE(sa.SubAccountName, daily_spend_fact.sub_account_id)',
+        gold: 'COALESCE(sa.sub_account_name, daily_spend_fact.sub_account_id)',
         silver: 'SubAccountName',
       };
     case 'region':
@@ -76,26 +76,21 @@ function dailyStackColumns(stackBy: StackBy): { gold: string; silver: string } {
 }
 
 function monthlyStackColumn(stackBy: StackBy): string {
-  // sub_account_name resuelto vía LEFT JOIN con silver en buildMonthlyTrendQuery.
+  // sub_account_name resuelto vía LEFT JOIN con dim_sub_account.
   // region NO existe en monthly_spend_fact → buildMonthlyTrendQuery rutea a
   // silver_focus_cost directo (esta función no se llama en ese caso).
   if (stackBy === 'sub_account_name') {
-    return 'COALESCE(sa.SubAccountName, monthly_spend_fact.sub_account_id)';
+    return 'COALESCE(sa.sub_account_name, monthly_spend_fact.sub_account_id)';
   }
   return stackBy;
 }
 
-// Subquery 1:1 con silver para enriquecer sub_account_id → SubAccountName.
-// Sin window temporal: queremos cubrir subs históricas que aparezcan en gold
-// aunque no hayan facturado recientemente. MAX(name) colapsa a 1 fila por id
-// (un cambio de nombre en una sub se queda con el lexicográficamente mayor —
-// raro en TI724 donde los nombres siguen convención fija; si se vuelve issue
-// se cambia a window function por fecha máxima).
-const SUB_NAME_LOOKUP_JOIN = `LEFT JOIN (
-  SELECT SubAccountId, MAX(SubAccountName) AS SubAccountName
-  FROM silver_focus_cost
-  GROUP BY SubAccountId
-) sa`;
+// dim_sub_account es una gold table chica (~50 filas, refresh diario) que
+// mapea sub_account_id → sub_account_name. Reemplaza al subquery
+// MAX(name) GROUP BY sobre silver_focus_cost que escaneaba la tabla entera
+// (Codex round 3: riesgo de timeout 30s en Fabric SQL endpoint). Deployed
+// por sesión paralela ~/FOCUS/ commits 0ecfba0 + f7a1c79 (2026-05-18).
+const SUB_NAME_LOOKUP_JOIN = `LEFT JOIN dim_sub_account sa`;
 
 function shouldQuerySilverDaily(f: GlobalFilters, cutoff: Date): boolean {
   const fromBeforeCutoff = f.from !== null && f.from.getTime() < cutoff.getTime();
@@ -147,7 +142,7 @@ function buildDailyTrendQuery(f: GlobalFilters, stackBy: StackBy): string {
   if (shouldQueryGoldDaily(f, cutoff)) {
     const join =
       stackBy === 'sub_account_name'
-        ? `${SUB_NAME_LOOKUP_JOIN} ON sa.SubAccountId = daily_spend_fact.sub_account_id`
+        ? `${SUB_NAME_LOOKUP_JOIN} ON sa.sub_account_id = daily_spend_fact.sub_account_id`
         : '';
     selects.push(`
       SELECT charge_period_start AS period, ${stack.gold} AS category, SUM(billed_cost) AS total
@@ -160,7 +155,7 @@ function buildDailyTrendQuery(f: GlobalFilters, stackBy: StackBy): string {
 
   if (selects.length === 0) {
     // Edge case: ningún branch aplicó (rango fuera de ambas ventanas).
-    // Para evitar referenciar sa.SubAccountName en un FROM sin JOIN,
+    // Para evitar referenciar sa.sub_account_name en un FROM sin JOIN,
     // fallback al sub_account_id cuando es sub_account_name.
     const emptyCol = stackBy === 'sub_account_name' ? 'sub_account_id' : stack.gold;
     return `
@@ -207,7 +202,7 @@ function buildMonthlyTrendQuery(f: GlobalFilters, stackBy: StackBy): string {
   const cur = f.cur.replace(/'/g, "''");
   const join =
     stackBy === 'sub_account_name'
-      ? `${SUB_NAME_LOOKUP_JOIN} ON sa.SubAccountId = monthly_spend_fact.sub_account_id`
+      ? `${SUB_NAME_LOOKUP_JOIN} ON sa.sub_account_id = monthly_spend_fact.sub_account_id`
       : '';
 
   return `

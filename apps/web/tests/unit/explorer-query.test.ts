@@ -330,18 +330,18 @@ describe('runExplorerQuery — table routing', () => {
       filters: [{ column: 'tag_key', values: ['Application_Service'] }],
     };
     const result = await runExplorerQuery(q);
-    expect(captured.sql[0]).toContain('FROM daily_spend_by_tag t LEFT JOIN');
-    expect(captured.sql[0]).toContain('silver_focus_cost');
-    // COALESCE para no perder filas cuando una sub histórica no tiene name
-    // resuelto en silver (post-fix Codex round 2).
+    // Post-2026-05-18: JOIN contra dim_sub_account (gold table, refresh
+    // diario), ya no contra subquery sobre silver_focus_cost.
+    expect(captured.sql[0]).toContain('FROM daily_spend_by_tag t LEFT JOIN dim_sub_account sa');
     expect(captured.sql[0]).toMatch(
-      /COALESCE\(sa\.SubAccountName, t\.sub_account_id\) AS category/,
+      /COALESCE\(sa\.sub_account_name, t\.sub_account_id\) AS category/,
     );
+    expect(captured.sql[0]).not.toContain('silver_focus_cost');
     expect(captured.sql[0]).toContain("t.tag_key IN ('Application_Service')");
     expect(result.tableUsed).toBe('daily_spend_by_tag');
   });
 
-  it('buildTagSql lookup de SubAccountName SIN window 90d (post-fix Codex round 2)', async () => {
+  it('buildTagSql: sub name lookup via dim_sub_account (sin scan a silver)', async () => {
     const { runExplorerQuery } = await import('../../src/server/services/explorer');
     const q: ExplorerQuery = {
       from: new Date('2025-01-01T00:00:00Z'),
@@ -352,9 +352,11 @@ describe('runExplorerQuery — table routing', () => {
       filters: [{ column: 'tag_key', values: ['Application_Service'] }],
     };
     await runExplorerQuery(q);
-    // El subquery NO debe contener DATEADD(day, -90, ...) — se removió para
-    // cubrir subs históricas que aparecen en monthly_spend_by_tag pero no
-    // han facturado en los últimos 90 días.
+    // Post-2026-05-18: el lookup va a dim_sub_account, NO a silver con
+    // subquery MAX(name) GROUP BY. Ya no hay riesgo de timeout 30s.
+    expect(captured.sql[0]).toContain('LEFT JOIN dim_sub_account sa');
+    expect(captured.sql[0]).not.toMatch(/silver_focus_cost/);
+    expect(captured.sql[0]).not.toMatch(/MAX\(SubAccountName\)/);
     expect(captured.sql[0]).not.toMatch(/DATEADD\(day, -90/);
   });
 

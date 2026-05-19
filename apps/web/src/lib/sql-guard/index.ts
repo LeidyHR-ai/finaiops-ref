@@ -13,6 +13,7 @@ const FABRIC_WHITELIST = new Set([
   'monthly_unit_cost',
   'monthly_savings_rate',
   'monthly_carbon_per_spend',
+  'dim_sub_account',
 ]);
 
 const APP_WHITELIST = new Set([

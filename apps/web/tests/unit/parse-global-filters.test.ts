@@ -3,12 +3,17 @@ import { appendGlobalFilters, parseGlobalFiltersFromSearchParams } from '@/lib/f
 import type { GlobalFilters } from '@/lib/filters/global';
 
 describe('parseGlobalFiltersFromSearchParams', () => {
-  it('returns defaults when no params', () => {
+  it('materializes current_month defaults when no from/to params', () => {
     const f = parseGlobalFiltersFromSearchParams({});
     expect(f.subs).toEqual([]);
-    expect(f.from).toBeNull();
-    expect(f.to).toBeNull();
     expect(f.cur).toBe('USD');
+    // from = first day of current month UTC
+    const now = new Date();
+    const expectedFrom = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    expect(f.from?.toISOString().slice(0, 10)).toBe(expectedFrom);
+    expect(f.to).toBeInstanceOf(Date);
+    // to is "now" so >= from
+    expect(f.to!.getTime()).toBeGreaterThanOrEqual(f.from!.getTime());
   });
 
   it('parses subs as comma-separated array, dropping empties', () => {
@@ -25,12 +30,23 @@ describe('parseGlobalFiltersFromSearchParams', () => {
     expect(f.to?.toISOString().slice(0, 10)).toBe('2026-04-28');
   });
 
-  it('returns null (not Invalid Date) when from/to is unparseable', () => {
+  it('falls back to current_month defaults when from/to are unparseable', () => {
     const f = parseGlobalFiltersFromSearchParams({
       from: 'garbage',
       to: 'not-a-date',
     });
-    expect(f.from).toBeNull();
+    // Unparseable dates → both null → materializa current_month defaults
+    const now = new Date();
+    const expectedFrom = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    expect(f.from?.toISOString().slice(0, 10)).toBe(expectedFrom);
+    expect(f.to).toBeInstanceOf(Date);
+  });
+
+  it('keeps unilateral from (or to) and does not materialize the other side', () => {
+    // Si SOLO uno está set, NO defaulteamos el otro — esto preserva la
+    // intención del usuario de "todo desde X" o "todo hasta Y".
+    const f = parseGlobalFiltersFromSearchParams({ from: '2026-01-01' });
+    expect(f.from?.toISOString().slice(0, 10)).toBe('2026-01-01');
     expect(f.to).toBeNull();
   });
 

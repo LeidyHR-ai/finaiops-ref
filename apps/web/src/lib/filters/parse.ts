@@ -12,10 +12,25 @@ function parseValidDate(s: string | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+// Default coherente con el dropdown del PageControlBar (preset 'current_month'):
+// primer día del mes UTC → hoy. Si la URL no trae ?from/?to, materializamos
+// estos valores para que las páginas siempre trabajen con dates concretos y
+// el dropdown del control no mienta sobre el rango efectivamente consultado.
+function currentMonthRange(): { from: Date; to: Date } {
+  const now = new Date();
+  return {
+    from: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
+    to: now,
+  };
+}
+
 export function parseGlobalFiltersFromSearchParams(sp: SearchParamsRaw): GlobalFilters {
   const subs = pickFirst(sp.subs)?.split(',').filter(Boolean) ?? [];
-  const from = parseValidDate(pickFirst(sp.from));
-  const to = parseValidDate(pickFirst(sp.to));
+  const fromRaw = parseValidDate(pickFirst(sp.from));
+  const toRaw = parseValidDate(pickFirst(sp.to));
+  const defaults = !fromRaw && !toRaw ? currentMonthRange() : null;
+  const from = fromRaw ?? defaults?.from ?? null;
+  const to = toRaw ?? defaults?.to ?? null;
   const curRaw = pickFirst(sp.cur);
   const cur = isSupportedCurrency(curRaw) ? curRaw : DEFAULT_CURRENCY;
   return { subs, from, to, cur };

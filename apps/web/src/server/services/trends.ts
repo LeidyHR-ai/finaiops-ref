@@ -62,7 +62,12 @@ function dailyStackColumns(stackBy: StackBy): { gold: string; silver: string } {
       // Gold (daily_spend_fact) solo tiene sub_account_id; el nombre vive en
       // silver_focus_cost. Lo resolvemos vía LEFT JOIN selectivo (ver
       // buildDailyTrendQuery). Silver SÍ tiene SubAccountName como col directa.
-      return { gold: 'sa.SubAccountName', silver: 'SubAccountName' };
+      // COALESCE con el id por si la sub no aparece en silver (eg: factura
+      // histórica de una sub que ya no factura).
+      return {
+        gold: 'COALESCE(sa.SubAccountName, daily_spend_fact.sub_account_id)',
+        silver: 'SubAccountName',
+      };
     case 'region':
       return { gold: 'region_id', silver: 'RegionId' };
     case 'charge_category':
@@ -74,17 +79,21 @@ function monthlyStackColumn(stackBy: StackBy): string {
   // sub_account_name resuelto vía LEFT JOIN con silver en buildMonthlyTrendQuery.
   // region NO existe en monthly_spend_fact → buildMonthlyTrendQuery rutea a
   // silver_focus_cost directo (esta función no se llama en ese caso).
-  if (stackBy === 'sub_account_name') return 'sa.SubAccountName';
+  if (stackBy === 'sub_account_name') {
+    return 'COALESCE(sa.SubAccountName, monthly_spend_fact.sub_account_id)';
+  }
   return stackBy;
 }
 
-// Subquery 1:1 con silver para enriquecer sub_account_id → SubAccountName
-// sin riesgo de explosion. Window 90 días = cubre toda sub que haya facturado
-// recientemente. MAX(name) para colapsar a 1 fila por id.
+// Subquery 1:1 con silver para enriquecer sub_account_id → SubAccountName.
+// Sin window temporal: queremos cubrir subs históricas que aparezcan en gold
+// aunque no hayan facturado recientemente. MAX(name) colapsa a 1 fila por id
+// (un cambio de nombre en una sub se queda con el lexicográficamente mayor —
+// raro en TI724 donde los nombres siguen convención fija; si se vuelve issue
+// se cambia a window function por fecha máxima).
 const SUB_NAME_LOOKUP_JOIN = `LEFT JOIN (
   SELECT SubAccountId, MAX(SubAccountName) AS SubAccountName
   FROM silver_focus_cost
-  WHERE ChargePeriodStart >= DATEADD(day, -90, GETDATE())
   GROUP BY SubAccountId
 ) sa`;
 

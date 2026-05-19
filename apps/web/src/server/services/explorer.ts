@@ -103,13 +103,12 @@ function needsSilverJoin(q: ExplorerQuery): boolean {
 function canServeFromSilverWithJson(q: ExplorerQuery): boolean {
   if (!usesTagDimensions(q)) return false;
   const tagKeyFilter = q.filters.find((f) => f.column === 'tag_key');
-  const hasTagValue = q.filters.some((f) => f.column === 'tag_value') || q.groupBy === 'tag_value';
-  // groupBy=tag_key sin filter tag_key específico requeriría OPENJSON
-  // cross-apply para enumerar todas las keys → fuera de scope MVP.
-  if (q.groupBy === 'tag_key' && (!tagKeyFilter || tagKeyFilter.values.length !== 1)) return false;
-  // tag_value (groupBy o filter) requiere tag_key específico (1 valor) para
-  // saber qué JSON key extraer.
-  if (hasTagValue && (!tagKeyFilter || tagKeyFilter.values.length !== 1)) return false;
+  // Camino B requiere un tag_key específico (exactamente 1 valor) para saber
+  // qué JSON path extraer. Esto aplica a CUALQUIER combinación tag + non-tag:
+  // filter+groupBy tag_value, groupBy=tag_key, etc. Si el usuario eligió
+  // múltiples tag_keys, no podemos colapsarlo a un solo JSON path —
+  // requeriría OPENJSON cross-apply (fuera de scope MVP).
+  if (!tagKeyFilter || tagKeyFilter.values.length !== 1) return false;
   return true;
 }
 
@@ -301,26 +300,36 @@ function buildSilverSql(q: ExplorerQuery): string {
  * Pre-condición: canServeFromSilverWithJson(q) === true. Eso garantiza que
  * exista un filter tag_key con UN valor específico (el JSON path key).
  */
+// El bucket sentinel '_untagged_' representa "recursos sin NINGÚN tag" en las
+// tag tables (`monthly_spend_by_tag`, `daily_spend_by_tag`). En silver no es
+// una key real dentro de Tags_json — son filas donde la col entera está
+// vacía o nula. Predicate para detectarlas desde silver.
+const UNTAGGED_PREDICATE = "(Tags_json IS NULL OR Tags_json = '{}' OR Tags_json = 'null')";
+
 function buildSilverSqlWithJson(q: ExplorerQuery): string {
   const tagKeyFilter = q.filters.find((f) => f.column === 'tag_key');
   const tagValueFilter = q.filters.find((f) => f.column === 'tag_value');
   const nonTagFilters = q.filters.filter((f) => f.column !== 'tag_key' && f.column !== 'tag_value');
-  // tagKeyFilter garantizado por canServeFromSilverWithJson siempre que haya
-  // tag_value en filter o groupBy=tag_value/tag_key.
-  const tagKey = tagKeyFilter?.values[0];
-  const jsonPath = tagKey ? safeJsonPath(tagKey) : null;
+  // canServeFromSilverWithJson garantiza tagKeyFilter con 1 valor.
+  const tagKey = tagKeyFilter!.values[0]!;
+  const isUntagged = tagKey === '_untagged_';
+  const jsonPath = isUntagged ? null : safeJsonPath(tagKey);
   const jsonValueExpr = jsonPath ? `JSON_VALUE(Tags_json, ${jsonPath})` : null;
 
   let groupCol: string;
-  if (q.groupBy === 'tag_value' && jsonValueExpr) {
-    // El bucket sentinel "_untagged_" en las tag tables no aparece en
-    // Tags_json; los recursos sin ese tag salen como NULL. Mostrarlos como
-    // "(untagged)" para consistencia visual con buildTagSql.
-    groupCol = `COALESCE(${jsonValueExpr}, '(untagged)')`;
+  if (q.groupBy === 'tag_value') {
+    if (isUntagged) {
+      // Todos los rows que pasan el WHERE son untagged → categoría única.
+      groupCol = `'(untagged)'`;
+    } else {
+      // El bucket _untagged_ NO aparece en Tags_json (recursos sin esa key
+      // salen como NULL en JSON_VALUE). Lo mostramos como "(untagged)" para
+      // consistencia visual con buildTagSql.
+      groupCol = `COALESCE(${jsonValueExpr}, '(untagged)')`;
+    }
   } else if (q.groupBy === 'tag_key') {
-    // Solo soportado cuando hay filter tag_key específico — todas las filas
-    // del resultado tendrán esa key. Devolvemos el literal para preservar UX.
-    groupCol = `'${tagKey}'`;
+    // Todas las filas del resultado tienen esa key (o son untagged).
+    groupCol = isUntagged ? `'(untagged)'` : `'${tagKey}'`;
   } else if (q.groupBy) {
     groupCol = q.groupBy;
   } else {
@@ -331,7 +340,12 @@ function buildSilverSqlWithJson(q: ExplorerQuery): string {
     `ChargePeriodStart >= '${dateLit(q.from)}'`,
     `ChargePeriodStart <= '${dateLit(q.to)}'`,
   ];
-  if (jsonValueExpr) {
+  if (isUntagged) {
+    // Filter tag_value es semánticamente vacío para untagged (no hay values
+    // dentro del bucket — las filas son recursos sin tag). Lo ignoramos
+    // intencionalmente con un comentario en SQL para ayudar al debug.
+    where.push(UNTAGGED_PREDICATE);
+  } else if (jsonValueExpr) {
     if (tagValueFilter && tagValueFilter.values.length > 0) {
       where.push(`${jsonValueExpr} IN (${quoteList(tagValueFilter.values)})`);
     } else {

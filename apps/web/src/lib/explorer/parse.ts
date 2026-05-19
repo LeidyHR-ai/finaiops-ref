@@ -18,15 +18,16 @@ function safeFilters(s: string | undefined): ExplorerFilter[] {
   try {
     const arr = JSON.parse(s) as unknown;
     if (!Array.isArray(arr)) return [];
-    return arr.filter(
-      (f): f is ExplorerFilter =>
-        typeof f === 'object' &&
-        f !== null &&
-        'column' in f &&
-        typeof (f as ExplorerFilter).column === 'string' &&
-        isFocusColumn((f as ExplorerFilter).column) &&
-        Array.isArray((f as ExplorerFilter).values),
-    );
+    return arr.filter((f): f is ExplorerFilter => {
+      if (typeof f !== 'object' || f === null) return false;
+      const candidate = f as Partial<ExplorerFilter>;
+      if (typeof candidate.column !== 'string') return false;
+      if (!isFocusColumn(candidate.column)) return false;
+      if (!Array.isArray(candidate.values)) return false;
+      if (candidate.values.length === 0) return false;
+      if (!candidate.values.every((v) => typeof v === 'string' && v.length > 0)) return false;
+      return true;
+    });
   } catch {
     return [];
   }
@@ -58,10 +59,20 @@ export function parseExplorerQuery(sp: ExplorerSearchParams): ExplorerQuery {
     : 'month';
   const metric: Metric = first(sp.metric) === 'BilledCost' ? 'BilledCost' : 'EffectiveCost';
   const gbRaw = first(sp.gb);
-  // Default groupBy = 'SubAccountName' para que el primer render muestre el
-  // gasto del mes actual partido por subscription (no un agregado vacío).
-  // Coordinado con use-explorer-state.ts.
-  const groupBy = gbRaw ? (isFocusColumn(gbRaw) ? gbRaw : null) : 'SubAccountName';
+  // Tres estados distintos para groupBy:
+  //   - gbRaw === undefined (no param en URL) → default 'SubAccountName'
+  //   - gbRaw === '' (param presente, vacío)  → null (sin breakdown — el
+  //     usuario eligió explícitamente "(ninguno)" en el select)
+  //   - gbRaw cualquier otro                  → validar como FOCUS column;
+  //     si no es válido, null (sin breakdown)
+  const groupBy =
+    gbRaw === undefined
+      ? 'SubAccountName'
+      : gbRaw === ''
+        ? null
+        : isFocusColumn(gbRaw)
+          ? gbRaw
+          : null;
   const filters = safeFilters(first(sp.filters));
   // Scope subs del PageControlBar (?subs=a,b,c) — se aplica como filter
   // implícito sobre SubAccountId. Si el FilterPanel ya tiene un filter

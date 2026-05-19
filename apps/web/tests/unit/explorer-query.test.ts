@@ -234,6 +234,54 @@ describe('runExplorerQuery — table routing', () => {
     await expect(runExplorerQuery(q)).rejects.toThrow(/caracteres no soportados/);
   });
 
+  it('camino B: rechaza tag_key con MÚLTIPLES valores (necesita 1 solo para JSON path)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'x_ResourceGroupName',
+      filters: [{ column: 'tag_key', values: ['Application_Service', 'Environment'] }],
+    };
+    // Multi-tag_key + dim non-tag NO está soportado (requeriría OPENJSON
+    // cross-apply). El usuario tiene que elegir UN tag_key específico.
+    await expect(runExplorerQuery(q)).rejects.toThrow(/Tag — Dimensión/);
+  });
+
+  it('camino B: tag_key=_untagged_ + groupBy non-tag usa UNTAGGED_PREDICATE', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'x_ResourceGroupName',
+      filters: [{ column: 'tag_key', values: ['_untagged_'] }],
+    };
+    const result = await runExplorerQuery(q);
+    // El SQL debe usar el predicado de tags vacíos, NO JSON_VALUE(... $._untagged_).
+    expect(captured.sql[0]).toContain('Tags_json IS NULL');
+    expect(captured.sql[0]).not.toContain("'$._untagged_'");
+    expect(captured.sql[0]).toContain('x_ResourceGroupName AS category');
+    expect(result.tableUsed).toBe('silver_focus_cost');
+  });
+
+  it('camino B: tag_key=_untagged_ + groupBy tag_value devuelve categoría única "(untagged)"', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'tag_value',
+      filters: [{ column: 'tag_key', values: ['_untagged_'] }],
+    };
+    const result = await runExplorerQuery(q);
+    // Camino A (tag-only) — sigue yendo a tag tables, NO a silver.
+    expect(result.tableUsed).toBe('daily_spend_by_tag');
+  });
+
   it('acepta tag dimensions combinados con SubAccountName via LEFT JOIN con silver', async () => {
     const { runExplorerQuery } = await import('../../src/server/services/explorer');
     const q: ExplorerQuery = {

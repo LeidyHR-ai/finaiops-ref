@@ -1,11 +1,35 @@
-# D-1 undercounting — diagnóstico FINAL + fix (2026-05-19)
+# D-1 undercounting — diagnóstico + plan (2026-05-19, esperando validación 20-may 00:30 UTC)
 
 ## TL;DR
 
-- **No es Azure latency** ni el pipeline mal codeado. Es nuestra config de schedules.
-- **Azure NO permite controlar el time-of-day de los exports vía API** (validado empíricamente).
-- Los 7 exports siguen corriendo a sus horas dispersas (14:08 a 18:46 UTC + ti724pru a 03:42 UTC).
-- **Fix correcto: pipeline a 19:30 UTC** (después del export más tardío). D-1 al 100%, listo 14:30 Colombia.
+- Diagnóstico: 7 exports corren a horas dispersas (14:08–18:46 UTC + ti724pru 03:42 UTC).
+- **PUT con `recurrencePeriod.from = 2026-05-20T00:20:00Z` aplicado a los 7** vía az rest (commit `cea3b43`).
+- Pipeline `dp_post_hub` schedule: **01:00 UTC** (intentado 19:30 después, revertido a 01:00 a sugerencia de sesión `~/FOCUS/` para no saltar conclusiones).
+- **Pendiente validación 20-may ≥ 00:30 UTC**: si Azure respeta el `from` y mueve los exports a 00:20 UTC, problema cerrado sin código nuevo.
+
+## Lo que confirmé empíricamente HOY 19-may (no resuelve la pregunta principal)
+
+1. **POST `/exports/{name}/run` funciona on-demand**: hice POST a `focus-test-export-12k` a las 13:30 UTC → manifest nuevo apareció a 14:03 UTC (~30 min). Util como plan C si A y B fallan.
+2. **DELETE + recreate de `focus-test-export-12k`**: `nextRunTimeEstimate` post-recreate volvió a `2026-05-19T18:00:00Z`. PERO: el `nextRunTimeEstimate` solo refleja el próximo run del recurrence ACTUAL (19-may). El cambio del `from` aplica desde 2026-05-20. **No descarta hipótesis A** — la validación real es mañana 20-may.
+
+## Plan según resultado de validación 20-may 00:30 UTC
+
+### A. Si los 7 exports corren entre 00:20 y 00:30 UTC
+
+- Hipótesis A confirmada. Cero código nuevo.
+- Eliminar el schedule de `dp_post_hub` si quedó duplicado.
+- Cerrar el incidente.
+
+### B. Si los exports siguen dispersos (14:08 a 18:46 UTC + 03:42 UTC)
+
+- Plan B documentado en `~/FOCUS/docs/operations/pending-tasks.md`: DELETE + recreate vía `scripts/setup-cost-management-export.py --daily-from T00:20:00Z`.
+- Después: revalidar 21-may 00:30 UTC.
+
+### C. Si plan B también falla (Azure ignora `from` time-of-day completamente)
+
+- Construir orchestrator `dp_focus_export_trigger` vía Fabric Web activity + ForEach.
+- Prompt durable disponible en `docs/sessions/2026-05-19-export-trigger-pipeline-prompt.md`.
+- Patrón FinOps Hub de Microsoft.
 
 ## Por qué pasaba el undercount
 

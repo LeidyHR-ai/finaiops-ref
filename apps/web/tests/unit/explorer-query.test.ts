@@ -249,6 +249,24 @@ describe('runExplorerQuery — table routing', () => {
     await expect(runExplorerQuery(q)).rejects.toThrow(/Tag — Dimensión/);
   });
 
+  it('camino B: tag_key=_untagged_ + filter tag_value es rechazado (contrato incoherente)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'x_ResourceGroupName',
+      filters: [
+        { column: 'tag_key', values: ['_untagged_'] },
+        { column: 'tag_value', values: ['AI-Testing'] },
+      ],
+    };
+    // Las filas untagged no tienen tag_value — aplicar el filter sería
+    // ignorarlo silenciosamente. Error explícito en su lugar.
+    await expect(runExplorerQuery(q)).rejects.toThrow(/no aplica/);
+  });
+
   it('camino B: tag_key=_untagged_ + groupBy non-tag usa UNTAGGED_PREDICATE', async () => {
     const { runExplorerQuery } = await import('../../src/server/services/explorer');
     const q: ExplorerQuery = {
@@ -295,9 +313,30 @@ describe('runExplorerQuery — table routing', () => {
     const result = await runExplorerQuery(q);
     expect(captured.sql[0]).toContain('FROM daily_spend_by_tag t LEFT JOIN');
     expect(captured.sql[0]).toContain('silver_focus_cost');
-    expect(captured.sql[0]).toContain('sa.SubAccountName AS category');
+    // COALESCE para no perder filas cuando una sub histórica no tiene name
+    // resuelto en silver (post-fix Codex round 2).
+    expect(captured.sql[0]).toMatch(
+      /COALESCE\(sa\.SubAccountName, t\.sub_account_id\) AS category/,
+    );
     expect(captured.sql[0]).toContain("t.tag_key IN ('Application_Service')");
     expect(result.tableUsed).toBe('daily_spend_by_tag');
+  });
+
+  it('buildTagSql lookup de SubAccountName SIN window 90d (post-fix Codex round 2)', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2025-01-01T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'month',
+      metric: 'EffectiveCost',
+      groupBy: 'SubAccountName',
+      filters: [{ column: 'tag_key', values: ['Application_Service'] }],
+    };
+    await runExplorerQuery(q);
+    // El subquery NO debe contener DATEADD(day, -90, ...) — se removió para
+    // cubrir subs históricas que aparecen en monthly_spend_by_tag pero no
+    // han facturado en los últimos 90 días.
+    expect(captured.sql[0]).not.toMatch(/DATEADD\(day, -90/);
   });
 
   it('acepta tag dimensions combinados con SubAccountId (mapeado a sub_account_id)', async () => {

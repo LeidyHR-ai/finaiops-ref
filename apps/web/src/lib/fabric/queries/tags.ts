@@ -37,6 +37,18 @@ function escape(s: string): string {
   return s.replace(/'/g, "''");
 }
 
+// Mismo guard que apps/web/src/server/services/explorer.ts:safeJsonPath —
+// los tag keys reales de TI724 son alfanuméricos + underscore/guion.
+const TAG_KEY_SAFE_RE = /^[A-Za-z0-9_-]+$/;
+function safeJsonPath(key: string): string {
+  if (!TAG_KEY_SAFE_RE.test(key)) {
+    throw new Error(
+      `Tag key "${key}" contiene caracteres no soportados (solo letras, números, guiones bajos y guiones medios).`,
+    );
+  }
+  return `'$.${key}'`;
+}
+
 function firstOfMonth(d = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 }
@@ -99,57 +111,41 @@ export async function getCoverageByService(
   tagKey: string,
   f: Omit<TagFilters, 'tagKey'> = {},
 ): Promise<CoverageByServiceRow[]> {
-  // monthly_spend_by_tag does NOT have service_category in the actual schema.
-  // We aggregate by tag presence and join service_category from monthly_spend_fact.
+  // Cobertura REAL por service_category. Versión anterior usaba
+  // monthly_spend_by_tag (que no tiene service_category) y aplicaba un ratio
+  // global a cada categoría — todas heredaban el mismo coverage_pct, lo que
+  // hacía imposible identificar qué servicios estaban peor taggeados.
+  //
+  // Solución: silver_focus_cost tiene ServiceCategory + Tags_json (desde la
+  // sesión paralela ~/FOCUS/ commit 9608a96). Calculamos tagged/untagged per
+  // categoría con JSON_VALUE(Tags_json, '$.<tagKey>'). Más caro que la tag
+  // table (silver es row-level) pero matemáticamente correcto.
   const filters = withDefaultMonthlyRange(f);
+  const jsonPath = safeJsonPath(tagKey);
   const subFilter = filters.subAccountIds?.length
-    ? `AND sub_account_id IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
+    ? `AND SubAccountId IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
     : '';
-  const subFilterT = filters.subAccountIds?.length
-    ? `AND t.sub_account_id IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
-    : '';
-  const fromClause = filters.from ? `AND billing_month >= '${dateLitMonth(filters.from)}'` : '';
-  const toClause = filters.to ? `AND billing_month <= '${dateLitMonth(filters.to)}'` : '';
-  const fromClauseT = filters.from ? `AND t.billing_month >= '${dateLitMonth(filters.from)}'` : '';
-  const toClauseT = filters.to ? `AND t.billing_month <= '${dateLitMonth(filters.to)}'` : '';
-  // billing_currency is now present on both monthly_spend_fact and monthly_spend_by_tag.
+  const fromClause = filters.from ? `AND ChargePeriodStart >= '${dateLit(filters.from)}'` : '';
+  const toClause = filters.to ? `AND ChargePeriodStart <= '${dateLit(filters.to)}'` : '';
   const currencyClause = filters.currency
-    ? `AND billing_currency = '${escape(filters.currency)}'`
-    : '';
-  const currencyClauseT = filters.currency
-    ? `AND t.billing_currency = '${escape(filters.currency)}'`
+    ? `AND BillingCurrency = '${escape(filters.currency)}'`
     : '';
   return fabricQuery<CoverageByServiceRow>(`
     WITH spend_by_cat AS (
-      SELECT service_category, SUM(billed_cost) AS total_cost
-      FROM monthly_spend_fact
-      WHERE 1=1 ${fromClause} ${toClause} ${subFilter} ${currencyClause}
-      GROUP BY service_category
-    ),
-    tagged_per_sub AS (
-      SELECT t.sub_account_id,
-             SUM(CASE WHEN t.tag_key = '_untagged_' THEN 0 ELSE t.billed_cost END) AS tagged_cost,
-             SUM(CASE WHEN t.tag_key = '_untagged_' THEN t.billed_cost ELSE 0 END) AS untagged_cost
-      FROM monthly_spend_by_tag t
-      WHERE t.tag_key IN ('${escape(tagKey)}', '_untagged_')
-        ${fromClauseT}
-        ${toClauseT}
-        ${subFilterT}
-        ${currencyClauseT}
-      GROUP BY t.sub_account_id
-    ),
-    totals AS (
       SELECT
-        SUM(tagged_cost) AS tagged_cost,
-        SUM(untagged_cost) AS untagged_cost
-      FROM tagged_per_sub
+        ServiceCategory AS service_category,
+        SUM(CASE WHEN JSON_VALUE(Tags_json, ${jsonPath}) IS NOT NULL THEN BilledCost ELSE 0 END) AS tagged_cost,
+        SUM(CASE WHEN JSON_VALUE(Tags_json, ${jsonPath}) IS NULL THEN BilledCost ELSE 0 END) AS untagged_cost
+      FROM silver_focus_cost
+      WHERE 1=1 ${fromClause} ${toClause} ${subFilter} ${currencyClause}
+      GROUP BY ServiceCategory
     )
     SELECT
-      cat.service_category,
-      ROUND(cat.total_cost * (totals.tagged_cost / NULLIF(totals.tagged_cost + totals.untagged_cost, 0)), 2) AS tagged_cost,
-      ROUND(cat.total_cost * (totals.untagged_cost / NULLIF(totals.tagged_cost + totals.untagged_cost, 0)), 2) AS untagged_cost,
-      ROUND(100.0 * (totals.tagged_cost / NULLIF(totals.tagged_cost + totals.untagged_cost, 0)), 2) AS coverage_pct
-    FROM spend_by_cat cat CROSS JOIN totals
+      service_category,
+      ROUND(tagged_cost, 2) AS tagged_cost,
+      ROUND(untagged_cost, 2) AS untagged_cost,
+      ROUND(100.0 * tagged_cost / NULLIF(tagged_cost + untagged_cost, 0), 2) AS coverage_pct
+    FROM spend_by_cat
     ORDER BY coverage_pct
   `);
 }

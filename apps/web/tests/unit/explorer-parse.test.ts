@@ -61,6 +61,42 @@ describe('parseExplorerQuery — safeFilters validation', () => {
   });
 });
 
+describe('parseExplorerQuery — safeFilters defensive limits', () => {
+  it('descarta filter con value de longitud excesiva (>256 chars)', () => {
+    const huge = 'x'.repeat(300);
+    const q = parseExplorerQuery({
+      filters: JSON.stringify([{ column: 'ServiceName', values: ['Compute', huge] }]),
+    });
+    expect(q.filters).toEqual([]);
+  });
+
+  it('descarta filter con values > 200 elementos', () => {
+    const tooMany = Array.from({ length: 201 }, (_, i) => `v${i}`);
+    const q = parseExplorerQuery({
+      filters: JSON.stringify([{ column: 'ServiceName', values: tooMany }]),
+    });
+    expect(q.filters).toEqual([]);
+  });
+
+  it('trunca a 20 filters cuando se reciben más', () => {
+    const many = Array.from({ length: 25 }, () => ({
+      column: 'ServiceName',
+      values: ['x'],
+    }));
+    const q = parseExplorerQuery({ filters: JSON.stringify(many) });
+    expect(q.filters.length).toBe(20);
+  });
+
+  it('descarta JSON string > 64KB', () => {
+    const huge = 'x'.repeat(70 * 1024);
+    const q = parseExplorerQuery({
+      filters: JSON.stringify([{ column: 'ServiceName', values: [huge] }]),
+    });
+    // JSON length > 64KB → safeFilters retorna [] sin parsear.
+    expect(q.filters).toEqual([]);
+  });
+});
+
 describe('parseExplorerQuery — subs scope injection', () => {
   it('?subs=a,b se inyecta como filter SubAccountId', () => {
     const q = parseExplorerQuery({ subs: 'a,b' });

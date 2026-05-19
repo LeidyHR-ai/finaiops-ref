@@ -13,21 +13,38 @@ function parseDate(s: string | undefined): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+// Límites defensivos contra URLs malformadas que podrían generar SQL gigante,
+// parseo de JSON pesado o DoS. Cifras conservadoras — TI724 prod usa <5
+// filtros, <50 values cada uno, strings <100 chars.
+const MAX_FILTERS = 20;
+const MAX_VALUES_PER_FILTER = 200;
+const MAX_VALUE_LENGTH = 256;
+
 function safeFilters(s: string | undefined): ExplorerFilter[] {
   if (!s) return [];
+  // Hard cap sobre el string del JSON antes de parsear para evitar bombs.
+  if (s.length > 64 * 1024) return [];
   try {
     const arr = JSON.parse(s) as unknown;
     if (!Array.isArray(arr)) return [];
-    return arr.filter((f): f is ExplorerFilter => {
+    const valid = arr.filter((f): f is ExplorerFilter => {
       if (typeof f !== 'object' || f === null) return false;
       const candidate = f as Partial<ExplorerFilter>;
       if (typeof candidate.column !== 'string') return false;
       if (!isFocusColumn(candidate.column)) return false;
       if (!Array.isArray(candidate.values)) return false;
       if (candidate.values.length === 0) return false;
-      if (!candidate.values.every((v) => typeof v === 'string' && v.length > 0)) return false;
+      if (candidate.values.length > MAX_VALUES_PER_FILTER) return false;
+      if (
+        !candidate.values.every(
+          (v) => typeof v === 'string' && v.length > 0 && v.length <= MAX_VALUE_LENGTH,
+        )
+      ) {
+        return false;
+      }
       return true;
     });
+    return valid.slice(0, MAX_FILTERS);
   } catch {
     return [];
   }

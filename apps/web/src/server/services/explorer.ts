@@ -109,6 +109,13 @@ function canServeFromSilverWithJson(q: ExplorerQuery): boolean {
   // múltiples tag_keys, no podemos colapsarlo a un solo JSON path —
   // requeriría OPENJSON cross-apply (fuera de scope MVP).
   if (!tagKeyFilter || tagKeyFilter.values.length !== 1) return false;
+  // tag_key='_untagged_' + filter tag_value es incoherente: las filas untagged
+  // (Tags_json IS NULL/'{}') no tienen tag_value. Rechazar explícitamente para
+  // no aplicar un filtro silenciosamente ignorado.
+  if (tagKeyFilter.values[0] === '_untagged_') {
+    const tagValueFilter = q.filters.find((f) => f.column === 'tag_value');
+    if (tagValueFilter) return false;
+  }
   return true;
 }
 
@@ -235,11 +242,16 @@ function buildTagSql(
   // sentinel "_untagged_" por la etiqueta "(untagged)" visible al usuario.
   // La fila untagged real tiene tag_key='_untagged_' y tag_value='' — ambas
   // se muestran feas (un blank o un guión bajo) en charts/tablas. Wrap con
-  // CASE solo cuando tiene sentido (groupBy es tag_key o tag_value);
-  // SubAccountName / BillingCurrency mantienen su valor literal.
+  // CASE solo cuando tiene sentido (groupBy es tag_key o tag_value).
+  // Para SubAccountName: COALESCE con sub_account_id para no perder filas
+  // cuyo nombre no se haya resuelto en silver (sub histórica sin facturación
+  // reciente en el window del LEFT JOIN).
   const resolveGroupBy = (logical: string): string => {
     if (logical === 'tag_key' || logical === 'tag_value') {
       return `CASE WHEN ${t}tag_key = '_untagged_' THEN '(untagged)' ELSE ${resolveCol(logical)} END`;
+    }
+    if (logical === 'SubAccountName') {
+      return `COALESCE(sa.SubAccountName, ${t}sub_account_id)`;
     }
     return resolveCol(logical);
   };
@@ -254,11 +266,16 @@ function buildTagSql(
   }
   const groupClause = q.groupBy ? `, ${groupCol}` : '';
 
+  // Subquery sin window temporal — cubrimos subs históricas que aparezcan
+  // en tag tables aunque no hayan facturado recientemente. MAX(name) colapsa
+  // a 1 fila por id (un cambio de nombre toma el lexicográficamente mayor,
+  // raro en TI724 — si se vuelve issue, cambiar a window function por
+  // fecha máxima). El COALESCE con sub_account_id se aplica en resolveGroupBy
+  // para mantener el id como fallback legible si silver no tiene la sub.
   const fromClause = useJoin
     ? `${table} t LEFT JOIN (
         SELECT SubAccountId, MAX(SubAccountName) AS SubAccountName
         FROM silver_focus_cost
-        WHERE ChargePeriodStart >= DATEADD(day, -90, GETDATE())
         GROUP BY SubAccountId
       ) sa ON sa.SubAccountId = t.sub_account_id`
     : table;
@@ -409,7 +426,19 @@ export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult
       sql = buildSilverSqlWithJson(q);
       tableUsed = 'silver_focus_cost';
     } else {
-      // Sin filter tag_key específico no podemos extraer la key desde el JSON.
+      // Distinguir el caso de error para guiar al usuario.
+      const tagKeyFilter = q.filters.find((f) => f.column === 'tag_key');
+      const tagValueFilter = q.filters.find((f) => f.column === 'tag_value');
+      if (
+        tagKeyFilter &&
+        tagKeyFilter.values.length === 1 &&
+        tagKeyFilter.values[0] === '_untagged_' &&
+        tagValueFilter
+      ) {
+        throw new Error(
+          `Cuando filtrás por "sin tag" (Tag — Dimensión = _untagged_), el filtro Tag — Valor no aplica (los recursos sin tag no tienen valor). Quitá el filtro Tag — Valor.`,
+        );
+      }
       throw new Error(
         `Para combinar tags con otras dimensiones (ServiceName, RegionId, x_ResourceGroupName, etc.), agregá un filtro de "Tag — Dimensión" con UN solo valor (ej: Application_Service). Eso le dice al Explorer qué tag extraer del recurso.`,
       );

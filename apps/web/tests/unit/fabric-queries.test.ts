@@ -108,11 +108,26 @@ describe('tags queries', () => {
     expect(captured.sql[0]).toMatch(/billing_month <= '2026-05-01'/);
   });
 
-  it('getCoverageByService computes coverage_pct expression', async () => {
+  it('getCoverageByService computes coverage_pct per service_category (silver + JSON_VALUE)', async () => {
     const { getCoverageByService } = await import('../../src/lib/fabric/queries/tags');
-    await getCoverageByService('Application', { from: new Date('2026-04-01'), currency: 'USD' });
+    await getCoverageByService('Application_Service', {
+      from: new Date('2026-04-01'),
+      currency: 'USD',
+    });
+    // Post-fix Codex round 2: la query ahora va a silver_focus_cost con
+    // JSON_VALUE(Tags_json, '$.<tagKey>') para cobertura REAL por categoría
+    // (antes aplicaba el % global a cada categoría → todas heredaban el mismo).
+    expect(captured.sql[0]).toMatch(/FROM silver_focus_cost/);
+    expect(captured.sql[0]).toMatch(/JSON_VALUE\(Tags_json, '\$\.Application_Service'\)/);
+    expect(captured.sql[0]).toMatch(/GROUP BY ServiceCategory/);
     expect(captured.sql[0]).toMatch(/coverage_pct/);
-    expect(captured.sql[0]).toMatch(/_untagged_/);
-    expect(captured.sql[0]).toMatch(/billing_currency = 'USD'/);
+    expect(captured.sql[0]).toMatch(/BillingCurrency = 'USD'/);
+  });
+
+  it('getCoverageByService rechaza tagKey con caracteres no soportados (SQL injection guard)', async () => {
+    const { getCoverageByService } = await import('../../src/lib/fabric/queries/tags');
+    await expect(getCoverageByService("foo'); DROP TABLE x;--", {})).rejects.toThrow(
+      /caracteres no soportados/,
+    );
   });
 });

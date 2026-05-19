@@ -30,6 +30,30 @@ describe('guardSql', () => {
     if (r.ok) expect(r.sql).toMatch(/SELECT TOP/);
   });
 
+  it('caps TOP a maxRows si el modelo declara un valor más alto (fabric)', () => {
+    const r = guardSql('SELECT TOP 1000000000 service_name FROM monthly_spend_fact', {
+      target: 'fabric',
+      maxRows: 5000,
+    });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.sql).toMatch(/TOP 5000/);
+      expect(r.sql).not.toMatch(/TOP 1000000000/);
+    }
+  });
+
+  it('caps LIMIT a maxRows si el modelo declara un valor más alto (app)', () => {
+    const r = guardSql('SELECT id FROM users LIMIT 1000000000', {
+      target: 'app',
+      maxRows: 1000,
+    });
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.sql).toMatch(/LIMIT 1000\b/);
+      expect(r.sql).not.toMatch(/LIMIT 1000000000/);
+    }
+  });
+
   it('accepts monthly_carbon_per_spend as a current Fabric gold table', () => {
     const r = guardSql('SELECT billing_month FROM monthly_carbon_per_spend', {
       target: 'fabric',

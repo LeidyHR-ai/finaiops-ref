@@ -79,11 +79,29 @@ export function guardSql(sql: string, opts: GuardOptions): GuardResult {
 
   const maxRows = opts.maxRows ?? 100_000;
   let safeSql = sql.trim();
-  if (opts.target === 'fabric' && !/\btop\s+\d+/i.test(safeSql)) {
-    safeSql = safeSql.replace(/^select\s+/i, `SELECT TOP ${maxRows} `);
+  if (opts.target === 'fabric') {
+    // Enforce TOP <= maxRows. Si el modelo generó SELECT TOP 1000000000 ...,
+    // lo reemplazamos por el cap. Si no hay TOP, lo inyectamos.
+    const topMatch = safeSql.match(/\btop\s+(\d+)/i);
+    if (topMatch) {
+      const declared = Number(topMatch[1]);
+      if (Number.isFinite(declared) && declared > maxRows) {
+        safeSql = safeSql.replace(/\btop\s+\d+/i, `TOP ${maxRows}`);
+      }
+    } else {
+      safeSql = safeSql.replace(/^select\s+/i, `SELECT TOP ${maxRows} `);
+    }
   }
-  if (opts.target === 'app' && !/\blimit\s+\d+/i.test(safeSql)) {
-    safeSql = safeSql.replace(/;?\s*$/, ` LIMIT ${maxRows}`);
+  if (opts.target === 'app') {
+    const limitMatch = safeSql.match(/\blimit\s+(\d+)/i);
+    if (limitMatch) {
+      const declared = Number(limitMatch[1]);
+      if (Number.isFinite(declared) && declared > maxRows) {
+        safeSql = safeSql.replace(/\blimit\s+\d+/i, `LIMIT ${maxRows}`);
+      }
+    } else {
+      safeSql = safeSql.replace(/;?\s*$/, ` LIMIT ${maxRows}`);
+    }
   }
   return { ok: true, sql: safeSql };
 }

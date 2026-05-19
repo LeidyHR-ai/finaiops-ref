@@ -4,8 +4,7 @@ import type { ToolDefinition } from './types';
 
 export const proposeChartTool: ToolDefinition = {
   name: 'propose_chart',
-  description:
-    'Render a previously fetched query result as a chart. Use after run_focus_query or run_app_query.',
+  description: 'Render a previously fetched query result as a chart. Use after run_focus_query.',
   input_schema: {
     type: 'object',
     properties: {

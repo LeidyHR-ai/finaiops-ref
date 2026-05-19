@@ -410,6 +410,22 @@ export async function runExplorerQuery(q: ExplorerQuery): Promise<ExplorerResult
   let tableUsed: QueryTable;
 
   if (usesTagDimensions(q)) {
+    // Validación temprana: tag_key='_untagged_' + filter tag_value es
+    // incoherente sin importar la ruta. Si llega a buildTagSql (camino A
+    // tag-only) genera silenciosamente 0 filas; si llega a Camino B también
+    // se rechaza. Rechazo antes del routing para mensaje único.
+    const tagKeyFilter = q.filters.find((f) => f.column === 'tag_key');
+    const tagValueFilter = q.filters.find((f) => f.column === 'tag_value');
+    if (
+      tagKeyFilter &&
+      tagKeyFilter.values.length === 1 &&
+      tagKeyFilter.values[0] === '_untagged_' &&
+      tagValueFilter
+    ) {
+      throw new Error(
+        `Cuando filtrás por "sin tag" (Tag — Dimensión = _untagged_), el filtro Tag — Valor no aplica (los recursos sin tag no tienen valor). Quitá el filtro Tag — Valor.`,
+      );
+    }
     if (canServeFromTagTables(q)) {
       // Caso puro tag (todas las cols disponibles en tag tables) → ruta
       // eficiente vía monthly_spend_by_tag / daily_spend_by_tag.

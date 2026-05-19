@@ -16,7 +16,8 @@ Granularity: one row per cost line; full history; all Azure charges. Columns are
 - CommitmentDiscountCategory (string), CommitmentDiscountId (string), CommitmentDiscountName (string), CommitmentDiscountStatus (string), CommitmentDiscountType (string)
 - CapacityReservationId (string), CapacityReservationStatus (string)
 - SkuId (string), SkuPriceId (string)
-- Tags (MapType; NOT queryable from T-SQL; use monthly_spend_by_tag for tag analysis)
+- Tags (MapType; NOT queryable from T-SQL — use Tags_json or monthly_spend_by_tag)
+- Tags_json (NVARCHAR(MAX); JSON serialization of Tags. Queryable from T-SQL via JSON_VALUE. Ej: JSON_VALUE(Tags_json, '$.Application_Service') = 'AI-Testing'. Para detectar recursos sin tag: Tags_json IS NULL OR Tags_json = '{}' OR Tags_json = 'null')
 Optional FOCUS columns above are backfilled as typed nulls when Cost Management omits them.
 
 ## daily_spend_fact

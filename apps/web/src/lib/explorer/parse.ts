@@ -20,7 +20,9 @@ const MAX_FILTERS = 20;
 const MAX_VALUES_PER_FILTER = 200;
 const MAX_VALUE_LENGTH = 256;
 
-function safeFilters(s: string | undefined): ExplorerFilter[] {
+// Exportado para que /api/explorer/dimensions y /api/explorer/export usen
+// la misma validación/caps que parseExplorerQuery — evita bypass del round 2.
+export function safeFilters(s: string | undefined): ExplorerFilter[] {
   if (!s) return [];
   // Hard cap sobre el string del JSON antes de parsear para evitar bombs.
   if (s.length > 64 * 1024) return [];

@@ -249,6 +249,25 @@ describe('runExplorerQuery — table routing', () => {
     await expect(runExplorerQuery(q)).rejects.toThrow(/Tag — Dimensión/);
   });
 
+  it('tag-only: tag_key=_untagged_ + filter tag_value + groupBy tag_value → rechazado tempranamente', async () => {
+    const { runExplorerQuery } = await import('../../src/server/services/explorer');
+    const q: ExplorerQuery = {
+      from: new Date('2026-04-12T00:00:00Z'),
+      to: new Date('2026-05-12T00:00:00Z'),
+      granularity: 'day',
+      metric: 'EffectiveCost',
+      groupBy: 'tag_value',
+      filters: [
+        { column: 'tag_key', values: ['_untagged_'] },
+        { column: 'tag_value', values: ['AI-Testing'] },
+      ],
+    };
+    // Antes del fix round 3, este caso pasaba por canServeFromTagTables y
+    // buildTagSql generaba 0 filas silenciosamente. Ahora el check temprano
+    // (antes del routing) rechaza con mensaje útil sin importar la ruta.
+    await expect(runExplorerQuery(q)).rejects.toThrow(/no aplica/);
+  });
+
   it('camino B: tag_key=_untagged_ + filter tag_value es rechazado (contrato incoherente)', async () => {
     const { runExplorerQuery } = await import('../../src/server/services/explorer');
     const q: ExplorerQuery = {

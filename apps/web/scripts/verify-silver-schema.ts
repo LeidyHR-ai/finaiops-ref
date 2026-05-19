@@ -81,6 +81,14 @@ const FOCUS_POST_1_0_R2 = new Set([
 
 const TAGS_BY_DESIGN_MISSING = 'Tags';
 
+// Tags_json deployado por sesión paralela ~/FOCUS/ (commit 9608a96, 2026-05-18).
+// Es una col extension (no FOCUS standard) que serializa Tags MapType a JSON
+// string para ser queryable desde T-SQL. Camino B del Explorer y la query
+// nueva de coverage by service (lib/fabric/queries/tags.ts:getCoverageByService)
+// dependen de esta col — si rollback del pipeline o cambio de schema, ambas
+// features fallan. Por eso el verifier la marca como REQUIRED.
+const TAGS_JSON_REQUIRED = 'Tags_json';
+
 async function main() {
   const rows = await fabricQuery<ColumnRow>(
     `SELECT COLUMN_NAME, DATA_TYPE, IS_NULLABLE
@@ -126,7 +134,15 @@ async function main() {
     unclassified.forEach((c) => console.log(`  ? ${c}`));
   }
 
+  const tagsJsonPresent = present.has(TAGS_JSON_REQUIRED);
+  console.log(
+    `\nContrato runtime: ${TAGS_JSON_REQUIRED} ${tagsJsonPresent ? '✓ presente' : '✗ FALTA (rompe Explorer camino B y Tag Quality coverage)'}`,
+  );
+
   await closeFabricPool();
+  if (!tagsJsonPresent) {
+    process.exitCode = 1;
+  }
 }
 
 main().catch((e) => {

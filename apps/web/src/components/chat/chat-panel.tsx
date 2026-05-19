@@ -143,7 +143,7 @@ export function ChatPanel({ conversationId }: ChatPanelProps) {
               const result = parsed.data.result;
               if (!result || result.error) continue;
               if (
-                (parsed.data.name === 'run_focus_query' || parsed.data.name === 'run_app_query') &&
+                parsed.data.name === 'run_focus_query' &&
                 result.label &&
                 Array.isArray(result.rows)
               ) {

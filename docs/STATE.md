@@ -44,14 +44,15 @@ _(2026-05-15 cerraron los dos P0 anteriores: bump de GitHub Actions para Node 24
 
 ## Capa de datos (Fabric)
 
-| Recurso                    | Valor actual                                                                                          |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Workspace Fabric           | **`ws-finaiops-prod`** (id `1ac3ca9d-f4ee-4a69-ab46-3a515ba67a12`)                                    |
-| Lakehouse                  | `lh_focus_data` (id `aeb24030-b117-42e0-aac6-d08b07cf63ac`)                                           |
-| SQL Endpoint               | `p3ujib3glrcuvkb5nr3vvcjxqu-txfmggxo6ruuvk2ghjivxjt2ci.datawarehouse.fabric.microsoft.com`            |
-| Pipeline FOCUS que escribe | `dp_post_hub` (id `687115d7-0241-4bb9-9a20-b7cb619c4fe4`), daily 06:00 UTC                            |
-| Service Principal lector   | `sp_kpi_reader_test` (clientId `e8aeabf7-b60c-4816-b190-61de876d2857`), rol Viewer sobre el workspace |
-| Tenant                     | `0794e87e-5c66-4a45-a83d-6c775a893785`                                                                |
+| Recurso                    | Valor actual                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Workspace Fabric           | **`ws-finaiops-prod`** (id `1ac3ca9d-f4ee-4a69-ab46-3a515ba67a12`)                                      |
+| Lakehouse                  | `lh_focus_data` (id `aeb24030-b117-42e0-aac6-d08b07cf63ac`)                                             |
+| SQL Endpoint               | `p3ujib3glrcuvkb5nr3vvcjxqu-txfmggxo6ruuvk2ghjivxjt2ci.datawarehouse.fabric.microsoft.com`              |
+| Pipeline FOCUS que escribe | `dp_post_hub` (id `687115d7-0241-4bb9-9a20-b7cb619c4fe4`), daily 06:00 UTC                              |
+| Service Principal lector   | `sp_kpi_reader_test` (clientId `e8aeabf7-b60c-4816-b190-61de876d2857`), rol Viewer sobre el workspace   |
+| Tenant                     | `0794e87e-5c66-4a45-a83d-6c775a893785`                                                                  |
+| Azure CM export (FOCUS)    | Storage `focusdevlanding/focus-test/exports/focus-test-export/YYYYMMDD-YYYYMMDD/`, Daily MTD ~17:23 UTC |
 
 **Dialecto FOCUS:** Azure CM (mezcla de v1.0 + renombres v1.3 + adds v1.2). NO es "1.0 estricto" — Azure ya exporta cosas post-v1.0. v1.1 no figura porque no fue adoptado comercialmente por ningún CSP. Realidad medida 2026-05-15 con `apps/web/scripts/verify-silver-schema.ts`:
 

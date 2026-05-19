@@ -32,6 +32,33 @@ a) **El export de FOCUS corre antes de lo necesario** — Azure CM aún no termi
 b) **El pipeline `~/FOCUS/` carga en tiempo no acorde** — corre la ingesta antes de que el export esté listo, o no re-procesa días anteriores.
 c) **Ambos.**
 
+## Diagnóstico cerrado 2026-05-18 (sanity + inspección storage)
+
+**Sanity SQL vs prod TI724:**
+
+- D-1 (2026-05-18) reporta $71.33 vs $159.61 baseline (mismo weekday hace 2 semanas) = **44.7%** → undercount ~55%.
+- D-2 a D-12 son consistentes (~100-110% baseline) — el undercount es ESPECÍFICO de D-1.
+- Categorías afectadas: todas. Compute 47%, Storage 35%, Management 11%, Other 38%, etc.
+
+**Azure CM export (descubierto via `az storage` CLI):**
+
+- Storage: `focusdevlanding/focus-test/exports/focus-test-export/YYYYMMDD-YYYYMMDD/`.
+- Tipo: **Daily MTD** (cada día reescribe TODO el mes en curso, no append).
+- Schedule: diario ~17:23 UTC. 18 corridas consistentes en mayo (verificadas).
+- Última corrida: `2026-05-18T17:23:53 UTC`.
+- El export tiene la data actualizada (incluye charges retroactivos que Azure recalcula).
+
+**Pipeline `dp_post_hub`:**
+
+- Schedule: diario 06:00 UTC (12h después del último export del día anterior).
+- Pattern de ingesta: a confirmar en sesión paralela `~/FOCUS/` con el prompt `docs/sessions/2026-05-18-d-minus-1-pipeline-inspection-prompt.md`.
+
+**Conclusión técnica (hipótesis b confirmada parcialmente):**
+
+El export FOCUS está correctamente configurado y tiene la data fresca. El undercount es del lado del pipeline: **probablemente solo procesa el día nuevo (D-1) y NO re-procesa días anteriores** cuando Azure exporta charges retroactivos al día siguiente. El pipeline change necesario es: hacer MERGE / UPSERT del mes en curso completo en cada corrida, no solo INSERT del día nuevo.
+
+Hipótesis (a) descartada: el export funciona OK.
+
 ## Diagnóstico (pasos para confirmar cuál aplica)
 
 ### 1. ¿Cuándo corre el Azure CM export?

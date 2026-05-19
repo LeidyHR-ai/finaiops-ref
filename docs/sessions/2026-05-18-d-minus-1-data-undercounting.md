@@ -53,11 +53,33 @@ c) **Ambos.**
 - Schedule: diario 06:00 UTC (12h después del último export del día anterior).
 - Pattern de ingesta: a confirmar en sesión paralela `~/FOCUS/` con el prompt `docs/sessions/2026-05-18-d-minus-1-pipeline-inspection-prompt.md`.
 
-**Conclusión técnica (hipótesis b confirmada parcialmente):**
+**Conclusión técnica corregida (post-revisión de Juan 2026-05-18):**
 
-El export FOCUS está correctamente configurado y tiene la data fresca. El undercount es del lado del pipeline: **probablemente solo procesa el día nuevo (D-1) y NO re-procesa días anteriores** cuando Azure exporta charges retroactivos al día siguiente. El pipeline change necesario es: hacer MERGE / UPSERT del mes en curso completo en cada corrida, no solo INSERT del día nuevo.
+Diagnóstico ANTERIOR equivocado: asumí que el bug era latencia upstream de Azure CM. **El bug real es nuestra config — los 7 exports per-sub corren a horas COMPLETAMENTE distintas:**
 
-Hipótesis (a) descartada: el export funciona OK.
+| Sub                 | Última corrida UTC (2026-05-18) |
+| ------------------- | ------------------------------- |
+| 12K                 | 14:08                           |
+| TI724-AI-PRUEBAS    | 15:41                           |
+| TI724-AI-PRODUCCION | 15:54                           |
+| TI724-PRODUCCION    | 17:16                           |
+| FinOps              | 17:23                           |
+| CLIENTES-PRODUCCION | 18:46                           |
+| TI724-PRUEBAS       | 03:42 (del día siguiente)       |
+
+Spread ~14h. El pipeline corre 06:00 UTC ingiriendo un patchwork: algunas subs con data del 14:08 UTC (apenas media jornada efectiva del día UTC en curso), otras con data del 03:42 del día siguiente (más completa). Resultado: D-1 al 48% en agregado porque algunas subs capturaron muy poco.
+
+El pipeline `02_load_silver.py` está bien hecho (overwrite + dedup keep-newest + monthly-over-daily priority). El bug es UPSTREAM en nuestra configuración de los schedules de exports, NO en Azure.
+
+**Fix correcto (propuesto por Juan):**
+
+- Sincronizar TODOS los 7 exports a hora coherente: **00:20 UTC** (20 min después de medianoche UTC, cuando Azure cerró el día UTC).
+- Pipeline `dp_post_hub` corre 40 min después: **01:00 UTC** (en vez de 06:00 UTC).
+- Resultado: data D-1 lista a las ~01:30 UTC = 20:30 Colombia del día anterior. Mucho antes del 6-7 AM Colombia que era el target original.
+
+Hipótesis (a) parcialmente correcta: el export NO está mal por Azure, está mal por NUESTRA config (timing).
+Hipótesis (b) parcialmente correcta: el pipeline está bien técnicamente, está mal por su schedule arbitrario.
+Hipótesis (c): la verdadera — config nuestra en AMBOS lados.
 
 ## Diagnóstico (pasos para confirmar cuál aplica)
 

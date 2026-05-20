@@ -16,16 +16,19 @@
 
 ### A. Si los 7 exports corren entre 00:20 y 00:30 UTC
 
-- Hipótesis A confirmada. Cero código nuevo.
-- Eliminar el schedule de `dp_post_hub` si quedó duplicado.
-- Cerrar el incidente.
+- ~~Hipótesis A confirmada.~~ **DESCARTADA 2026-05-20 00:30 UTC**: Azure ignoró el PATCH `from` time-of-day. Exports siguen dispersos.
 
 ### B. Si los exports siguen dispersos (14:08 a 18:46 UTC + 03:42 UTC)
 
-- Plan B documentado en `~/FOCUS/docs/operations/pending-tasks.md`: DELETE + recreate vía `scripts/setup-cost-management-export.py --daily-from T00:20:00Z`.
-- Después: revalidar 21-may 00:30 UTC.
+- **2026-05-20 ESCENARIO ACTUAL.** Hipótesis B confirmada.
+- Plan B en ejecución por sesión `~/FOCUS/` (reporte ~13:00 UTC 20-may):
+  - DELETE + CREATE vía `scripts/setup-cost-management-export.py --daily-from 2026-05-20T00:20:00Z` para los 7 exports.
+  - `/run` manual post-create para snapshot inmediato.
+  - Re-trigger `dp_post_hub` manual.
+- **Side effect del pipeline a 01:00 UTC del 20-may**: corrida falló (Failed, 4 min) — guard de freshness disparó porque 5 de 7 exports estaban stale (>28h). El guard hizo su trabajo (no escribió silver basura), pero significa que la app sirve data del 19-may.
+- Validación: 21-may 00:30 UTC, mismo patrón que el plan A.
 
-### C. Si plan B también falla (Azure ignora `from` time-of-day completamente)
+### C. Si plan B también falla (Azure ignora `from` time-of-day incluso post-DELETE+CREATE)
 
 - Construir orchestrator `dp_focus_export_trigger` vía Fabric Web activity + ForEach.
 - Prompt durable disponible en `docs/sessions/2026-05-19-export-trigger-pipeline-prompt.md`.

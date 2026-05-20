@@ -1,0 +1,17 @@
+{
+  "_comment": "Backup of dp_post_hub schedule before disabling it on 2026-05-19. To re-enable: POST this payload (with enabled=true) to /v1/workspaces/1ac3ca9d-f4ee-4a69-ab46-3a515ba67a12/items/687115d7-0241-4bb9-9a20-b7cb619c4fe4/jobs/Pipeline/schedules/c2688b09-7330-4832-a727-5cc320ab67d5",
+  "configuration": {
+    "endDateTime": "2030-12-31T00:00:00",
+    "localTimeZoneId": "UTC",
+    "startDateTime": "2026-05-12T00:00:00",
+    "times": ["01:00"],
+    "type": "Daily"
+  },
+  "createdDateTime": "2026-05-11T05:05:50.26",
+  "enabled": true,
+  "id": "c2688b09-7330-4832-a727-5cc320ab67d5",
+  "owner": {
+    "id": "f6fcabaa-8094-4561-8fbe-ffba5b439a32",
+    "type": "User"
+  }
+}

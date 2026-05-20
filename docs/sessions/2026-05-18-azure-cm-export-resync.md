@@ -1,11 +1,13 @@
-# D-1 undercounting — diagnóstico + plan (2026-05-19, esperando validación 20-may 00:30 UTC)
+# D-1 undercounting — caso cerrado funcionalmente (2026-05-20)
 
 ## TL;DR
 
-- Diagnóstico: 7 exports corren a horas dispersas (14:08–18:46 UTC + ti724pru 03:42 UTC).
-- **PUT con `recurrencePeriod.from = 2026-05-20T00:20:00Z` aplicado a los 7** vía az rest (commit `cea3b43`).
-- Pipeline `dp_post_hub` schedule: **01:00 UTC** (intentado 19:30 después, revertido a 01:00 a sugerencia de sesión `~/FOCUS/` para no saltar conclusiones).
-- **Pendiente validación 20-may ≥ 00:30 UTC**: si Azure respeta el `from` y mueve los exports a 00:20 UTC, problema cerrado sin código nuevo.
+- **Resuelto vía plan B** (sesión `~/FOCUS/` commit `1bdb114`): DELETE + CREATE de los 7 exports con `--daily-from 2026-05-20T00:20:00Z` + `/run` manual + re-trigger `dp_post_hub`.
+- **Azure no respeta el `time-of-day` del `from`** (confirmado por ambas vías: PATCH y DELETE+CREATE). El scheduler tiene algoritmo opaco que asigna horas entre 08:00 y 23:00 UTC al recrear.
+- **El bug funcional igual quedó resuelto** porque ahora los 7 exports terminan ANTES del cambio de día UTC. Antes, ti724pru corría a las 03:42 UTC del día siguiente — DESPUÉS del pipeline 06:00 UTC. Esa era la causa raíz del undercount severo.
+- **Pipeline `dp_post_hub` schedule:** 01:00 UTC daily (vigente).
+- **Smoke test post-fix (2026-05-20):** D-2 al **99%** ($148.66 vs $150 baseline), D-1 al 75% (transitorio, normaliza con el run del pipeline mañana).
+- **Excepción identificada:** TI724-PRUEBAS export corre 08:00 UTC → captura solo primeras 8h del día. No bloqueante (sub más chica, $0.61/día). Deuda opcional documentada en `~/FOCUS/docs/operations/pending-tasks.md`.
 
 ## Lo que confirmé empíricamente HOY 19-may (no resuelve la pregunta principal)
 

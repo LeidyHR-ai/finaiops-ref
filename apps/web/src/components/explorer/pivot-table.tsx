@@ -48,7 +48,7 @@ export function ExplorerPivotTable({ rows, categories, currency }: Props) {
       cell: ({ getValue }) => <strong>{fmt(Number(getValue() ?? 0))}</strong>,
     });
     return base;
-  }, [categories, currency, fmt]);
+  }, [categories, fmt]);
 
   const table = useReactTable({
     data: rows,

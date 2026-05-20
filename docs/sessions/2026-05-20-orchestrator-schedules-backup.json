@@ -1,0 +1,19 @@
+{
+  "_comment": "Backup orchestrator dp_focus_export_trigger schedule before move from 04:00 → 06:00 UTC + adding second schedule at 10:00 UTC on 2026-05-20",
+  "_rationale": "Sanity check 2026-05-20 12:30 UTC: D-1 al 76.5% con trigger 04:00. Run manual 12:34 UTC: D-1 al 98.3%. Diagnóstico: Azure CM produce data progresivamente durante 12h post-cierre. 04:00 captura solo ~76%. 10:00 estima ~95%. Doble trigger (06:00 + 10:00) garantiza red de seguridad y cumple compromiso 'D-1 al 100% a las 6 AM Colombia'.",
+  "schedule_to_modify": {
+    "configuration": {
+      "endDateTime": "2030-12-31T00:00:00",
+      "localTimeZoneId": "UTC",
+      "startDateTime": "2026-05-20T04:00:00",
+      "times": ["04:00"],
+      "type": "Daily"
+    },
+    "createdDateTime": "2026-05-20T02:49:19.85",
+    "enabled": true,
+    "id": "8877fa46-d2ca-48d0-8e7d-cab318806936"
+  },
+  "workspace_id": "1ac3ca9d-f4ee-4a69-ab46-3a515ba67a12",
+  "item_id": "18c5c4be-c468-4699-9bfb-97042fdb7d0d",
+  "rollback_command": "az rest --method PATCH --url 'https://api.fabric.microsoft.com/v1/workspaces/1ac3ca9d-f4ee-4a69-ab46-3a515ba67a12/items/18c5c4be-c468-4699-9bfb-97042fdb7d0d/jobs/Pipeline/schedules/8877fa46-d2ca-48d0-8e7d-cab318806936' --resource 'https://api.fabric.microsoft.com' --body '{\"enabled\":true,\"configuration\":{\"endDateTime\":\"2030-12-31T00:00:00\",\"localTimeZoneId\":\"UTC\",\"startDateTime\":\"2026-05-20T04:00:00\",\"times\":[\"04:00\"],\"type\":\"Daily\"}}'"
+}

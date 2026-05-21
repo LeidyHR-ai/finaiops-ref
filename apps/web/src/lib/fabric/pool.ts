@@ -35,8 +35,28 @@ export async function closeFabricPool() {
   }
 }
 
+// El access token AAD generado a partir del client secret tiene TTL ~1h. El
+// driver mssql lo cachea pero NO lo refresca proactivamente; tras inactividad
+// larga la próxima query falla con ELOGIN aunque pool.connected siga `true`
+// (la conexión TCP está viva pero el token expiró). Recovery: descartar el
+// pool y reintentar 1 vez con uno nuevo. Solo un retry — si el segundo
+// también falla, el error sale visible (puede indicar SP roto, RBAC quitado,
+// etc.) en lugar de loopear silenciosamente.
 export async function fabricQuery<T = unknown>(query: string): Promise<T[]> {
-  const p = await getFabricPool();
-  const r = await p.request().query<T>(query);
-  return r.recordset as T[];
+  try {
+    const p = await getFabricPool();
+    const r = await p.request().query<T>(query);
+    return r.recordset as T[];
+  } catch (e) {
+    if ((e as { code?: string })?.code !== 'ELOGIN') throw e;
+    try {
+      await pool?.close();
+    } catch {
+      /* el pool puede estar en estado inconsistente; ignoramos errores al cerrar */
+    }
+    pool = null;
+    const p = await getFabricPool();
+    const r = await p.request().query<T>(query);
+    return r.recordset as T[];
+  }
 }

@@ -2,6 +2,7 @@ import { fabricQuery } from '@/lib/fabric/pool';
 import { isFakeMode } from '@/lib/data/source';
 import { fakeDailySpend } from '@/lib/data/fake-data';
 import type { GlobalFilters } from '@/lib/filters/global';
+import { dateLit, utcDateOnly } from '@/lib/util/sql-dates';
 
 export type Granularity = 'day' | 'week' | 'month';
 export type StackBy =
@@ -34,16 +35,8 @@ function pivotToStacked(
   return Array.from(map.values()).sort((a, b) => String(a.period).localeCompare(String(b.period)));
 }
 
-function dateLit(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
 function quoteList(values: string[]): string {
   return values.map((s) => `'${s.replace(/'/g, "''")}'`).join(',');
-}
-
-function utcDateOnly(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
 
 function dailyGoldCutoff(today = new Date()): Date {

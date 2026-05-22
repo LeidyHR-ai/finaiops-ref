@@ -1,4 +1,5 @@
 import { type GlobalFilters, DEFAULT_CURRENCY, isSupportedCurrency } from './global';
+import { isoDate } from '@/lib/util/sql-dates';
 
 export type SearchParamsRaw = Record<string, string | string[] | undefined>;
 
@@ -34,10 +35,6 @@ export function parseGlobalFiltersFromSearchParams(sp: SearchParamsRaw): GlobalF
   const curRaw = pickFirst(sp.cur);
   const cur = isSupportedCurrency(curRaw) ? curRaw : DEFAULT_CURRENCY;
   return { subs, from, to, cur };
-}
-
-function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
 }
 
 export function appendGlobalFilters(path: string, f: GlobalFilters): string {

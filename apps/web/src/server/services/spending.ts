@@ -2,6 +2,7 @@ import { isFakeMode } from '@/lib/data/source';
 import { fakeTagSpend } from '@/lib/data/fake-data';
 import { getMonthlySpendByTag } from '@/lib/fabric/queries/tags';
 import type { GlobalFilters } from '@/lib/filters/global';
+import { addMonths, firstOfMonth } from '@/lib/util/sql-dates';
 
 export interface SpendingByTagRow {
   tag_value: string;
@@ -35,26 +36,8 @@ function aggregateByTag(
   return Array.from(totals.values());
 }
 
-function firstOfMonth(d = new Date()): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
-}
-
 function firstOfPrevMonth(d = new Date()): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
-}
-
-function addMonths(d: Date, months: number): Date {
-  const monthStart = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1));
-  const lastDay = new Date(
-    Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  return new Date(
-    Date.UTC(
-      monthStart.getUTCFullYear(),
-      monthStart.getUTCMonth(),
-      Math.min(d.getUTCDate(), lastDay),
-    ),
-  );
 }
 
 export async function getSpendingByTag(

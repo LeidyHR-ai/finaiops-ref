@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import { getOverviewData } from '@/server/services/overview';
 import { appendGlobalFilters, parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
+import { isoDate } from '@/lib/util/sql-dates';
 import { KpiTile } from '@/components/charts/kpi-tile';
 import { AreaChartCard } from '@/components/charts/area-chart';
 import { BarListCard } from '@/components/charts/bar-list';
@@ -8,10 +9,6 @@ import { PageControlBar } from '@/components/layout/page-control-bar';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}
-
-function isoDate(d: Date): string {
-  return d.toISOString().slice(0, 10);
 }
 
 function currentMonthStart(): Date {

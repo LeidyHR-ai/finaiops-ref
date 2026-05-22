@@ -1,6 +1,7 @@
 import { fabricQuery } from '../pool';
 import { subAccountName } from '../sub-account-map';
-import { dateLit, quoteList } from '../sql-util';
+import { quoteList } from '../sql-util';
+import { addMonths, dateLit, firstOfMonth, utcDateOnly } from '@/lib/util/sql-dates';
 
 export interface DailySpendRow {
   charge_period_start: Date;
@@ -22,32 +23,10 @@ export interface SpendFilters {
   serviceNames?: string[];
 }
 
-function utcDateOnly(d: Date): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
-}
-
 function dailyGoldCutoff(today = new Date()): Date {
   const cutoff = utcDateOnly(today);
   cutoff.setUTCDate(cutoff.getUTCDate() - 35);
   return cutoff;
-}
-
-function firstOfMonth(d = new Date()): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
-}
-
-function addMonths(d: Date, months: number): Date {
-  const monthStart = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + months, 1));
-  const lastDay = new Date(
-    Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 0),
-  ).getUTCDate();
-  return new Date(
-    Date.UTC(
-      monthStart.getUTCFullYear(),
-      monthStart.getUTCMonth(),
-      Math.min(d.getUTCDate(), lastDay),
-    ),
-  );
 }
 
 function withDefaultMonthlyRange(f: SpendFilters): SpendFilters {

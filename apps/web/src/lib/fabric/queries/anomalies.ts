@@ -1,5 +1,6 @@
 import { fabricQuery } from '../pool';
 import { subAccountName } from '../sub-account-map';
+import { dateLit } from '@/lib/util/sql-dates';
 
 export interface AnomalyRow {
   charge_period_start: Date;
@@ -36,10 +37,6 @@ interface RawAnomaly {
   effective_cost: number;
   rolling_30d_avg: number;
   z_score: number;
-}
-
-function dateLit(d: Date): string {
-  return d.toISOString().slice(0, 10);
 }
 
 function escape(s: string): string {

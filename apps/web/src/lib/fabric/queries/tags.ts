@@ -1,4 +1,5 @@
 import { fabricQuery } from '../pool';
+import { dateLit, firstOfMonth } from '@/lib/util/sql-dates';
 
 export interface TagSpendRow {
   charge_period_start: Date;
@@ -29,10 +30,6 @@ export interface DistinctTagValueRow {
   cost: number;
 }
 
-function dateLit(d: Date): string {
-  return d.toISOString().slice(0, 10);
-}
-
 function escape(s: string): string {
   return s.replace(/'/g, "''");
 }
@@ -47,10 +44,6 @@ function safeJsonPath(key: string): string {
     );
   }
   return `'$.${key}'`;
-}
-
-function firstOfMonth(d = new Date()): Date {
-  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), 1));
 }
 
 // monthly_spend_by_tag rows are keyed by first-of-month. Floor user

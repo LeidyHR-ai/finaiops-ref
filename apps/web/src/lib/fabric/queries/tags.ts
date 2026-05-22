@@ -1,5 +1,6 @@
 import { fabricQuery } from '../pool';
 import { dateLit, firstOfMonth } from '@/lib/util/sql-dates';
+import { escapeSqlString } from '@/lib/util/sql-strings';
 
 export interface TagSpendRow {
   charge_period_start: Date;
@@ -28,10 +29,6 @@ export interface DistinctTagValueRow {
   tag_value: string;
   resources: number;
   cost: number;
-}
-
-function escape(s: string): string {
-  return s.replace(/'/g, "''");
 }
 
 // Mismo guard que apps/web/src/server/services/explorer.ts:safeJsonPath —
@@ -64,18 +61,18 @@ function withDefaultMonthlyRange<T extends TagFilters>(f: T): T {
 export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]> {
   const filters = withDefaultMonthlyRange(f);
   const subFilter = filters.subAccountIds?.length
-    ? `AND sub_account_id IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
+    ? `AND sub_account_id IN (${filters.subAccountIds.map((s) => `'${escapeSqlString(s)}'`).join(',')})`
     : '';
   // Include the `_untagged_` sentinel bucket alongside the requested tag_key
   // so consumers can compute coverage (tagged vs untagged) from a single result.
   // Structure of the untagged row: { tag_key: '_untagged_', tag_value: '' }.
   const keyFilter = filters.tagKey
-    ? `AND tag_key IN ('${escape(filters.tagKey)}', '_untagged_')`
+    ? `AND tag_key IN ('${escapeSqlString(filters.tagKey)}', '_untagged_')`
     : '';
   const fromClause = filters.from ? `AND billing_month >= '${dateLitMonth(filters.from)}'` : '';
   const toClause = filters.to ? `AND billing_month <= '${dateLitMonth(filters.to)}'` : '';
   const currencyClause = filters.currency
-    ? `AND billing_currency = '${escape(filters.currency)}'`
+    ? `AND billing_currency = '${escapeSqlString(filters.currency)}'`
     : '';
   const rows = await fabricQuery<{
     billing_month: Date;
@@ -116,12 +113,12 @@ export async function getCoverageByService(
   const filters = withDefaultMonthlyRange(f);
   const jsonPath = safeJsonPath(tagKey);
   const subFilter = filters.subAccountIds?.length
-    ? `AND SubAccountId IN (${filters.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
+    ? `AND SubAccountId IN (${filters.subAccountIds.map((s) => `'${escapeSqlString(s)}'`).join(',')})`
     : '';
   const fromClause = filters.from ? `AND ChargePeriodStart >= '${dateLit(filters.from)}'` : '';
   const toClause = filters.to ? `AND ChargePeriodStart <= '${dateLit(filters.to)}'` : '';
   const currencyClause = filters.currency
-    ? `AND BillingCurrency = '${escape(filters.currency)}'`
+    ? `AND BillingCurrency = '${escapeSqlString(filters.currency)}'`
     : '';
   return fabricQuery<CoverageByServiceRow>(`
     WITH spend_by_cat AS (
@@ -152,7 +149,7 @@ export async function getDistinctTagValues(
            SUM(resource_count) AS resources,
            SUM(billed_cost) AS cost
     FROM monthly_spend_by_tag
-    WHERE tag_key = '${escape(tagKey)}'
+    WHERE tag_key = '${escapeSqlString(tagKey)}'
       AND billing_month = '${dateLit(period)}'
     GROUP BY tag_value
     ORDER BY cost DESC

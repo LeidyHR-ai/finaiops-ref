@@ -1,6 +1,7 @@
 import { fabricQuery } from '../pool';
 import { subAccountName } from '../sub-account-map';
 import { dateLit } from '@/lib/util/sql-dates';
+import { escapeSqlString } from '@/lib/util/sql-strings';
 
 export interface AnomalyRow {
   charge_period_start: Date;
@@ -39,15 +40,11 @@ interface RawAnomaly {
   z_score: number;
 }
 
-function escape(s: string): string {
-  return s.replace(/'/g, "''");
-}
-
 export async function listAnomalies(f: AnomalyFilters): Promise<AnomalyRow[]> {
   const top = f.topN ?? 200;
   const minZ = f.minZScore ?? 2;
   const subFilter = f.subAccountIds?.length
-    ? `AND a.sub_account_id IN (${f.subAccountIds.map((s) => `'${escape(s)}'`).join(',')})`
+    ? `AND a.sub_account_id IN (${f.subAccountIds.map((s) => `'${escapeSqlString(s)}'`).join(',')})`
     : '';
   const fromClause = f.from ? `AND a.charge_period_start >= '${dateLit(f.from)}'` : '';
   const toClause = f.to ? `AND a.charge_period_start <= '${dateLit(f.to)}'` : '';
@@ -57,7 +54,7 @@ export async function listAnomalies(f: AnomalyFilters): Promise<AnomalyRow[]> {
       SELECT charge_period_start, sub_account_id, region_id, service_name,
              SUM(billed_cost) AS effective_cost
       FROM daily_spend_fact
-      WHERE billing_currency = '${escape(f.currency)}'
+      WHERE billing_currency = '${escapeSqlString(f.currency)}'
       GROUP BY charge_period_start, sub_account_id, region_id, service_name
     ),
   `

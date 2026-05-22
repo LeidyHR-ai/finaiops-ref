@@ -1,4 +1,5 @@
 import { Card } from '@/components/ui/card';
+import { makeFormatter } from '@/lib/util/format';
 
 export interface BarListItem {
   name: string;
@@ -10,19 +11,6 @@ export interface BarListCardProps {
   data: BarListItem[];
   currency?: string;
   formatter?: 'currency' | 'percent' | 'number';
-}
-
-function makeFormatter(formatter: 'currency' | 'percent' | 'number', currency: string) {
-  if (formatter === 'currency') {
-    const f = new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    });
-    return (n: number) => f.format(n);
-  }
-  if (formatter === 'percent') return (n: number) => `${n.toFixed(1)}%`;
-  return (n: number) => n.toLocaleString();
 }
 
 export function BarListCard({

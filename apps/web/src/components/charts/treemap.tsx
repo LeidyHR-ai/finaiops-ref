@@ -2,6 +2,7 @@
 
 import { ResponsiveContainer, Treemap as RechartsTreemap, Tooltip } from 'recharts';
 import { Card } from '@/components/ui/card';
+import { makeFormatter } from '@/lib/util/format';
 
 export interface TreemapItem {
   name: string;
@@ -16,20 +17,6 @@ export interface TreemapCardProps {
   currency?: string;
   formatter?: 'currency' | 'percent' | 'number';
   height?: number;
-}
-
-function makeFormatter(formatter: 'currency' | 'percent' | 'number', currency: string) {
-  if (formatter === 'currency') {
-    const f = new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    });
-    return (n: number) => f.format(n);
-  }
-  if (formatter === 'percent') return (n: number) => `${n.toFixed(1)}%`;
-  const f = new Intl.NumberFormat('en-US');
-  return (n: number) => f.format(n);
 }
 
 export function TreemapCard({

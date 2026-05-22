@@ -11,6 +11,7 @@ import {
   Legend,
 } from 'recharts';
 import { Card } from '@/components/ui/card';
+import { makeFormatter } from '@/lib/util/format';
 
 export interface LineChartCardProps {
   title: string;
@@ -24,20 +25,6 @@ export interface LineChartCardProps {
 }
 
 const DEFAULT_COLORS = ['#0ea5e9', '#f59e0b', '#10b981', '#a855f7', '#ef4444', '#06b6d4'];
-
-function makeFormatter(formatter: 'currency' | 'percent' | 'number', currency: string) {
-  if (formatter === 'currency') {
-    const f = new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency,
-      maximumFractionDigits: 0,
-    });
-    return (n: number) => f.format(n);
-  }
-  if (formatter === 'percent') return (n: number) => `${n.toFixed(1)}%`;
-  const f = new Intl.NumberFormat('en-US');
-  return (n: number) => f.format(n);
-}
 
 export function LineChartCard({
   title,

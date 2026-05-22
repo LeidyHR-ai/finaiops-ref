@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     'out/**',
     'build/**',
     'next-env.d.ts',
+    // Frozen artifacts from past investigations — kept on disk but not linted.
+    '**/_archive/**',
   ]),
 ]);
 

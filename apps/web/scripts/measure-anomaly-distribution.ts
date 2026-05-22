@@ -17,8 +17,8 @@ function quantile(sorted: number[], q: number): number {
   const pos = (sorted.length - 1) * q;
   const base = Math.floor(pos);
   const rest = pos - base;
-  if (base + 1 < sorted.length) return sorted[base] + rest * (sorted[base + 1] - sorted[base]);
-  return sorted[base];
+  if (base + 1 < sorted.length) return sorted[base]! + rest * (sorted[base + 1]! - sorted[base]!);
+  return sorted[base]!;
 }
 
 interface MethodRow {
@@ -107,7 +107,7 @@ async function reportWindow(label: string, dateFilter: string) {
     const med = quantile(arr, 0.5);
     const p90 = quantile(arr, 0.9);
     const p99 = quantile(arr, 0.99);
-    const max = arr[arr.length - 1];
+    const max = arr[arr.length - 1]!;
     console.log(
       `${sev.padEnd(10)}${arr.length.toString().padStart(5)}  ${fmtUsd(total).padStart(15)}  ${fmtUsd(avg).padStart(8)}  ${fmtUsd(med).padStart(9)}  ${fmtUsd(p90).padStart(9)}  ${fmtUsd(p99).padStart(9)}  ${fmtUsd(max).padStart(10)}`,
     );
@@ -153,7 +153,7 @@ async function main() {
            MIN(charge_period_start) AS min_d, MAX(charge_period_start) AS max_d
     FROM daily_anomaly_baseline
   `);
-  const o = overall[0];
+  const o = overall[0]!;
   console.log(
     `Rows: ${Number(o.total).toLocaleString()} | flagged: ${Number(o.flagged).toLocaleString()} | ${new Date(o.min_d).toISOString().slice(0, 10)} → ${new Date(o.max_d).toISOString().slice(0, 10)}`,
   );
@@ -193,7 +193,7 @@ async function main() {
     WHERE is_anomaly = 1
       AND charge_period_start >= DATEADD(day, -90, GETUTCDATE())
   `);
-  const u = uiDefault[0];
+  const u = uiDefault[0]!;
   console.log('\n========== UI default coverage (last 90d) ==========');
   console.log(
     `UI muestra HIGH+MEDIUM: ${Number(u.shown).toLocaleString()} de ${Number(u.total).toLocaleString()} (${((Number(u.shown) / Number(u.total)) * 100).toFixed(1)}%) — esconde ${Number(u.hidden).toLocaleString()}.`,
@@ -221,9 +221,10 @@ async function main() {
     WHERE charge_period_start >= DATEADD(day, -90, GETUTCDATE())
   `);
   console.log('\n========== Drops perdidos (last 90d, all rows) ==========');
-  console.log('z>3 (flagged como anomalía):', Number(allZ[0].pos_gt3));
-  console.log('z<-3 (drops, NUNCA flagged):', Number(allZ[0].neg_lt_minus3));
-  console.log('total rows en ventana:', Number(allZ[0].total));
+  const zRow = allZ[0]!;
+  console.log('z>3 (flagged como anomalía):', Number(zRow.pos_gt3));
+  console.log('z<-3 (drops, NUNCA flagged):', Number(zRow.neg_lt_minus3));
+  console.log('total rows en ventana:', Number(zRow.total));
 
   // First-occurrence vs recurring: cuántas anomalías por (sub,service,region) en últimos 90d
   const cluster = await q<{ buckets_n: number; events: number }>(`
@@ -237,8 +238,9 @@ async function main() {
     SELECT COUNT(*) AS buckets_n, SUM(n) AS events FROM per_group
   `);
   console.log('\n========== Duplicación de anomalías (last 90d) ==========');
+  const c = cluster[0]!;
   console.log(
-    `${Number(cluster[0].events)} anomalías ocurren en ${Number(cluster[0].buckets_n)} combinaciones únicas (sub × service × region) → factor ${(Number(cluster[0].events) / Math.max(1, Number(cluster[0].buckets_n))).toFixed(2)}x`,
+    `${Number(c.events)} anomalías ocurren en ${Number(c.buckets_n)} combinaciones únicas (sub × service × region) → factor ${(Number(c.events) / Math.max(1, Number(c.buckets_n))).toFixed(2)}x`,
   );
 
   // Distribución de cuántos días tiene cada combo

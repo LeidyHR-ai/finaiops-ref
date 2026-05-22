@@ -1,7 +1,7 @@
 import { fabricQuery } from '../pool';
 import { subAccountName } from '../sub-account-map';
-import { quoteList } from '../sql-util';
 import { addMonths, dateLit, firstOfMonth, utcDateOnly } from '@/lib/util/sql-dates';
+import { quoteList } from '@/lib/util/sql-strings';
 
 export interface DailySpendRow {
   charge_period_start: Date;

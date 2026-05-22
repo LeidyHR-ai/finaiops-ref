@@ -1,8 +1,8 @@
 import { fabricQuery } from '@/lib/fabric/pool';
 import type { ExplorerQuery, ExplorerResult, ExplorerRow, QueryTable } from '@/lib/explorer/types';
 import { findColumn, isFocusColumn } from '@/lib/explorer/focus-columns';
-import { quoteList } from '@/lib/fabric/sql-util';
 import { dateLit } from '@/lib/util/sql-dates';
+import { quoteList } from '@/lib/util/sql-strings';
 
 const ALLOWED_METRICS = new Set<string>(['EffectiveCost', 'BilledCost']);
 

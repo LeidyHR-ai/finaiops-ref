@@ -36,3 +36,6 @@ docs/preview
 # Local superpowers state — ephemeral chat/brainstorm content
 .superpowers/brainstorm/*/content
 .superpowers/brainstorm/*/state
+
+# Archived material — kept on disk for reference but excluded from the active graph
+_archive/

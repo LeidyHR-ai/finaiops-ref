@@ -64,7 +64,7 @@ flowchart TB
     ANT([🤖 Anthropic API<br/>Claude])
 
     %% =========== AZURE DEL CLIENTE ===========
-    subgraph CLIENTE_AZURE ["Azure del cliente (TI724) — 7 subscriptions"]
+    subgraph CLIENTE_AZURE ["Azure del cliente TI724 — 7 subscriptions"]
         direction TB
         SUBS[<b>7 Subscriptions</b><br/>FinOps · 12K · CLIENTES-PROD<br/>TI724-PROD · TI724-PRUEBAS<br/>TI724-AI-PROD · TI724-AI-PRUEBAS]
         CM[<b>Azure Cost Management</b><br/>14 exports configurados:<br/>7 daily MTD + 7 monthly]
@@ -100,7 +100,7 @@ flowchart TB
     %% =========== APP FINAIOPS ===========
     subgraph FINAIOPS ["FinAiOps — repo ~/FinAiOps · Container App finaiops-web"]
         direction TB
-        FEATURES[<b>7 features</b><br/>Overview · Spending · Trends<br/>Anomalies · Tag Quality (5 sub)<br/>Explorer · Chat AI]
+        FEATURES[<b>7 features</b><br/>Overview · Spending · Trends<br/>Anomalies · Tag Quality · 5 sub<br/>Explorer · Chat AI]
         SERVICES[<b>server/services</b><br/>overview · spending · trends<br/>anomalies · explorer · tag-quality]
         POOL[<b>lib/fabric/pool.ts</b><br/>fabricQuery<br/><i>retry-on-ELOGIN<br/>tras AAD token expiry</i>]
         SP_READ[<b>SP sp_kpi_reader_test</b><br/>Viewer en workspace]

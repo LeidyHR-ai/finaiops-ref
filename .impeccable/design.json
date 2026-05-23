@@ -1,0 +1,313 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-05-23T00:00:00Z",
+  "title": "Design System: FinAiOps",
+  "extensions": {
+    "colorMeta": {
+      "brand-teal": {
+        "role": "primary",
+        "displayName": "Teal Asesor",
+        "canonical": "oklch(0.4193 0.0731 212.08)",
+        "tonalRamp": [
+          "oklch(0.15 0.035 212)",
+          "oklch(0.22 0.05 212)",
+          "oklch(0.30 0.06 212)",
+          "oklch(0.4193 0.0731 212.08)",
+          "oklch(0.55 0.075 212)",
+          "oklch(0.68 0.065 212)",
+          "oklch(0.82 0.04 212)",
+          "oklch(0.96 0.015 212)"
+        ]
+      },
+      "brand-cyan": {
+        "role": "primary",
+        "displayName": "Cyan Activo",
+        "canonical": "oklch(0.6309 0.1108 213.86)",
+        "tonalRamp": [
+          "oklch(0.18 0.04 214)",
+          "oklch(0.28 0.06 214)",
+          "oklch(0.40 0.085 214)",
+          "oklch(0.52 0.10 214)",
+          "oklch(0.6309 0.1108 213.86)",
+          "oklch(0.75 0.10 214)",
+          "oklch(0.86 0.06 214)",
+          "oklch(0.96 0.02 214)"
+        ]
+      },
+      "brand-navy": {
+        "role": "neutral",
+        "displayName": "Tinta Profunda",
+        "canonical": "oklch(0.2272 0.0983 261.02)",
+        "tonalRamp": [
+          "oklch(0.10 0.04 261)",
+          "oklch(0.18 0.07 261)",
+          "oklch(0.2272 0.0983 261.02)",
+          "oklch(0.35 0.10 261)",
+          "oklch(0.50 0.09 261)",
+          "oklch(0.66 0.07 261)",
+          "oklch(0.82 0.04 261)",
+          "oklch(0.96 0.015 261)"
+        ]
+      },
+      "brand-sky": {
+        "role": "tertiary",
+        "displayName": "Cielo Datos",
+        "canonical": "oklch(0.6352 0.1202 224.84)",
+        "tonalRamp": [
+          "oklch(0.18 0.05 225)",
+          "oklch(0.28 0.07 225)",
+          "oklch(0.40 0.095 225)",
+          "oklch(0.52 0.11 225)",
+          "oklch(0.6352 0.1202 224.84)",
+          "oklch(0.75 0.105 225)",
+          "oklch(0.86 0.06 225)",
+          "oklch(0.96 0.02 225)"
+        ]
+      },
+      "brand-lime": {
+        "role": "tertiary",
+        "displayName": "Lima Indicador",
+        "canonical": "oklch(0.6561 0.1726 135.23)",
+        "tonalRamp": [
+          "oklch(0.20 0.06 135)",
+          "oklch(0.32 0.10 135)",
+          "oklch(0.45 0.14 135)",
+          "oklch(0.55 0.165 135)",
+          "oklch(0.6561 0.1726 135.23)",
+          "oklch(0.78 0.14 135)",
+          "oklch(0.88 0.08 135)",
+          "oklch(0.97 0.025 135)"
+        ]
+      },
+      "brand-forest": {
+        "role": "tertiary",
+        "displayName": "Bosque Estable",
+        "canonical": "oklch(0.5502 0.1547 149.15)",
+        "tonalRamp": [
+          "oklch(0.17 0.05 149)",
+          "oklch(0.28 0.08 149)",
+          "oklch(0.40 0.12 149)",
+          "oklch(0.5502 0.1547 149.15)",
+          "oklch(0.68 0.14 149)",
+          "oklch(0.80 0.10 149)",
+          "oklch(0.90 0.05 149)",
+          "oklch(0.97 0.02 149)"
+        ]
+      },
+      "brand-pink": {
+        "role": "tertiary",
+        "displayName": "Magenta de Categoría",
+        "canonical": "oklch(0.6928 0.1545 354.99)",
+        "tonalRamp": [
+          "oklch(0.22 0.06 355)",
+          "oklch(0.34 0.09 355)",
+          "oklch(0.48 0.12 355)",
+          "oklch(0.58 0.14 355)",
+          "oklch(0.6928 0.1545 354.99)",
+          "oklch(0.80 0.12 355)",
+          "oklch(0.90 0.07 355)",
+          "oklch(0.97 0.025 355)"
+        ]
+      },
+      "brand-gray": {
+        "role": "neutral",
+        "displayName": "Gris Calmo",
+        "canonical": "oklch(0.6922 0.0087 293.83)",
+        "tonalRamp": [
+          "oklch(0.18 0.005 294)",
+          "oklch(0.30 0.005 294)",
+          "oklch(0.42 0.007 294)",
+          "oklch(0.55 0.008 294)",
+          "oklch(0.6922 0.0087 293.83)",
+          "oklch(0.80 0.007 294)",
+          "oklch(0.90 0.005 294)",
+          "oklch(0.97 0.003 294)"
+        ]
+      },
+      "positive-delta": {
+        "role": "semantic",
+        "displayName": "Verde Universal",
+        "canonical": "oklch(0.628 0.179 149.6)",
+        "tonalRamp": [
+          "oklch(0.20 0.06 150)",
+          "oklch(0.32 0.10 150)",
+          "oklch(0.45 0.14 150)",
+          "oklch(0.55 0.17 150)",
+          "oklch(0.628 0.179 149.6)",
+          "oklch(0.75 0.14 150)",
+          "oklch(0.86 0.08 150)",
+          "oklch(0.97 0.025 150)"
+        ]
+      },
+      "negative-delta": {
+        "role": "semantic",
+        "displayName": "Rojo Universal",
+        "canonical": "oklch(0.577 0.245 27.325)",
+        "tonalRamp": [
+          "oklch(0.22 0.09 27)",
+          "oklch(0.32 0.13 27)",
+          "oklch(0.45 0.18 27)",
+          "oklch(0.577 0.245 27.325)",
+          "oklch(0.68 0.20 27)",
+          "oklch(0.80 0.14 27)",
+          "oklch(0.90 0.07 27)",
+          "oklch(0.97 0.025 27)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "KPI value en tiles, H1 de subpágina. Único nivel con tracking negativo para lectura de cifras grandes."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "CardTitle, headers de sección dentro de página. Slot del display family futuro si se introduce."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto corrido, descriptions, chat AI. Línea ≤75ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "KPI labels, button-xs text, captions, badges. Tracking ligeramente abierto."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Cifras tabulares, ResourceId, SubscriptionId, claves FOCUS en columnas."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease-default",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Easing default heredado de Tailwind. Usado en transition-all de botones/inputs."
+      },
+      {
+        "name": "active-translate",
+        "value": "translateY(1px)",
+        "purpose": "Único feedback táctil de active state en botones. Sin scale, sin shadow."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción primaria del feature. Teal Asesor de fondo, blanco de texto, rounded-lg, focus ring 3px cyan.",
+      "html": "<button class=\"ds-btn-primary\">Aplicar filtros</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid transparent; background-color: var(--primary); color: var(--primary-foreground); font-family: var(--font-sans, 'Montserrat', system-ui, sans-serif); font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 100ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-primary:hover { background-color: color-mix(in oklch, var(--primary) 80%, transparent); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Acción secundaria. Borde hairline, fondo background, hover sube a muted. Usado en PageControlBar.",
+      "html": "<button class=\"ds-btn-outline\">Exportar</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--border); background-color: var(--background); color: var(--foreground); font-family: var(--font-sans, 'Montserrat', system-ui, sans-serif); font-size: 0.875rem; font-weight: 500; line-height: 1; white-space: nowrap; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1), transform 100ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-outline:hover { background-color: var(--muted); color: var(--foreground); } .ds-btn-outline:active { transform: translateY(1px); } .ds-btn-outline:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Container base. Hairline ring (no shadow), rounded-xl, padding 16px. Cards anidadas prohibidas.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Tag Coverage</div><div class=\"ds-card-body\">58.5% de los recursos con etiqueta Application_Service. Bucket _untagged_ representa $997 USD MTD.</div></div>",
+      "css": ".ds-card { display: flex; flex-direction: column; gap: 16px; padding: 16px; border-radius: 14px; background-color: var(--card); color: var(--card-foreground); box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent); font-family: var(--font-sans, 'Montserrat', system-ui, sans-serif); font-size: 0.875rem; line-height: 1.5; } .ds-card-title { font-family: var(--font-heading, 'Montserrat', system-ui, sans-serif); font-size: 1rem; font-weight: 500; line-height: 1.35; color: var(--card-foreground); } .ds-card-body { color: var(--muted-foreground); }"
+    },
+    {
+      "name": "KPI Tile",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Tile financiero: label + value + delta. Verde/Rojo Universal para delta, flecha como doble canal. Sin gradient, sin background brand de relleno.",
+      "html": "<div class=\"ds-kpi\"><div class=\"ds-kpi-label\">Costo MTD</div><div class=\"ds-kpi-value\">$24,381</div><div class=\"ds-kpi-delta ds-kpi-delta-good\">↑ 4.2%</div></div>",
+      "css": ".ds-kpi { display: flex; flex-direction: column; gap: 0; padding: 16px; border-radius: 14px; background-color: var(--card); color: var(--card-foreground); box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 10%, transparent); font-family: var(--font-sans, 'Montserrat', system-ui, sans-serif); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-kpi-label { font-size: 0.75rem; font-weight: 500; letter-spacing: 0.01em; color: var(--muted-foreground); line-height: 1.35; } .ds-kpi-value { margin-top: 8px; font-size: 1.5rem; font-weight: 600; line-height: 1.2; letter-spacing: -0.01em; color: var(--card-foreground); } .ds-kpi-delta { margin-top: 4px; font-size: 0.875rem; line-height: 1.4; } .ds-kpi-delta-good { color: oklch(0.628 0.179 149.6); } .ds-kpi-delta-bad { color: oklch(0.577 0.245 27.325); }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo de texto. Hairline border, h-32, focus ring 3px cyan. Mismo lenguaje de focus que botones.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Filtrar por ResourceGroup\\u2026\" />",
+      "css": ".ds-input { display: block; width: 100%; height: 32px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--input); background-color: var(--background); color: var(--foreground); font-family: var(--font-sans, 'Montserrat', system-ui, sans-serif); font-size: 0.875rem; line-height: 1; transition: border-color 150ms cubic-bezier(0.4, 0, 0.2, 1), box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-input::placeholder { color: var(--muted-foreground); } .ds-input:focus-visible { outline: none; border-color: var(--ring); box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent); } .ds-input[aria-invalid=\"true\"] { border-color: var(--destructive); box-shadow: 0 0 0 3px color-mix(in oklch, var(--destructive) 20%, transparent); } .ds-input:disabled { opacity: 0.5; cursor: not-allowed; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "El Panel del Piloto",
+    "overview": "FinAiOps se diseña como el panel de un piloto experto: denso, jerarquizado, sin decoración, donde cada elemento gana su lugar porque ayuda a tomar una decisión, no porque se vea bien. El usuario llega con un problema (anomalía, deriva de tag, costo que subió) y el sistema responde con precisión — no con bienvenida. Tres atributos dirigen toda decisión visual: experto (vocabulario FinOps preservado), calmo (nunca grita; la jerarquía hace el trabajo), preciso (cada número tiene contexto suficiente para interpretarlo). El sistema explícitamente rechaza cuatro patrones del category-reflex de FinOps tooling: hero-metric bento, paletas neón-gamer, grids de cards idénticas, decoración gradient/glass.",
+    "keyCharacteristics": [
+      "Densidad sin ruido: prefiere tres tablas en una vista que tres modales en cascada.",
+      "Una vista, tres niveles de zoom (CFO → engineering lead → FinOps lead).",
+      "Honestidad de datos como UI feature: D-1 parcial, 0% coverage, tag roto se dicen en el lugar de la decisión.",
+      "Multi-tenant ready: ningún color, copy ni valor hardcoded que asuma TI724.",
+      "Light y dark como peers de primera clase — polish y legibilidad valen igual en ambos."
+    ],
+    "rules": [
+      {
+        "name": "La Regla del Acento Raro",
+        "body": "El primary cubre ≤10% de cualquier pantalla. Su escasez es lo que lo hace legible como 'haz esto'.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla del Sin-Neón",
+        "body": "En dark mode, ningún color sube de chroma 0.18 ni lightness 0.7 sobre background navy. Verificar antes de comprometer cualquier color nuevo.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla Semántica vs Brand",
+        "body": "Verde/rojo universales para 'good/bad'. Paleta brand para categorías y series de datos. Nunca cruzar.",
+        "section": "colors"
+      },
+      {
+        "name": "La Regla del Cifrado Tabular",
+        "body": "Columna numérica de tabla usa Roboto Mono y alineación a la derecha. Cifra inline en prosa usa Montserrat (tabular-nums si hay varias).",
+        "section": "typography"
+      },
+      {
+        "name": "La Regla del Display Implícito",
+        "body": "No introducir display font separada hasta caso real (hero de landing, 404). Montserrat 600 a 24px hace el trabajo de headline.",
+        "section": "typography"
+      },
+      {
+        "name": "La Regla del Cero-Sombra",
+        "body": "Ninguna sombra decorativa. Profundidad por escalera tonal o ring-1 hairline. Drop shadow es síntoma de jerarquía fallada.",
+        "section": "elevation"
+      },
+      {
+        "name": "La Regla del Hairline",
+        "body": "Divisores son border-foreground/10 (1px) o ring-1. Nunca border-2 ni stripes laterales > 1px.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do documentar el dato faltante en el lugar donde el usuario va a decidir: 'D-1 al ~84%, se actualiza ~10:00 UTC' en vez de 0 sin contexto.",
+      "Do preferir tabla densa con text-sm + tabular-nums sobre tres KPI tiles. La densidad es feature, no bug.",
+      "Do usar Verde Universal / Rojo Universal para deltas financieros — convención global vence consistencia brand cuando el usuario es CFO.",
+      "Do acompañar el color de delta con flecha y magnitud — doble canal, no señal única (WCAG AA).",
+      "Do tintar todo neutral hacia la familia navy (chroma 0.005–0.04). Nunca #000 ni #fff puros (salvo background light).",
+      "Do apoyarse en la escalera tonal para profundidad (background → card → muted → accent) en lugar de drop shadow.",
+      "Do revisar todo cambio en light y dark antes de pushear — son peers de primera clase.",
+      "Do dejar comentario inline cuando un valor parece TI724-hardcoded pero es extension point multi-tenant."
+    ],
+    "donts": [
+      "Don't usar el patrón hero-metric bento (Apptio / CloudHealth / Datadog Cost Estimator).",
+      "Don't usar verde-neón ni morado-gamer-ish en dark mode (Datadog APM / Grafana default).",
+      "Don't repetir cards idénticas con icono + heading + párrafo (patrón SaaS-marketing).",
+      "Don't usar gradient text, glass cards, side-stripe accents > 1px.",
+      "Don't anidar cards. Usar separator o border-t.",
+      "Don't introducir color nuevo sin verificar WCAG AA en ambos themes y la Regla del Sin-Neón.",
+      "Don't usar brand-lime para 'subió bien' ni destructive para 'categoría 5 del chart'.",
+      "Don't introducir Numerario branding (marca pausada).",
+      "Don't mimicar Azure Cost Management.",
+      "Don't usar box-shadow decorativo.",
+      "Don't dejar copy en inglés cuando hay equivalente español natural (excepción: términos FOCUS y nombres Azure)."
+    ]
+  }
+}

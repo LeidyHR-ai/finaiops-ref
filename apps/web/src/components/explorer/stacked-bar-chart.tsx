@@ -61,7 +61,7 @@ export function ExplorerStackedBar({ title, data, categories, currency, height =
       <ResponsiveContainer width="100%" height={height}>
         <BarChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
-          <XAxis dataKey="period" tick={{ fontSize: 11 }} />
+          <XAxis dataKey="period" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
           <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => fmt(Number(v))} />
           <Tooltip formatter={(v: unknown) => fmt(Number(v))} />
           <Legend />

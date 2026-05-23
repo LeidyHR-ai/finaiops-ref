@@ -43,7 +43,7 @@ export function LineChartCard({
       <ResponsiveContainer width="100%" height={height}>
         <LineChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
-          <XAxis dataKey={index} tick={{ fontSize: 11 }} />
+          <XAxis dataKey={index} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
           <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => fmt(Number(v))} />
           <Tooltip formatter={(v: unknown) => fmt(Number(v))} />
           <Legend />

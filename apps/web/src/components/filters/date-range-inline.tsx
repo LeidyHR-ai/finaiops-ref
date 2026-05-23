@@ -1,6 +1,12 @@
 'use client';
 
 import { useGlobalFilters } from '@/lib/filters/use-global-filters';
+import {
+  daysAgoInTenantTz,
+  endOfYesterdayInTenantTz,
+  firstOfMonthInTenantTz,
+  lastDayOfMonthInTenantTz,
+} from '@/lib/util/sql-dates';
 
 type PresetKey =
   | 'last_day'
@@ -26,42 +32,37 @@ const PRESETS: Preset[] = [
 ];
 
 function rangeFor(key: PresetKey): { from: Date; to: Date } {
-  const today = new Date();
-  // Upper bound de TODOS los presets que terminan "hoy" se corre a AYER
-  // (D-1). Azure Cost Management produce D-0 progresivamente durante 12h
-  // post-cierre — incluir hoy en una gráfica diaria dibujaba una caída
-  // visual engañosa en la última barra. `last_month` no se ve afectado
-  // (su rango siempre termina en el último día del mes anterior).
-  const utcYesterday = new Date(
-    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 1),
-  );
+  // TODOS los rangos se calculan en hora del tenant (America/Bogota default).
+  // Si calculáramos en UTC, un usuario en Bogota a las 20:00 local (= 01:00
+  // UTC siguiente día) recibiría "yesterday UTC" que para él es HOY local,
+  // y el chart dibujaría la caída a cero del D-0 in-progress.
+  const yesterday = endOfYesterdayInTenantTz();
   if (key === 'last_day') {
     // "Último día" = ayer (1 día, no rango). from = to = ayer.
-    return { from: utcYesterday, to: utcYesterday };
+    return { from: yesterday, to: yesterday };
   }
   if (key === 'last_7') {
-    const from = new Date(utcYesterday.getTime() - 6 * 86_400_000);
-    return { from, to: utcYesterday };
+    // 7 días terminando ayer: ayer + 6 anteriores.
+    return { from: daysAgoInTenantTz(7), to: yesterday };
   }
   if (key === 'current_month') {
-    return {
-      from: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)),
-      to: utcYesterday,
-    };
+    return { from: firstOfMonthInTenantTz(), to: yesterday };
   }
   if (key === 'last_month') {
-    return {
-      from: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() - 1, 1)),
-      to: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0)),
-    };
+    // Primer día del mes anterior → último día del mes anterior. Independiente
+    // de "hoy" después de derivar el mes actual en tenant tz.
+    const firstOfThis = firstOfMonthInTenantTz();
+    const lastOfPrev = new Date(firstOfThis.getTime() - 86_400_000);
+    const firstOfPrev = new Date(
+      Date.UTC(lastOfPrev.getUTCFullYear(), lastOfPrev.getUTCMonth(), 1),
+    );
+    return { from: firstOfPrev, to: lastOfPrev };
   }
   if (key === 'last_90') {
-    const from = new Date(utcYesterday.getTime() - 89 * 86_400_000);
-    return { from, to: utcYesterday };
+    return { from: daysAgoInTenantTz(90), to: yesterday };
   }
   // last_year — trailing 365 días terminando ayer.
-  const from = new Date(utcYesterday.getTime() - 364 * 86_400_000);
-  return { from, to: utcYesterday };
+  return { from: daysAgoInTenantTz(365), to: yesterday };
 }
 
 function detectPreset(from: Date | null, to: Date | null): PresetKey {

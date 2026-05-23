@@ -1,5 +1,5 @@
 import { fabricQuery } from '../pool';
-import { dateLit, endOfYesterdayUtc, firstOfMonth } from '@/lib/util/sql-dates';
+import { dateLit, endOfYesterdayInTenantTz, firstOfMonth } from '@/lib/util/sql-dates';
 import { escapeSqlString } from '@/lib/util/sql-strings';
 
 export interface TagSpendRow {
@@ -55,9 +55,9 @@ function dateLitMonth(d: Date): string {
 
 function withDefaultMonthlyRange<T extends TagFilters>(f: T): T {
   if (f.from || f.to) return f;
-  // Upper bound default = ayer (D-1). Hoy aún se está ingiriendo en
-  // Azure CM y dibujaría una caída visual engañosa a cero.
-  return { ...f, from: firstOfMonth(), to: endOfYesterdayUtc() };
+  // Upper bound default = ayer en hora del tenant (D-1 local). Hoy local
+  // aún se está ingiriendo en Azure CM → caída visual engañosa a cero.
+  return { ...f, from: firstOfMonth(), to: endOfYesterdayInTenantTz() };
 }
 
 export async function getMonthlySpendByTag(f: TagFilters): Promise<TagSpendRow[]> {

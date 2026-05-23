@@ -15,6 +15,7 @@ import { listAnomalies } from '@/lib/fabric/queries/anomalies';
 import { getMonthlySpendByTag } from '@/lib/fabric/queries/tags';
 import { DEFAULT_TAG_KEY_CANONICAL } from '@/lib/config/tags';
 import type { GlobalFilters } from '@/lib/filters/global';
+import { daysAgoInTenantTz } from '@/lib/util/sql-dates';
 
 export interface OverviewData {
   mom: { current: number; previous: number; deltaPct: number };
@@ -24,10 +25,12 @@ export interface OverviewData {
   coveragePct: number;
 }
 
+// Wrapper sobre daysAgoInTenantTz para preservar la signature original
+// `lastNDays(n)`. Hoy resuelve en hora del tenant (America/Bogota) en lugar
+// de UTC — evita el desfase de día calendario cuando el usuario abre tarde
+// en la noche local.
 function lastNDays(n: number): Date {
-  const d = new Date();
-  d.setUTCDate(d.getUTCDate() - n);
-  return d;
+  return daysAgoInTenantTz(n);
 }
 
 function buildDailySeries(

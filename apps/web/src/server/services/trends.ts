@@ -2,7 +2,7 @@ import { fabricQuery } from '@/lib/fabric/pool';
 import { isFakeMode } from '@/lib/data/source';
 import { fakeDailySpend } from '@/lib/data/fake-data';
 import type { GlobalFilters } from '@/lib/filters/global';
-import { dateLit, utcDateOnly } from '@/lib/util/sql-dates';
+import { dateLit, daysAgoInTenantTz } from '@/lib/util/sql-dates';
 import { quoteList } from '@/lib/util/sql-strings';
 
 export type Granularity = 'day' | 'week' | 'month';
@@ -36,10 +36,12 @@ function pivotToStacked(
   return Array.from(map.values()).sort((a, b) => String(a.period).localeCompare(String(b.period)));
 }
 
-function dailyGoldCutoff(today = new Date()): Date {
-  const cutoff = utcDateOnly(today);
-  cutoff.setUTCDate(cutoff.getUTCDate() - 35);
-  return cutoff;
+// Cutoff = hace 35 días en hora del tenant. Marca dónde termina la retención
+// de la gold table `daily_spend_fact` y arranca silver para queries que vayan
+// más atrás. Si el cutoff se calcula en UTC, el día calendario del usuario
+// puede diferir del UTC y el cutoff se desfasa 1 día.
+function dailyGoldCutoff(): Date {
+  return daysAgoInTenantTz(35);
 }
 
 function dailyStackColumns(stackBy: StackBy): { gold: string; silver: string } {

@@ -1,7 +1,13 @@
 import { Suspense } from 'react';
 import { getOverviewData } from '@/server/services/overview';
 import { appendGlobalFilters, parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
-import { isoDate } from '@/lib/util/sql-dates';
+import {
+  endOfYesterdayInTenantTz,
+  firstOfMonthInTenantTz,
+  isoDate,
+  lastDayOfMonthInTenantTz,
+  todayInTenantTz,
+} from '@/lib/util/sql-dates';
 import { KpiTile } from '@/components/charts/kpi-tile';
 import { AreaChartCard } from '@/components/charts/area-chart';
 import { BarListCard } from '@/components/charts/bar-list';
@@ -11,26 +17,30 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-function currentMonthStart(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-}
-
-function currentMonthEnd(): Date {
-  const now = new Date();
-  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
-}
+// Wrappers tenant-tz aware. Antes computaban en UTC, lo que provocaba que
+// la detección `isCurrentMonth` fallara para usuarios cerca de la frontera
+// del día UTC (e.g., Bogota 22:00 = UTC 03:00 día siguiente).
+const currentMonthStart = firstOfMonthInTenantTz;
+const currentMonthEnd = lastDayOfMonthInTenantTz;
 
 export default async function OverviewPage({ searchParams }: PageProps) {
   const filters = parseGlobalFiltersFromSearchParams(await searchParams);
   const data = await getOverviewData(filters);
   const hasDateRange = Boolean(filters.from || filters.to);
+  // `isCurrentMonth` se activa cuando los filtros equivalen al preset
+  // "Mes actual" desde la perspectiva del tenant. `to` aceptable: ayer
+  // (preset actual), hoy (URLs legacy de antes del fix tz), o último
+  // día del mes (filtro manual extendido). Todo en hora del tenant.
   const isCurrentMonth =
     !hasDateRange ||
     (filters.from !== null &&
       filters.to !== null &&
       isoDate(filters.from) === isoDate(currentMonthStart()) &&
-      [isoDate(new Date()), isoDate(currentMonthEnd())].includes(isoDate(filters.to)));
+      [
+        isoDate(endOfYesterdayInTenantTz()),
+        isoDate(todayInTenantTz()),
+        isoDate(currentMonthEnd()),
+      ].includes(isoDate(filters.to)));
   const totalLabel = isCurrentMonth ? 'Total mes' : 'Total del período';
   const comparisonLabel = isCurrentMonth ? 'vs mes anterior' : 'vs período anterior';
   const anomaliesLabel = hasDateRange ? 'Anomalías del período' : 'Anomalías últimos 7d';

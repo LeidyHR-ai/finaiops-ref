@@ -3,9 +3,9 @@ import { subAccountName } from '../sub-account-map';
 import {
   addMonths,
   dateLit,
-  endOfYesterdayUtc,
+  daysAgoInTenantTz,
+  endOfYesterdayInTenantTz,
   firstOfMonth,
-  utcDateOnly,
 } from '@/lib/util/sql-dates';
 import { quoteList } from '@/lib/util/sql-strings';
 
@@ -29,17 +29,18 @@ export interface SpendFilters {
   serviceNames?: string[];
 }
 
-function dailyGoldCutoff(today = new Date()): Date {
-  const cutoff = utcDateOnly(today);
-  cutoff.setUTCDate(cutoff.getUTCDate() - 35);
-  return cutoff;
+// Cutoff = hace 35 días en hora del tenant. Marca dónde termina la retención
+// de la gold table `daily_spend_fact` (rolling 35d) y arranca silver para
+// queries que vayan más atrás.
+function dailyGoldCutoff(): Date {
+  return daysAgoInTenantTz(35);
 }
 
 function withDefaultMonthlyRange(f: SpendFilters): SpendFilters {
   if (f.from || f.to) return f;
-  // Upper bound default = ayer (D-1). Hoy aún se está ingiriendo en
-  // Azure CM y dibujaría una caída visual engañosa a cero.
-  return { ...f, from: firstOfMonth(), to: endOfYesterdayUtc() };
+  // Upper bound default = ayer en hora del tenant (D-1 local). Hoy local
+  // aún se está ingiriendo en Azure CM → caída visual engañosa a cero.
+  return { ...f, from: firstOfMonth(), to: endOfYesterdayInTenantTz() };
 }
 
 function shiftMonthlyRange(f: SpendFilters, months: number): SpendFilters {

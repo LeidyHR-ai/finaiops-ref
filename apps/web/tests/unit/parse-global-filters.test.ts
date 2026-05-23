@@ -3,7 +3,7 @@ import { appendGlobalFilters, parseGlobalFiltersFromSearchParams } from '@/lib/f
 import type { GlobalFilters } from '@/lib/filters/global';
 
 describe('parseGlobalFiltersFromSearchParams', () => {
-  it('materializes current_month defaults when no from/to params (to=ayer UTC)', () => {
+  it('materializes current_month defaults when no from/to params (to=ayer tenant tz)', () => {
     const f = parseGlobalFiltersFromSearchParams({});
     expect(f.subs).toEqual([]);
     expect(f.cur).toBe('USD');
@@ -11,13 +11,20 @@ describe('parseGlobalFiltersFromSearchParams', () => {
     const now = new Date();
     const expectedFrom = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
     expect(f.from?.toISOString().slice(0, 10)).toBe(expectedFrom);
-    // to = ayer UTC 00:00 (D-1, NO hoy — evita caída visual a cero en charts
-    // diarios porque Azure CM tarda 12h en consolidar D-0)
-    const expectedTo = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1),
-    )
-      .toISOString()
-      .slice(0, 10);
+    // to = ayer en hora del tenant (America/Bogota por default), 00:00 UTC.
+    // Calculamos la fecha calendario de Bogota AHORA y le restamos 1 día.
+    // Esto evita el bug de UTC: un usuario en Bogota a las 20:00 hora local
+    // está en UTC del día siguiente, y "ayer UTC" para él sería HOY local.
+    const bogotaParts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Bogota',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(now);
+    const yyyy = Number(bogotaParts.find((p) => p.type === 'year')!.value);
+    const mm = Number(bogotaParts.find((p) => p.type === 'month')!.value);
+    const dd = Number(bogotaParts.find((p) => p.type === 'day')!.value);
+    const expectedTo = new Date(Date.UTC(yyyy, mm - 1, dd - 1)).toISOString().slice(0, 10);
     expect(f.to?.toISOString().slice(0, 10)).toBe(expectedTo);
   });
 

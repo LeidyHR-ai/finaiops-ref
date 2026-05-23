@@ -11,7 +11,9 @@ import {
 import { KpiTile } from '@/components/charts/kpi-tile';
 import { AreaChartCard } from '@/components/charts/area-chart';
 import { BarListCard } from '@/components/charts/bar-list';
+import { DataFreshnessBadge } from '@/components/layout/data-freshness-badge';
 import { PageControlBar } from '@/components/layout/page-control-bar';
+import { Skeleton } from '@/components/ui/skeleton';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -64,8 +66,21 @@ export default async function OverviewPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Overview</h1>
-      <Suspense fallback={null}>
+      <div className="space-y-2">
+        <h1 className="text-2xl font-semibold">Overview</h1>
+        <DataFreshnessBadge />
+      </div>
+      <Suspense
+        fallback={
+          <div className="bg-card flex flex-wrap items-end gap-3 rounded-md border p-3">
+            <Skeleton className="h-9 w-56" />
+            <div className="flex flex-col gap-1">
+              <Skeleton className="h-3 w-8" />
+              <Skeleton className="h-9 w-40" />
+            </div>
+          </div>
+        }
+      >
         <PageControlBar />
       </Suspense>
 
@@ -99,6 +114,7 @@ export default async function OverviewPage({ searchParams }: PageProps) {
 
       <AreaChartCard
         title={dailyTitle}
+        subtitle={isCurrentMonth ? 'Último día parcial hasta el cierre 10:00 UTC' : undefined}
         data={data.dailySeries}
         index="day"
         categories={stackKeys}

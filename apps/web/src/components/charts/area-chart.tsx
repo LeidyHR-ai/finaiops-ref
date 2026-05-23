@@ -15,6 +15,12 @@ import { makeFormatter } from '@/lib/util/format';
 
 export interface AreaChartCardProps {
   title: string;
+  /**
+   * Línea opcional debajo del título — útil para comunicar el estado de los
+   * datos sin necesidad de tooltip (ej. "Último día parcial hasta cierre
+   * 10:00 UTC"). Honra Principle 3 de PRODUCT.md (honestidad de datos).
+   */
+  subtitle?: string;
   data: Array<Record<string, unknown>>;
   index: string;
   categories: string[];
@@ -38,6 +44,7 @@ const DEFAULT_COLORS = [
 
 export function AreaChartCard({
   title,
+  subtitle,
   data,
   index,
   categories,
@@ -50,7 +57,10 @@ export function AreaChartCard({
   const fmt = makeFormatter(formatter, currency);
   return (
     <Card className="p-4">
-      <h3 className="mb-4 text-sm font-medium">{title}</h3>
+      <div className="mb-4">
+        <h3 className="text-sm font-medium">{title}</h3>
+        {subtitle && <p className="text-muted-foreground mt-0.5 text-xs">{subtitle}</p>}
+      </div>
       <ResponsiveContainer width="100%" height={height}>
         <AreaChart data={data}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />

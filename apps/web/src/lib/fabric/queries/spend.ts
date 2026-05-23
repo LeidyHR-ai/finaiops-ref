@@ -1,6 +1,12 @@
 import { fabricQuery } from '../pool';
 import { subAccountName } from '../sub-account-map';
-import { addMonths, dateLit, firstOfMonth, utcDateOnly } from '@/lib/util/sql-dates';
+import {
+  addMonths,
+  dateLit,
+  endOfYesterdayUtc,
+  firstOfMonth,
+  utcDateOnly,
+} from '@/lib/util/sql-dates';
 import { quoteList } from '@/lib/util/sql-strings';
 
 export interface DailySpendRow {
@@ -31,7 +37,9 @@ function dailyGoldCutoff(today = new Date()): Date {
 
 function withDefaultMonthlyRange(f: SpendFilters): SpendFilters {
   if (f.from || f.to) return f;
-  return { ...f, from: firstOfMonth(), to: new Date() };
+  // Upper bound default = ayer (D-1). Hoy aún se está ingiriendo en
+  // Azure CM y dibujaría una caída visual engañosa a cero.
+  return { ...f, from: firstOfMonth(), to: endOfYesterdayUtc() };
 }
 
 function shiftMonthlyRange(f: SpendFilters, months: number): SpendFilters {

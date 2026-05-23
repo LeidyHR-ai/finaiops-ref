@@ -2,7 +2,7 @@ import { isFakeMode } from '@/lib/data/source';
 import { fakeTagSpend } from '@/lib/data/fake-data';
 import { getMonthlySpendByTag } from '@/lib/fabric/queries/tags';
 import type { GlobalFilters } from '@/lib/filters/global';
-import { addMonths, firstOfMonth } from '@/lib/util/sql-dates';
+import { addMonths, firstOfMonth, endOfYesterdayUtc } from '@/lib/util/sql-dates';
 
 export interface SpendingByTagRow {
   tag_value: string;
@@ -62,7 +62,9 @@ export async function getSpendingByTag(
   }
 
   const from = f.from ?? firstOfMonth();
-  const to = f.to ?? new Date();
+  // Upper bound default = ayer (D-1). Hoy aún se está ingiriendo en
+  // Azure CM y dibujaría una caída visual engañosa a cero.
+  const to = f.to ?? endOfYesterdayUtc();
   const prevFrom = f.from || f.to ? addMonths(from, -1) : firstOfPrevMonth();
   const prevTo = addMonths(to, -1);
 

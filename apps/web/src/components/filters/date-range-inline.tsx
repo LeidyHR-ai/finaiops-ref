@@ -5,7 +5,6 @@ import {
   daysAgoInTenantTz,
   endOfYesterdayInTenantTz,
   firstOfMonthInTenantTz,
-  lastDayOfMonthInTenantTz,
 } from '@/lib/util/sql-dates';
 
 type PresetKey =

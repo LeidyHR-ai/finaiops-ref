@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { getOverviewData } from '@/server/services/overview';
+import { type StackBy } from '@/server/services/trends';
 import { appendGlobalFilters, parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import {
   endOfYesterdayInTenantTz,
@@ -14,6 +15,23 @@ import { BarListCard } from '@/components/charts/bar-list';
 import { DataFreshnessBadge } from '@/components/layout/data-freshness-badge';
 import { PageControlBar } from '@/components/layout/page-control-bar';
 import { Skeleton } from '@/components/ui/skeleton';
+import { OverviewControls } from '@/components/overview/overview-controls';
+
+const VALID_STACK: StackBy[] = [
+  'service_category',
+  'service_name',
+  'sub_account_name',
+  'region',
+  'charge_category',
+];
+
+const STACK_LABEL: Record<StackBy, string> = {
+  service_category: 'Service Category',
+  service_name: 'Service Name',
+  sub_account_name: 'Subscription',
+  region: 'Region',
+  charge_category: 'Charge Category',
+};
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -26,8 +44,13 @@ const currentMonthStart = firstOfMonthInTenantTz;
 const currentMonthEnd = lastDayOfMonthInTenantTz;
 
 export default async function OverviewPage({ searchParams }: PageProps) {
-  const filters = parseGlobalFiltersFromSearchParams(await searchParams);
-  const data = await getOverviewData(filters);
+  const sp = await searchParams;
+  const filters = parseGlobalFiltersFromSearchParams(sp);
+  const stackRaw = (Array.isArray(sp.stack) ? sp.stack[0] : sp.stack) as string | undefined;
+  const stackBy: StackBy = (VALID_STACK as string[]).includes(stackRaw ?? '')
+    ? (stackRaw as StackBy)
+    : 'service_category';
+  const data = await getOverviewData(filters, stackBy);
   const hasDateRange = Boolean(filters.from || filters.to);
   // `isCurrentMonth` se activa cuando los filtros equivalen al preset
   // "Mes actual" desde la perspectiva del tenant. `to` aceptable: ayer
@@ -46,9 +69,10 @@ export default async function OverviewPage({ searchParams }: PageProps) {
   const totalLabel = isCurrentMonth ? 'Total mes' : 'Total del período';
   const comparisonLabel = isCurrentMonth ? 'vs mes anterior' : 'vs período anterior';
   const anomaliesLabel = hasDateRange ? 'Anomalías del período' : 'Anomalías últimos 7d';
+  const stackLabel = STACK_LABEL[stackBy];
   const dailyTitle = hasDateRange
-    ? 'Gasto diario del período — apilado por categoría'
-    : 'Gasto diario últimos 90 días — apilado por categoría';
+    ? `Gasto diario del período — apilado por ${stackLabel}`
+    : `Gasto diario últimos 90 días — apilado por ${stackLabel}`;
   const topServicesTitle = isCurrentMonth
     ? 'Top 10 servicios del mes'
     : 'Top 10 servicios del período';
@@ -59,10 +83,6 @@ export default async function OverviewPage({ searchParams }: PageProps) {
       currency: filters.cur || 'USD',
       maximumFractionDigits: 0,
     }).format(n);
-
-  const stackKeys = Array.from(
-    new Set(data.dailySeries.flatMap((row) => Object.keys(row).filter((k) => k !== 'day'))),
-  ).slice(0, 6);
 
   return (
     <div className="space-y-6">
@@ -78,10 +98,16 @@ export default async function OverviewPage({ searchParams }: PageProps) {
               <Skeleton className="h-3 w-8" />
               <Skeleton className="h-9 w-40" />
             </div>
+            <div className="flex flex-col gap-1">
+              <Skeleton className="h-3 w-10" />
+              <Skeleton className="h-7 w-44" />
+            </div>
           </div>
         }
       >
-        <PageControlBar />
+        <PageControlBar>
+          <OverviewControls />
+        </PageControlBar>
       </Suspense>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -116,8 +142,8 @@ export default async function OverviewPage({ searchParams }: PageProps) {
         title={dailyTitle}
         subtitle={isCurrentMonth ? 'Último día parcial hasta el cierre 10:00 UTC' : undefined}
         data={data.dailySeries}
-        index="day"
-        categories={stackKeys}
+        index="period"
+        categories={data.dailyCategories}
         currency={filters.cur || 'USD'}
       />
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   ResponsiveContainer,
   AreaChart,
@@ -11,6 +12,7 @@ import {
   Legend,
 } from 'recharts';
 import { Card } from '@/components/ui/card';
+import { ToggleableLegend } from '@/components/charts/toggleable-legend';
 import { makeFormatter } from '@/lib/util/format';
 
 export interface AreaChartCardProps {
@@ -55,6 +57,14 @@ export function AreaChartCard({
   stacked = true,
 }: AreaChartCardProps) {
   const fmt = makeFormatter(formatter, currency);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const toggle = (key: string) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   return (
     <Card className="p-4">
       <div className="mb-4">
@@ -67,12 +77,17 @@ export function AreaChartCard({
           <XAxis dataKey={index} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
           <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => fmt(Number(v))} />
           <Tooltip formatter={(v: unknown) => fmt(Number(v))} />
-          <Legend />
+          <Legend
+            content={(props) => (
+              <ToggleableLegend payload={props.payload} hidden={hidden} onToggle={toggle} />
+            )}
+          />
           {categories.map((c, i) => (
             <Area
               key={c}
               type="monotone"
               dataKey={c}
+              hide={hidden.has(c)}
               stackId={stacked ? '1' : undefined}
               stroke={colors[i % colors.length]}
               fill={colors[i % colors.length]}

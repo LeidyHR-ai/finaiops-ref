@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   ResponsiveContainer,
   LineChart,
@@ -11,6 +12,7 @@ import {
   Legend,
 } from 'recharts';
 import { Card } from '@/components/ui/card';
+import { ToggleableLegend } from '@/components/charts/toggleable-legend';
 import { makeFormatter } from '@/lib/util/format';
 
 export interface LineChartCardProps {
@@ -44,6 +46,14 @@ export function LineChartCard({
   colors = DEFAULT_COLORS,
 }: LineChartCardProps) {
   const fmt = makeFormatter(formatter, currency);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const toggle = (key: string) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
   return (
     <Card className="p-4">
       <h3 className="mb-4 text-sm font-medium">{title}</h3>
@@ -53,12 +63,17 @@ export function LineChartCard({
           <XAxis dataKey={index} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
           <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => fmt(Number(v))} />
           <Tooltip formatter={(v: unknown) => fmt(Number(v))} />
-          <Legend />
+          <Legend
+            content={(props) => (
+              <ToggleableLegend payload={props.payload} hidden={hidden} onToggle={toggle} />
+            )}
+          />
           {categories.map((c, i) => (
             <Line
               key={c}
               type="monotone"
               dataKey={c}
+              hide={hidden.has(c)}
               stroke={colors[i % colors.length]}
               dot={false}
             />

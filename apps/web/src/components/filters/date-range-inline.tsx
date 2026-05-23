@@ -27,21 +27,26 @@ const PRESETS: Preset[] = [
 
 function rangeFor(key: PresetKey): { from: Date; to: Date } {
   const today = new Date();
-  const utcToday = new Date(
-    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()),
+  // Upper bound de TODOS los presets que terminan "hoy" se corre a AYER
+  // (D-1). Azure Cost Management produce D-0 progresivamente durante 12h
+  // post-cierre — incluir hoy en una gráfica diaria dibujaba una caída
+  // visual engañosa en la última barra. `last_month` no se ve afectado
+  // (su rango siempre termina en el último día del mes anterior).
+  const utcYesterday = new Date(
+    Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - 1),
   );
   if (key === 'last_day') {
-    const from = new Date(utcToday.getTime() - 86_400_000);
-    return { from, to: utcToday };
+    // "Último día" = ayer (1 día, no rango). from = to = ayer.
+    return { from: utcYesterday, to: utcYesterday };
   }
   if (key === 'last_7') {
-    const from = new Date(utcToday.getTime() - 7 * 86_400_000);
-    return { from, to: utcToday };
+    const from = new Date(utcYesterday.getTime() - 6 * 86_400_000);
+    return { from, to: utcYesterday };
   }
   if (key === 'current_month') {
     return {
       from: new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1)),
-      to: utcToday,
+      to: utcYesterday,
     };
   }
   if (key === 'last_month') {
@@ -51,12 +56,12 @@ function rangeFor(key: PresetKey): { from: Date; to: Date } {
     };
   }
   if (key === 'last_90') {
-    const from = new Date(utcToday.getTime() - 90 * 86_400_000);
-    return { from, to: utcToday };
+    const from = new Date(utcYesterday.getTime() - 89 * 86_400_000);
+    return { from, to: utcYesterday };
   }
-  // last_year — trailing 365 días (T12M)
-  const from = new Date(utcToday.getTime() - 365 * 86_400_000);
-  return { from, to: utcToday };
+  // last_year — trailing 365 días terminando ayer.
+  const from = new Date(utcYesterday.getTime() - 364 * 86_400_000);
+  return { from, to: utcYesterday };
 }
 
 function detectPreset(from: Date | null, to: Date | null): PresetKey {

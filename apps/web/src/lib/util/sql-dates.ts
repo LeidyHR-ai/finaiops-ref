@@ -32,3 +32,15 @@ export function addMonths(d: Date, months: number): Date {
 export function utcDateOnly(d: Date): Date {
   return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 }
+
+/**
+ * Yesterday at 00:00 UTC. Used as the default upper bound (`to`) of all
+ * date filters and presets, replacing "today". Azure Cost Management
+ * produces D-0 data progressively during the first 12h post-cierre, so
+ * including today in a chart always showed a misleading visual drop to
+ * near-zero on the last bar. Cutting at D-1 reflects data that the
+ * pipeline has had a full ingestion cycle to consolidate.
+ */
+export function endOfYesterdayUtc(now = new Date()): Date {
+  return new Date(utcDateOnly(now).getTime() - 86_400_000);
+}

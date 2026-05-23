@@ -3,7 +3,7 @@ import { appendGlobalFilters, parseGlobalFiltersFromSearchParams } from '@/lib/f
 import type { GlobalFilters } from '@/lib/filters/global';
 
 describe('parseGlobalFiltersFromSearchParams', () => {
-  it('materializes current_month defaults when no from/to params', () => {
+  it('materializes current_month defaults when no from/to params (to=ayer UTC)', () => {
     const f = parseGlobalFiltersFromSearchParams({});
     expect(f.subs).toEqual([]);
     expect(f.cur).toBe('USD');
@@ -11,9 +11,14 @@ describe('parseGlobalFiltersFromSearchParams', () => {
     const now = new Date();
     const expectedFrom = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
     expect(f.from?.toISOString().slice(0, 10)).toBe(expectedFrom);
-    expect(f.to).toBeInstanceOf(Date);
-    // to is "now" so >= from
-    expect(f.to!.getTime()).toBeGreaterThanOrEqual(f.from!.getTime());
+    // to = ayer UTC 00:00 (D-1, NO hoy — evita caída visual a cero en charts
+    // diarios porque Azure CM tarda 12h en consolidar D-0)
+    const expectedTo = new Date(
+      Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - 1),
+    )
+      .toISOString()
+      .slice(0, 10);
+    expect(f.to?.toISOString().slice(0, 10)).toBe(expectedTo);
   });
 
   it('parses subs as comma-separated array, dropping empties', () => {

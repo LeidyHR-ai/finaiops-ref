@@ -1,5 +1,6 @@
 import type { ExplorerFilter, Granularity, Metric, ExplorerQuery } from './types';
 import { isFocusColumn } from './focus-columns';
+import { endOfYesterdayUtc, firstOfMonth } from '@/lib/util/sql-dates';
 
 export type ExplorerSearchParams = Record<string, string | string[] | undefined>;
 
@@ -63,13 +64,12 @@ function parseSubs(raw: string | string[] | undefined): string[] {
 }
 
 export function parseExplorerQuery(sp: ExplorerSearchParams): ExplorerQuery {
-  const now = new Date();
-  // Default = "Mes actual" (primer día del mes UTC → hoy). Coincide con el
-  // preset 'current_month' del DateRangeInline para que el dropdown arranque
-  // matched cuando no hay ?from/?to en la URL.
-  const defaultFrom = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
-  const from = parseDate(first(sp.from)) ?? defaultFrom;
-  const to = parseDate(first(sp.to)) ?? now;
+  // Default = "Mes actual" (primer día del mes UTC → ayer UTC). Coincide
+  // con el preset 'current_month' del DateRangeInline. `to` corta en ayer
+  // (D-1) porque hoy (D-0) está aún ingiriéndose en Azure CM y dibujaría
+  // una caída visual engañosa a cero.
+  const from = parseDate(first(sp.from)) ?? firstOfMonth();
+  const to = parseDate(first(sp.to)) ?? endOfYesterdayUtc();
   const granRaw = first(sp.gran);
   const granularity: Granularity = (['day', 'week', 'month'] as const).includes(
     granRaw as Granularity,

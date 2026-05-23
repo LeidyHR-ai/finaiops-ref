@@ -1,5 +1,5 @@
 import { type GlobalFilters, DEFAULT_CURRENCY, isSupportedCurrency } from './global';
-import { isoDate } from '@/lib/util/sql-dates';
+import { isoDate, endOfYesterdayUtc, firstOfMonth } from '@/lib/util/sql-dates';
 
 export type SearchParamsRaw = Record<string, string | string[] | undefined>;
 
@@ -14,14 +14,17 @@ function parseValidDate(s: string | undefined): Date | null {
 }
 
 // Default coherente con el dropdown del PageControlBar (preset 'current_month'):
-// primer día del mes UTC → hoy. Si la URL no trae ?from/?to, materializamos
-// estos valores para que las páginas siempre trabajen con dates concretos y
-// el dropdown del control no mienta sobre el rango efectivamente consultado.
+// primer día del mes UTC → ayer UTC. El upper bound es ayer (D-1, no hoy)
+// porque Azure Cost Management produce D-0 progresivamente durante 12h
+// post-cierre; incluir hoy en una gráfica mostraba una caída visual
+// engañosa a casi-cero en la última barra. Edge case: el día 1 del mes
+// el rango queda from > to (mes en curso aún sin D-1 disponible) y los
+// servicios SQL devuelven 0 rows hasta las ~06 UTC del día 2 — aceptado
+// como trade-off mínimo del approach.
 function currentMonthRange(): { from: Date; to: Date } {
-  const now = new Date();
   return {
-    from: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),
-    to: now,
+    from: firstOfMonth(),
+    to: endOfYesterdayUtc(),
   };
 }
 

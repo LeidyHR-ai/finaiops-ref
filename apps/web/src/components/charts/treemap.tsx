@@ -31,7 +31,7 @@ export function TreemapCard({
     <Card className="p-4">
       <h3 className="mb-4 text-sm font-medium">{title}</h3>
       <ResponsiveContainer width="100%" height={height}>
-        <RechartsTreemap data={data} dataKey="size" stroke="#fff" fill="#0ea5e9">
+        <RechartsTreemap data={data} dataKey="size" stroke="var(--card)" fill="var(--chart-1)">
           <Tooltip formatter={(v: unknown) => fmt(Number(v))} />
         </RechartsTreemap>
       </ResponsiveContainer>

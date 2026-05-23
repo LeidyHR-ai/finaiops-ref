@@ -24,7 +24,14 @@ export interface LineChartCardProps {
   colors?: string[];
 }
 
-const DEFAULT_COLORS = ['#0ea5e9', '#f59e0b', '#10b981', '#a855f7', '#ef4444', '#06b6d4'];
+// Paleta brand TI724 vía CSS vars — ver area-chart.tsx para detalle.
+const DEFAULT_COLORS = [
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+];
 
 export function LineChartCard({
   title,
@@ -42,7 +49,7 @@ export function LineChartCard({
       <h3 className="mb-4 text-sm font-medium">{title}</h3>
       <ResponsiveContainer width="100%" height={height}>
         <LineChart data={data}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e5e5e5" />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
           <XAxis dataKey={index} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
           <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => fmt(Number(v))} />
           <Tooltip formatter={(v: unknown) => fmt(Number(v))} />

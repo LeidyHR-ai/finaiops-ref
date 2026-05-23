@@ -66,7 +66,7 @@ export function AreaChartCard({
               stackId={stacked ? '1' : undefined}
               stroke={colors[i % colors.length]}
               fill={colors[i % colors.length]}
-              fillOpacity={0.4}
+              fillOpacity={0.85}
             />
           ))}
         </AreaChart>

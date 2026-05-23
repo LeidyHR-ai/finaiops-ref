@@ -90,11 +90,15 @@
   --border: oklch(0.92 0.01 220);
   --input: oklch(0.92 0.01 220);
   --ring: var(--brand-cyan);
+  /* Paleta de charts curada para max separación de hue entre vecinos en
+     stacked area: chart-1→chart-2 = Δ77° (teal→lime), →Δ140° (lime→pink),
+     →Δ141° (pink→cyan), →Δ65° (cyan→forest). Brand-sky NO entra en chart-*
+     en light porque es casi idéntico a cyan (Δ11° hue, mismo L). */
   --chart-1: var(--brand-teal);
-  --chart-2: var(--brand-cyan);
-  --chart-3: var(--brand-sky);
-  --chart-4: var(--brand-lime);
-  --chart-5: var(--brand-pink);
+  --chart-2: var(--brand-lime);
+  --chart-3: var(--brand-pink);
+  --chart-4: var(--brand-cyan);
+  --chart-5: var(--brand-forest);
   --radius: 0.625rem;
   --sidebar: oklch(0.98 0.005 220);
   --sidebar-foreground: oklch(0.18 0.02 250);
@@ -125,10 +129,14 @@
   --border: oklch(1 0 0 / 12%);
   --input: oklch(1 0 0 / 16%);
   --ring: var(--brand-cyan);
+  /* Dark mode: chart-1 anchora en cyan porque teal pierde contraste sobre
+     navy. Trade-off conocido: chart-1 (cyan) y chart-4 (sky) son
+     perceptualmente cercanos (Δ11° hue, mismo L); se ubican 3 posiciones
+     aparte en el stack para minimizar adyacencia visual. */
   --chart-1: var(--brand-cyan);
-  --chart-2: var(--brand-sky);
-  --chart-3: var(--brand-lime);
-  --chart-4: var(--brand-pink);
+  --chart-2: var(--brand-lime);
+  --chart-3: var(--brand-pink);
+  --chart-4: var(--brand-sky);
   --chart-5: var(--brand-forest);
   --sidebar: oklch(0.21 0.05 254);
   --sidebar-foreground: oklch(0.98 0 0);

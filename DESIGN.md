@@ -23,12 +23,12 @@ colors:
   # Universal semantic (intencionalmente FUERA de la paleta brand)
   positive-delta: 'oklch(0.628 0.179 149.6)' # ≈ emerald-600 Tailwind
   negative-delta: 'oklch(0.577 0.245 27.325)' # ≈ red-600 Tailwind, = destructive
-  # Chart palette (light mode)
-  chart-1: 'oklch(0.4193 0.0731 212.08)' # brand-teal
-  chart-2: 'oklch(0.6309 0.1108 213.86)' # brand-cyan
-  chart-3: 'oklch(0.6352 0.1202 224.84)' # brand-sky
-  chart-4: 'oklch(0.6561 0.1726 135.23)' # brand-lime
-  chart-5: 'oklch(0.6928 0.1545 354.99)' # brand-pink
+  # Chart palette (light mode) — orden curado para max separación de hue
+  chart-1: 'oklch(0.4193 0.0731 212.08)' # brand-teal — anchor brand
+  chart-2: 'oklch(0.6561 0.1726 135.23)' # brand-lime — Δ77° hue
+  chart-3: 'oklch(0.6928 0.1545 354.99)' # brand-pink — Δ140° hue
+  chart-4: 'oklch(0.6309 0.1108 213.86)' # brand-cyan — Δ141° hue
+  chart-5: 'oklch(0.5502 0.1547 149.15)' # brand-forest — Δ65° hue
 typography:
   headline:
     fontFamily: 'Montserrat, system-ui, sans-serif'
@@ -253,7 +253,8 @@ La única elevación interactiva es el focus ring: `border-ring` + `ring-3 ring-
 
 ### Charts (Recharts)
 
-- **Paleta:** chart-1..5 mapean a {Teal Asesor, Cyan Activo, Cielo Datos, Lima Indicador, Magenta de Categoría} en light; {Cyan Activo, Cielo Datos, Lima Indicador, Magenta, Bosque Estable} en dark — el dark mode bota Teal Asesor porque pierde contraste sobre navy oscuro.
+- **Paleta:** chart-1..5 mapean a {Teal Asesor, Lima Indicador, Magenta de Categoría, Cyan Activo, Bosque Estable} en light; {Cyan Activo, Lima Indicador, Magenta de Categoría, Cielo Datos, Bosque Estable} en dark. Orden curado para max separación de hue entre vecinos en stacked area (Δ77°/Δ140°/Δ141°/Δ65° entre posiciones consecutivas en light). Dark anchora en Cyan Activo porque Teal Asesor pierde contraste sobre navy. **Trade-off conocido:** en dark, chart-1 (Cyan Activo) y chart-4 (Cielo Datos) son perceptualmente cercanos (Δ11° hue, mismo L) — están 3 posiciones aparte para minimizar adyacencia visual; si esto se vuelve problema en charts con 4+ series visibles simultáneas, evolucionar a paleta data-\* dedicada (sesión `/impeccable shape`).
+- **Fill opacity en stacked area:** 0.85 (no 0.4). El 40% lee como "acuarela / marketing", choca con la personalidad calmo+preciso. 0.85 conserva un mínimo de feel layered sin caer en pastel.
 - **Tooltips:** fondo `bg-popover`, `rounded-md`, `text-sm`. Sin shadow. Pico/punta del tooltip: no usar.
 - **Ejes:** `text-xs text-muted-foreground`. Línea base hairline. Grid de fondo opcional (`stroke-border/30`); solo si la lectura lo requiere — no decorativo.
 - **XAxis:** `interval="preserveStartEnd"` en charts diarios (decisión consolidada en commit `19be2e4`).

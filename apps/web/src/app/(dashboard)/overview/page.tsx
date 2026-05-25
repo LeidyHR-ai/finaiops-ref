@@ -125,11 +125,13 @@ export default async function OverviewPage({ searchParams }: PageProps) {
             tone: data.mom.deltaPct < 0 ? 'good' : 'bad',
           }}
           href={appendGlobalFilters('/trends', filters)}
+          hint="Variación porcentual del costo del período actual vs el mismo período del mes anterior. Verde = bajaste (good); rojo = subiste (bad)."
         />
         <KpiTile
           label={anomaliesLabel}
           value={String(data.anomaliesCount)}
           href={appendGlobalFilters('/anomalies', filters)}
+          hint="Cargos diarios con z-score ≥ 2 vs su baseline (gasto diario promedio del último mes por servicio × subscription). Indica gasto inusual que merece revisión."
         />
         <KpiTile
           label="Cobertura tags (App)"

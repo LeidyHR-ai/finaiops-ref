@@ -48,7 +48,7 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Anomalies</h1>
+      <h1 className="text-2xl font-semibold">Anomalías</h1>
       <Suspense fallback={null}>
         <PageControlBar>
           <AnomaliesControls />
@@ -65,7 +65,7 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
           { key: 'cost_fmt', header: 'Costo', align: 'right' },
           { key: 'baseline_fmt', header: 'Baseline 30d', align: 'right' },
           { key: 'z_fmt', header: 'z-score', align: 'right' },
-          { key: 'severity_label', header: 'Severity' },
+          { key: 'severity_label', header: 'Severidad' },
         ]}
       />
     </div>

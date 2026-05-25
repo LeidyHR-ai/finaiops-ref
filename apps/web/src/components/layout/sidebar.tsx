@@ -16,11 +16,11 @@ import { cn } from '@/lib/utils';
 
 const items = [
   { href: '/overview', label: 'Resumen', icon: BarChart3, prefix: '/overview' },
-  { href: '/explorer', label: 'Explorer', icon: Compass, prefix: '/explorer' },
-  { href: '/trends', label: 'Cost Trends', icon: TrendingUp, prefix: '/trends' },
-  { href: '/anomalies', label: 'Anomalies', icon: AlertTriangle, prefix: '/anomalies' },
-  { href: '/tag-quality/overview', label: 'Tag Quality', icon: Tags, prefix: '/tag-quality' },
-  { href: '/spending', label: 'Spending by App', icon: Users, prefix: '/spending' },
+  { href: '/explorer', label: 'Explorador', icon: Compass, prefix: '/explorer' },
+  { href: '/trends', label: 'Tendencias', icon: TrendingUp, prefix: '/trends' },
+  { href: '/anomalies', label: 'Anomalías', icon: AlertTriangle, prefix: '/anomalies' },
+  { href: '/tag-quality/overview', label: 'Calidad de tags', icon: Tags, prefix: '/tag-quality' },
+  { href: '/spending', label: 'Gasto por App', icon: Users, prefix: '/spending' },
 ];
 
 export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {

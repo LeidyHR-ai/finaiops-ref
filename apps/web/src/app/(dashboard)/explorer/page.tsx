@@ -64,7 +64,7 @@ export default async function ExplorerPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Explorer</h1>
+        <h1 className="text-2xl font-semibold">Explorador</h1>
         <span className="text-muted-foreground text-xs">
           Origen: <strong>{result.tableUsed}</strong>
         </span>

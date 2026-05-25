@@ -104,7 +104,7 @@ export function ExplorerControls() {
               ))}
             </optgroup>
           ))}
-          <optgroup label="── Avanzado (advanced users only) ──">
+          <optgroup label="── Avanzado (solo usuarios avanzados) ──">
             {ADVANCED_GROUPBY_DIMENSIONS.map((c) => (
               <option key={c.name} value={c.name}>
                 {c.label ?? c.name}

@@ -63,18 +63,18 @@ export default async function TagQualityAlignmentPage({ searchParams }: PageProp
       />
 
       <DataTableCard
-        title={`Naming convention violations (${data.naming.length})`}
+        title={`Violaciones de convención de nombres (${data.naming.length})`}
         data={namingRows}
         columns={[
           { key: 'tag_value', header: 'Valor' },
-          { key: 'pattern', header: 'Pattern esperado' },
+          { key: 'pattern', header: 'Patrón esperado' },
           { key: 'cost_fmt', header: 'Costo', align: 'right' },
         ]}
       />
 
       {data.sprawl && (
         <Card className="border-amber-300 bg-amber-50 p-4 dark:bg-amber-950/30">
-          <h3 className="mb-2 text-sm font-medium">⚠ Sprawl alert</h3>
+          <h3 className="mb-2 text-sm font-medium">⚠ Alerta de sprawl</h3>
           <p className="text-sm">
             <strong>{data.sprawl.uniqueValues}</strong> valores únicos para{' '}
             <strong>{tagKey}</strong> (umbral {data.sprawl.threshold}). Top-10 representan{' '}

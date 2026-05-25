@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 const tabs = [
-  { href: '/tag-quality/overview', label: 'Overview' },
+  { href: '/tag-quality/overview', label: 'Resumen' },
   { href: '/tag-quality/coverage', label: 'Cobertura' },
   { href: '/tag-quality/consistency', label: 'Consistencia' },
   { href: '/tag-quality/alignment', label: 'Alineación' },
@@ -12,7 +12,7 @@ const tabs = [
 export default function TagQualityLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Tag Quality</h1>
+      <h1 className="text-2xl font-semibold">Calidad de tags</h1>
       <nav className="flex gap-1 border-b">
         {tabs.map((t) => (
           <Link

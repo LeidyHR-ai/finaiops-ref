@@ -36,7 +36,7 @@ export default async function TrendsPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Cost Trends</h1>
+      <h1 className="text-2xl font-semibold">Tendencias</h1>
       <Suspense fallback={null}>
         <PageControlBar>
           <TrendsControls />

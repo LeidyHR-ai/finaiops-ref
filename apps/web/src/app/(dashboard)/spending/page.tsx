@@ -40,7 +40,7 @@ export default async function SpendingPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Spending by App / Team</h1>
+      <h1 className="text-2xl font-semibold">Gasto por App / Equipo</h1>
       <Suspense fallback={null}>
         <PageControlBar>
           <SpendingControls />

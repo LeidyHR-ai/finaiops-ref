@@ -15,7 +15,7 @@ import {
 import { cn } from '@/lib/utils';
 
 const items = [
-  { href: '/overview', label: 'Overview', icon: BarChart3, prefix: '/overview' },
+  { href: '/overview', label: 'Resumen', icon: BarChart3, prefix: '/overview' },
   { href: '/explorer', label: 'Explorer', icon: Compass, prefix: '/explorer' },
   { href: '/trends', label: 'Cost Trends', icon: TrendingUp, prefix: '/trends' },
   { href: '/anomalies', label: 'Anomalies', icon: AlertTriangle, prefix: '/anomalies' },

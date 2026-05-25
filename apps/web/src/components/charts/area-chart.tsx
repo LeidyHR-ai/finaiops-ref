@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import { Card } from '@/components/ui/card';
 import { ToggleableLegend } from '@/components/charts/toggleable-legend';
+import { ChartTooltip } from '@/components/charts/chart-tooltip';
 import { makeFormatter } from '@/lib/util/format';
 
 export interface AreaChartCardProps {
@@ -76,7 +77,16 @@ export function AreaChartCard({
           <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
           <XAxis dataKey={index} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
           <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => fmt(Number(v))} />
-          <Tooltip formatter={(v: unknown) => fmt(Number(v))} />
+          <Tooltip
+            content={(props) => (
+              <ChartTooltip
+                active={props.active}
+                payload={props.payload}
+                label={props.label}
+                formatter={fmt}
+              />
+            )}
+          />
           <Legend
             content={(props) => (
               <ToggleableLegend payload={props.payload} hidden={hidden} onToggle={toggle} />

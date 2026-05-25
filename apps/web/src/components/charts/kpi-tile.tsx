@@ -25,7 +25,7 @@ interface KpiTileProps {
 export function KpiTile({ label, value, delta, href, hint }: KpiTileProps) {
   const content = (
     <Card className={cn('p-4', href && 'hover:bg-accent/40 cursor-pointer transition-colors')}>
-      <div className="text-muted-foreground flex items-center gap-1 text-xs">
+      <div className="text-muted-foreground flex items-center gap-1 text-xs font-medium tracking-[0.01em]">
         <span>{label}</span>
         {hint && <HelpHint ariaLabel={`Explicación de ${label}`}>{hint}</HelpHint>}
       </div>

@@ -87,7 +87,7 @@ export default async function OverviewPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Overview</h1>
+        <h1 className="text-2xl font-semibold">Resumen</h1>
         <DataFreshnessBadge />
       </div>
       <Suspense

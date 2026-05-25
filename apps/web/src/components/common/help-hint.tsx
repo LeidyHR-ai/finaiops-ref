@@ -26,6 +26,10 @@ export function HelpHint({ children, ariaLabel = 'Más información' }: HelpHint
       <TooltipTrigger
         type="button"
         aria-label={ariaLabel}
+        // stopPropagation evita que el click del InfoIcon dispare la navegación
+        // del <Link> parent cuando HelpHint vive dentro de un KpiTile clickeable.
+        // El tooltip se sigue toggleando porque base-ui maneja su propio evento.
+        onClick={(e) => e.stopPropagation()}
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center justify-center rounded-sm transition-colors focus-visible:ring-2 focus-visible:outline-none"
       >
         <InfoIcon className="size-3.5" />

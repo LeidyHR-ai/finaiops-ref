@@ -4,7 +4,7 @@
 
 > **Para Juan:** Este doc es la fotografía de hoy. Si cambia algo (cutover, rename, deploy, decisión de scope), pídele a Claude que lo actualice — esa es la regla.
 
-**Última actualización:** 2026-05-25 (sesión `/impeccable` — setup de PRODUCT.md + DESIGN.md, rediseño UI de /overview en 9 commits live)
+**Última actualización:** 2026-05-25 (convención de idioma A2 registrada — español + términos técnicos FOCUS/Azure en inglés)
 
 ---
 
@@ -39,6 +39,38 @@ _(2026-05-15 cerraron los dos P0 anteriores: bump de GitHub Actions para Node 24
 - **URL de producción:** https://finaiops-web.agreeablemoss-dd0b8e8c.eastus2.azurecontainerapps.io
 - **Deploy:** push a `main` → workflow `Deploy` → Azure Container Apps (~4-5 min).
 - **Sin entorno de staging.** Push a main = producción visible.
+
+---
+
+## Convención de idioma (UI) — approach A2
+
+**Decidido 2026-05-25** (commit `ba4b7d9`). El producto es mono-idioma **español** con términos técnicos FinOps/Azure en inglés. NO hay `next-intl` ni i18n setup — strings hardcoded en JSX. Bilingüe real (B) queda como deuda P3 para cuando aparezca un cliente inglés-hablante.
+
+### Regla general
+
+- **Lo genérico** (UI chrome, labels, presets, mensajes de error, empty states) → **español**.
+- **Lo técnico FinOps / Azure / FOCUS** (lo que el cliente reconoce en inglés en su práctica diaria) → **inglés**.
+
+### Diccionario base (aplicado 2026-05-25)
+
+| Genérico (ES)                                                                                                                                | Técnico (EN, no traducir)                                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Resumen / Tendencias / Anomalías / Calidad de tags / Gasto por App / Explorador / Chat IA (sidebar + H1)                                     | Service Category, Service Name, Subscription, Region, Charge Category (stack dimensions FOCUS)                 |
+| Período / Desde / Hasta / Todas las subs / Cargando… / Sin datos                                                                             | EffectiveCost, BilledCost (FOCUS metrics)                                                                      |
+| Último día / Últimos 7 días / Mes actual / Mes anterior / Últimos 90 días / Último año                                                       | Application_Service, Environment, tag_key, tag_value, untagged, Tags_json (tag canónicos)                      |
+| Top 10 servicios / Total mes / Total del período / vs mes anterior / Anomalías del período / Cobertura tags (App)                            | Tag Quality Score, Quick wins, Drift, Staleness, "$ unallocated", "$ untagged" (nombres propios del feature)   |
+| Severidad / Patrón esperado / Cobertura % en el tiempo / Violaciones de convención de nombres / Alerta de sprawl / (solo usuarios avanzados) | Categorías de servicios Azure: Compute, Storage, Networking, Databases, Web, Analytics, etc. — vienen del dato |
+|                                                                                                                                              | Charge categories del dato: Usage, Purchase, Adjustment, Tax, Refund                                           |
+|                                                                                                                                              | Códigos de moneda: USD                                                                                         |
+
+### Formato números/moneda
+
+- `Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' })` → `$1,234` (NO `$1.234`). Es deliberado: notación que el FinOps Colombia reconoce de su práctica con Azure Portal.
+
+### Para sesiones futuras
+
+- Al agregar string nuevo, decidir según la regla. Si dudás, listalo como ambiguo y pedí decisión humana.
+- Multi-tenant futuro (Fase 1) con cliente inglés-hablante → setup `next-intl`, mover strings a `messages/es.json` + `messages/en.json`, locale switcher. **No bloquea nada hoy.**
 
 ---
 

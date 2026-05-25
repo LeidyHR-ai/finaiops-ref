@@ -36,6 +36,35 @@ function pivotToStacked(
   return Array.from(map.values()).sort((a, b) => String(a.period).localeCompare(String(b.period)));
 }
 
+// Trunca a topN categorías por costo TOTAL y agrupa el resto en "Otros".
+// Antes truncábamos a 8 por orden de aparición temporal y nunca sumábamos el
+// resto → el chart, que renderiza solo las series listadas en `categories`,
+// perdía el costo de la cola y los totales diarios cambiaban según `stackBy`
+// (Service Name 50+ cats → totales ~½ vs Region 5 cats → totales fieles).
+function capTopByCost(
+  rows: Array<{ period: string; category: string; total: number }>,
+  topN: number,
+): { rows: Array<{ period: string; category: string; total: number }>; categories: string[] } {
+  const totals = new Map<string, number>();
+  for (const r of rows) totals.set(r.category, (totals.get(r.category) ?? 0) + r.total);
+  if (totals.size <= topN) {
+    return { rows, categories: Array.from(totals.keys()) };
+  }
+  const top = [...totals.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, topN)
+    .map(([c]) => c);
+  const topSet = new Set(top);
+  const next: Array<{ period: string; category: string; total: number }> = [];
+  const otrosByPeriod = new Map<string, number>();
+  for (const r of rows) {
+    if (topSet.has(r.category)) next.push(r);
+    else otrosByPeriod.set(r.period, (otrosByPeriod.get(r.period) ?? 0) + r.total);
+  }
+  for (const [period, total] of otrosByPeriod) next.push({ period, category: 'Otros', total });
+  return { rows: next, categories: [...top, 'Otros'] };
+}
+
 // Cutoff = hace 35 días en hora del tenant. Marca dónde termina la retención
 // de la gold table `daily_spend_fact` y arranca silver para queries que vayan
 // más atrás. Si el cutoff se calcula en UTC, el día calendario del usuario
@@ -216,12 +245,13 @@ export async function getTrendSeries(
     const daily = fakeDailySpend(granularity === 'month' ? 365 : 90);
     const rows = daily.map((r) => ({
       period: new Date(r.charge_period_start).toISOString().slice(0, 10),
-      category: (r as unknown as Record<string, unknown>)[stackBy] as string,
+      category:
+        ((r as unknown as Record<string, unknown>)[stackBy] as string | undefined) ??
+        'Uncategorized',
       total: r.total_billed,
     }));
-    const grouped = pivotToStacked(rows);
-    const categories = Array.from(new Set(rows.map((r) => r.category))).slice(0, 8);
-    return { rows: grouped, categories };
+    const capped = capTopByCost(rows, 8);
+    return { rows: pivotToStacked(capped.rows), categories: capped.categories };
   }
 
   const query =
@@ -234,7 +264,6 @@ export async function getTrendSeries(
     total: Number(r.total),
   }));
 
-  const grouped = pivotToStacked(normalizedRows);
-  const categories = Array.from(new Set(normalizedRows.map((r) => r.category))).slice(0, 8);
-  return { rows: grouped, categories };
+  const capped = capTopByCost(normalizedRows, 8);
+  return { rows: pivotToStacked(capped.rows), categories: capped.categories };
 }

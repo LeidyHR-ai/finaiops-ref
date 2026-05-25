@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Montserrat, Roboto_Mono } from 'next/font/google';
 import { NuqsAdapter } from 'nuqs/adapters/next/app';
 import { ThemeProvider } from '@/components/layout/theme-provider';
+import { TooltipProvider } from '@/components/ui/tooltip';
 import './globals.css';
 
 const montserrat = Montserrat({
@@ -31,7 +32,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="flex min-h-full flex-col">
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <NuqsAdapter>{children}</NuqsAdapter>
+          <TooltipProvider delay={200}>
+            <NuqsAdapter>{children}</NuqsAdapter>
+          </TooltipProvider>
         </ThemeProvider>
       </body>
     </html>

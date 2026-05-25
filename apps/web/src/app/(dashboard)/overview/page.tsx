@@ -135,6 +135,7 @@ export default async function OverviewPage({ searchParams }: PageProps) {
           label="Cobertura tags (App)"
           value={`${data.coveragePct.toFixed(1)}%`}
           href={appendGlobalFilters('/tag-quality/overview', filters)}
+          hint="% del costo cuyos recursos tienen un tag de aplicación definido (Application_Service). Habilita allocation por aplicación/cliente. Meta interna: ≥80%."
         />
       </div>
 

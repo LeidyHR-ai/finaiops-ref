@@ -4,7 +4,7 @@
 
 > **Para Juan:** Este doc es la fotografía de hoy. Si cambia algo (cutover, rename, deploy, decisión de scope), pídele a Claude que lo actualice — esa es la regla.
 
-**Última actualización:** 2026-05-22 (auditoría graphify + refactor duplicados + cierre colateral de cohesión P2/P3 + guard fake-data en producción)
+**Última actualización:** 2026-05-25 (sesión `/impeccable` — setup de PRODUCT.md + DESIGN.md, rediseño UI de /overview en 9 commits live)
 
 ---
 
@@ -212,6 +212,35 @@ Las 8 columnas FOCUS post-1.0r2 (`InvoiceId`, `PublisherType`, `PricingCurrency`
   - **Auditoría graphify externa con archivado y refactor de duplicados** (commits `658b7d3` + `59aca08` por sesión auditora 2026-05-21; refactor en commits `f63f4b5` + `c1ab06d` + `4fe08bb` por sesión ejecutora paralela 2026-05-22). 26 archivos obsoletos movidos a `_archive/` (sessions ya shippeadas, scripts one-shot diagnostic, agents/roundtable ronda 1 absorbida por ronda 2). `tsconfig.json` + `eslint.config.mjs` excluyen `_archive/` (lección: cuando se mueve código TS, hay que excluirlo de tsc y eslint o CI falla por imports rotos). Consolidación de funciones SQL/fecha/formato en 3 nuevos módulos `lib/util/{sql-dates,sql-strings,format}.ts`: 7 funciones (`dateLit`, `firstOfMonth`, `addMonths`, `utcDateOnly`, `isoDate`, `quoteList`, `makeFormatter`) consolidadas, `lib/fabric/sql-util.ts` eliminado, net −82 líneas. Audit decía `aggregateByTag` tenía 4 copias — verificación en código mostró solo 1 (audit equivocado, NO consolidado). `makeFormatter` con divergencia semántica: bar-list usaba locale del navegador vs en-US en las otras 4; unificado al patrón mayoritario (consistencia "1,234").
   - **Refactor de comunidades grandes (deuda P2/P3 del audit) — CERRADO COLATERALMENTE por (b)**. `graphify --update` post-refactor mostró que las 3 comunidades flageadas pre-refactor con cohesión 0.05-0.06 (Chat+Auth+SQL guard 78n, Tag-quality engine 68n, Spend & anomalies 65n) se partieron por las fronteras correctas en 6 sub-clusters de 13-36 nodos con cohesión 0.11-0.29. No queda monolito que refactorear cross-cutting. NO abrir refactor dedicado. God nodes nuevos (sql-dates 12 edges, makeFormatter 11) están en rango deseable (no sobre-centralizan).
   - **Hard guard `USE_FAKE_DATA` en NODE_ENV=production** (commit `351a56e` con bug de TS en test → `b6d4602` fix con `vi.stubEnv`). Audit flageó que `lib/data/fake-data.ts` está cerca de prod via `isFakeMode()`. Env var era `false` en prod ya, pero nada impedía un flip accidental. Defense-in-depth: si NODE_ENV=production AND USE_FAKE_DATA=true → throw inmediato con mensaje claro ("Fake data would be served to real customers"). NO eliminar `fake-data.ts` (se usa en dev local sin secrets). 6 tests cubren todos los escenarios. Lección: `pnpm test` + `pnpm lint` NO atrapan errores de TypeScript puros — correr `pnpm exec tsc --noEmit` antes de push cuando tocás tipos de env o tests mutando `process.env`.
+- **2026-05-25**:
+  - **Sesión `/impeccable` — setup de sistema de diseño + rediseño UI de `/overview` end-to-end live**. 9 commits a main, todos verdes en deploy + smoke. Workflow: critique → priorizar → iterar → cada paso commit propio + plan de rollback declarado antes de pushear (path A `git revert` por default).
+
+    **Setup (2 commits, cero impacto runtime):**
+    - `93632bc` + `f57035b`: PRODUCT.md (register=product, 3 perfiles audiencia mixta, 5 principios estratégicos, anti-refs hero-metric/neón/cards/gradient), DESIGN.md (formato Stitch — frontmatter YAML + 6 secciones, North Star "El Panel del Piloto", paleta brand OKLCH TI724 + semánticos universales verde/rojo, 7 named rules), `.impeccable/design.json` (sidecar con tonal ramps + 5 componentes canónicos), bloque "Design context" anexado a CLAUDE.md, snapshot del critique persistido en `.impeccable/critique/`.
+
+    **Rediseño UI (7 commits sobre `/overview`):**
+    - `93632bc` colorize iter 1: paleta brand vía CSS vars (`var(--chart-1..5)` reemplaza array hex neón en `area/line/bar-chart.tsx` + `treemap.tsx`). BarList: prop `highlightCount=3` destaca top N barras.
+    - `6e2cbe9` colorize iter 2: reordena chart-_ en globals.css para max separación de hue entre vecinos (light: teal→lime→pink→cyan→forest; dark: cyan→lime→pink→sky→forest). Sube `fillOpacity` 0.4 → 0.85 en area (el pastel chocaba con personalidad "calmo+preciso"). Trade-off conocido residual: en dark, chart-1 (cyan) y chart-4 (sky) son Δ11° hue / mismo L (paleta brand no diseñada para data viz). 3 posiciones aparte mitiga adyacencia visual; opción C (paleta `data-_` dedicada) queda en reserva si se vuelve problema.
+    - `79cd38d` harden: `DataFreshnessBadge` (Clock icon + texto estático sobre schedule 06+10 UTC). Subtitle en `AreaChartCard` ("Último día parcial hasta cierre 10:00 UTC") cuando filtros = mes actual. Skeleton hairline para `<Suspense fallback>` del PageControlBar (elimina layout jump).
+    - `02282ee` legend interactivo: nuevo `ToggleableLegend` (button accesible, aria-pressed, focus ring). Click oculta/muestra serie. Aplicado a area/line/bar. Resuelve prácticamente la limitación del contraste de la paleta brand cuando hay 5+ series.
+    - `73e8376` stack picker: nuevo `OverviewControls` (select Stack con 5 dimensiones — mismas que TrendsControls). `getOverviewData(filters, stackBy)` reusa `getTrendSeries(_, 'day', _)` internamente — cero SQL nuevo, hereda silver+gold routing + `dim_sub_account` JOIN. Honra Principle 2 (una vista, tres niveles de zoom).
+    - `a36693c` + `7ce51ae` clarify: nuevo `HelpHint` (InfoIcon + Tooltip de @base-ui vía wrapper shadcn). `TooltipProvider` agregado a `layout.tsx` root con delay=200ms. Aplicado a los 3 KPIs con prop `hint`: Cobertura tags, vs mes anterior, Anomalías. "Total mes" se deja sin hint (self-explanatory).
+    - `1405bf1` polish: H1 + nav sidebar "Overview" → "Resumen" (Spanish-primary). KpiTile label gana `font-medium tracking-[0.01em]` per DESIGN.md Label spec. `ChartTooltip` custom (bg-popover, rounded-md, ring hairline, sin shadow, sin pico) reemplaza el default Recharts blanco-con-borde-duro en area/line/bar. Bug latente fixed: `HelpHint` button con `onClick=e.stopPropagation()` (click en InfoIcon dentro de KpiTile clickeable ya no dispara la navegación del Link parent).
+
+    **Lección durable (saved as memory):** Recharts custom `content` para Legend y Tooltip recibe payload con tipos más amplios que los user-defined: `dataKey` puede ser function accessor; `value` puede ser array `readonly (string|number)[]`. Widen el type local (no usar `string | number` simple) para evitar TS2322 al pasar `props.payload` directamente.
+
+    **Componentes nuevos (todos en `apps/web/src/components/`):**
+    - `layout/data-freshness-badge.tsx` (reusable cross-page para /trends, /spending, /anomalies cuando se adopte)
+    - `common/help-hint.tsx` (InfoIcon + Tooltip — reusable)
+    - `charts/toggleable-legend.tsx` (reemplaza `<Legend />` default de Recharts)
+    - `charts/chart-tooltip.tsx` (reemplaza `<Tooltip />` default de Recharts)
+    - `overview/overview-controls.tsx` (selector Stack — patrón TrendsControls)
+
+    **Parked (decisiones de producto, sesiones propias):**
+    - Hero-metric bento (4 KPIs uniformes en /overview): anti-ref #1 confirmado, queda para `/impeccable shape /overview` cuando se decida si reemplazar el delta redundante por unit-cost ("USD por App tagueada"). Decisión: cambia la vista del CFO, requiere alineación.
+    - Paleta `data-*` dedicada (opción C): solo activar si después del legend-toggle + reorder + opacity-bump seguimos sintiendo falta de contraste en charts con 4-5 series visibles.
+    - Translación completa del nav sidebar (Cost Trends → Tendencias, Anomalies → Anomalías, etc): scope chico pero high-visibility, vale sesión aparte para decidir consistencia (Spending by App → Gasto por App, Tag Quality → Calidad de Tags, etc).
+    - Versión dinámica del DataFreshnessBadge: query a `MAX(charge_period_start)` en silver para mostrar "última actualización hace X min". Hoy texto estático; cuando se quiera dinámico, ya está el componente listo.
 
 ---
 

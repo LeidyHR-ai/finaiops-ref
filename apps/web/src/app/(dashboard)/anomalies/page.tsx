@@ -39,9 +39,18 @@ function isoDay(d: Date): string {
 // Link a /explorer pre-filtrado por el evento: rango fechas + sub + servicio.
 // El filtro de servicio va por `ServiceName` (FOCUS column) en el array
 // `filters` JSON que parseExplorerQuery valida.
+//
+// Contexto: el `from` retrocede 14 días antes del event_start para que el
+// baseline previo sea visible en el chart. Sin esto, el Explorer sólo
+// mostraba los días del evento y todas las barras se veían iguales — el
+// cambio de tendencia desaparecía. 14 días = ~mismo rango con el que un
+// FinOps lead reconoce el patrón a ojo.
+const CONTEXT_DAYS_BEFORE_EVENT = 14;
 function explorerHref(e: AnomalyEventDisplay): string {
   const params = new URLSearchParams();
-  params.set('from', isoDay(e.event_start));
+  const contextStart = new Date(e.event_start);
+  contextStart.setUTCDate(contextStart.getUTCDate() - CONTEXT_DAYS_BEFORE_EVENT);
+  params.set('from', isoDay(contextStart));
   params.set('to', isoDay(e.event_end));
   params.set('gran', 'day');
   params.set('subs', e.sub_account_id);

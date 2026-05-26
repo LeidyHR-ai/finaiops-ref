@@ -21,7 +21,6 @@ interface AnomalyDisplayRow {
   cost_fmt: string;
   baseline_fmt: string;
   impact_fmt: string;
-  z_fmt: string;
   desviation_label: string;
   [key: string]: ReactNode;
 }
@@ -89,7 +88,6 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
       cost_fmt: fmt.format(e.total_cost),
       baseline_fmt: fmt.format(e.avg_baseline),
       impact_fmt: fmt.format(e.total_impact),
-      z_fmt: e.max_abs_z.toFixed(2),
       desviation_label: SEVERITY_COPY[e.severity],
     };
   });
@@ -113,7 +111,6 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
           { key: 'cost_fmt', header: 'Costo', align: 'right' },
           { key: 'baseline_fmt', header: 'Baseline 30d', align: 'right' },
           { key: 'impact_fmt', header: 'Impacto', align: 'right' },
-          { key: 'z_fmt', header: 'z máx', align: 'right' },
           { key: 'desviation_label', header: 'Score de desvío' },
         ]}
       />

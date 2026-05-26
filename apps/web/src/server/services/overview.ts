@@ -6,7 +6,7 @@ import {
   fakeTagSpend,
 } from '@/lib/data/fake-data';
 import { getMonthlySpendByService, getMoMComparison } from '@/lib/fabric/queries/spend';
-import { listAnomalies } from '@/lib/fabric/queries/anomalies';
+import { listAnomalyEvents } from '@/lib/fabric/queries/anomalies';
 import { getMonthlySpendByTag } from '@/lib/fabric/queries/tags';
 import { DEFAULT_TAG_KEY_CANONICAL } from '@/lib/config/tags';
 import type { GlobalFilters } from '@/lib/filters/global';
@@ -68,7 +68,7 @@ export async function getOverviewData(
     getMoMComparison(baseFilters),
     getMonthlySpendByService({ ...baseFilters, topN: 10 }),
     getTrendSeries(dailyFilters, 'day', stackBy),
-    listAnomalies({
+    listAnomalyEvents({
       from: filters.from ?? lastNDays(7),
       to: filters.to ?? undefined,
       subAccountIds: filters.subs,

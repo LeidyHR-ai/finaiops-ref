@@ -1,5 +1,6 @@
+import Link from 'next/link';
 import { Suspense } from 'react';
-import { getAnomaliesData } from '@/server/services/anomalies';
+import { getAnomalyEventsData, type AnomalyEventDisplay } from '@/server/services/anomalies';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { DataTableCard } from '@/components/charts/data-table';
 import type { Severity } from '@/lib/fabric/queries/anomalies';
@@ -11,13 +12,38 @@ interface PageProps {
 }
 
 interface AnomalyDisplayRow extends Record<string, string> {
-  date: string;
+  dates: string;
   sub: string;
   service: string;
   cost_fmt: string;
   baseline_fmt: string;
+  impact_fmt: string;
   z_fmt: string;
-  severity_label: string;
+  desviation_label: string;
+  explorer_href: string;
+}
+
+const SEVERITY_COPY: Record<Severity, string> = {
+  high: 'Alto',
+  medium: 'Medio',
+  low: 'Bajo',
+};
+
+function isoDay(d: Date): string {
+  return new Date(d).toISOString().slice(0, 10);
+}
+
+// Link a /explorer pre-filtrado por el evento: rango fechas + sub + servicio.
+// El filtro de servicio va por `ServiceName` (FOCUS column) en el array
+// `filters` JSON que parseExplorerQuery valida.
+function explorerHref(e: AnomalyEventDisplay): string {
+  const params = new URLSearchParams();
+  params.set('from', isoDay(e.event_start));
+  params.set('to', isoDay(e.event_end));
+  params.set('gran', 'day');
+  params.set('subs', e.sub_account_id);
+  params.set('filters', JSON.stringify([{ column: 'ServiceName', values: [e.service_name] }]));
+  return `/explorer?${params.toString()}`;
 }
 
 export default async function AnomaliesPage({ searchParams }: PageProps) {
@@ -27,24 +53,31 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
   const sevRaw = (Array.isArray(sp.sev) ? sp.sev[0] : sp.sev) as string | undefined;
   const severities = sevRaw
     ? (sevRaw.split(',').filter((s) => ['low', 'medium', 'high'].includes(s)) as Severity[])
-    : (['high', 'medium'] as Severity[]);
+    : undefined;
 
-  const rows = await getAnomaliesData(filters, { severities });
+  const events = await getAnomalyEventsData(filters, { severities });
   const fmt = new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: filters.cur || 'USD',
     maximumFractionDigits: 0,
   });
 
-  const display: AnomalyDisplayRow[] = rows.map((r) => ({
-    date: new Date(r.charge_period_start).toISOString().slice(0, 10),
-    sub: r.sub_account_name,
-    service: r.service_name,
-    cost_fmt: fmt.format(r.billed_cost),
-    baseline_fmt: fmt.format(r.baseline_30d),
-    z_fmt: r.z_score.toFixed(2),
-    severity_label: r.severity.toUpperCase(),
-  }));
+  const display: AnomalyDisplayRow[] = events.map((e) => {
+    const start = isoDay(e.event_start);
+    const end = isoDay(e.event_end);
+    const dates = start === end ? start : `${start} → ${end} (${e.event_days} días)`;
+    return {
+      dates,
+      sub: e.sub_account_name,
+      service: e.service_name,
+      cost_fmt: fmt.format(e.total_cost),
+      baseline_fmt: fmt.format(e.avg_baseline),
+      impact_fmt: fmt.format(e.total_impact),
+      z_fmt: e.max_abs_z.toFixed(2),
+      desviation_label: SEVERITY_COPY[e.severity],
+      explorer_href: explorerHref(e),
+    };
+  });
 
   return (
     <div className="space-y-6">
@@ -56,16 +89,28 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
       </Suspense>
 
       <DataTableCard
-        title={`${rows.length} anomalías detectadas`}
+        title={`${events.length} eventos · ordenados por impacto`}
         data={display}
         columns={[
-          { key: 'date', header: 'Fecha' },
+          { key: 'dates', header: 'Fechas' },
           { key: 'sub', header: 'Sub' },
-          { key: 'service', header: 'Servicio' },
+          {
+            key: 'service',
+            header: 'Servicio',
+            render: (row) => (
+              <Link
+                href={row.explorer_href}
+                className="text-primary underline-offset-2 hover:underline"
+              >
+                {row.service}
+              </Link>
+            ),
+          },
           { key: 'cost_fmt', header: 'Costo', align: 'right' },
           { key: 'baseline_fmt', header: 'Baseline 30d', align: 'right' },
-          { key: 'z_fmt', header: 'z-score', align: 'right' },
-          { key: 'severity_label', header: 'Severidad' },
+          { key: 'impact_fmt', header: 'Impacto', align: 'right' },
+          { key: 'z_fmt', header: 'z máx', align: 'right' },
+          { key: 'desviation_label', header: 'Score de desvío' },
         ]}
       />
     </div>

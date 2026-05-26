@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 import { Suspense } from 'react';
 import { getAnomalyEventsData, type AnomalyEventDisplay } from '@/server/services/anomalies';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
@@ -11,16 +12,18 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-interface AnomalyDisplayRow extends Record<string, string> {
+interface AnomalyDisplayRow {
   dates: string;
   sub: string;
-  service: string;
+  // Pre-renderizado como <Link> en el server (ReactNode, no callback) para
+  // que cruce el boundary RSC sin caer en el "Functions cannot be passed".
+  service: ReactNode;
   cost_fmt: string;
   baseline_fmt: string;
   impact_fmt: string;
   z_fmt: string;
   desviation_label: string;
-  explorer_href: string;
+  [key: string]: ReactNode;
 }
 
 const SEVERITY_COPY: Record<Severity, string> = {
@@ -69,13 +72,16 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
     return {
       dates,
       sub: e.sub_account_name,
-      service: e.service_name,
+      service: (
+        <Link href={explorerHref(e)} className="text-primary underline-offset-2 hover:underline">
+          {e.service_name}
+        </Link>
+      ),
       cost_fmt: fmt.format(e.total_cost),
       baseline_fmt: fmt.format(e.avg_baseline),
       impact_fmt: fmt.format(e.total_impact),
       z_fmt: e.max_abs_z.toFixed(2),
       desviation_label: SEVERITY_COPY[e.severity],
-      explorer_href: explorerHref(e),
     };
   });
 
@@ -94,18 +100,7 @@ export default async function AnomaliesPage({ searchParams }: PageProps) {
         columns={[
           { key: 'dates', header: 'Fechas' },
           { key: 'sub', header: 'Sub' },
-          {
-            key: 'service',
-            header: 'Servicio',
-            render: (row) => (
-              <Link
-                href={row.explorer_href}
-                className="text-primary underline-offset-2 hover:underline"
-              >
-                {row.service}
-              </Link>
-            ),
-          },
+          { key: 'service', header: 'Servicio' },
           { key: 'cost_fmt', header: 'Costo', align: 'right' },
           { key: 'baseline_fmt', header: 'Baseline 30d', align: 'right' },
           { key: 'impact_fmt', header: 'Impacto', align: 'right' },

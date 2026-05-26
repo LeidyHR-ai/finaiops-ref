@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import {
   Table,
   TableBody,
@@ -10,10 +11,12 @@ import {
 } from '@/components/ui/table';
 import { Card } from '@/components/ui/card';
 
+// Cells are ReactNode (no function callback) so server components can
+// pre-render JSX (e.g. Next Link) and pass it as data. Functions can't
+// cross the RSC boundary into a client component.
 export interface ColumnDef<T> {
   key: keyof T & string;
   header: string;
-  render?: (row: T) => React.ReactNode;
   align?: 'left' | 'right';
 }
 
@@ -52,7 +55,7 @@ export function DataTableCard<T>({ title, data, columns }: DataTableCardProps<T>
                     key={c.key}
                     className={c.align === 'right' ? 'text-right tabular-nums' : ''}
                   >
-                    {c.render ? c.render(row) : String(row[c.key] ?? '')}
+                    {(row[c.key] as ReactNode) ?? ''}
                   </TableCell>
                 ))}
               </TableRow>

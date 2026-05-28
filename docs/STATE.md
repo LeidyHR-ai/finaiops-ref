@@ -4,7 +4,7 @@
 
 > **Para Juan:** Este doc es la fotografía de hoy. Si cambia algo (cutover, rename, deploy, decisión de scope), pídele a Claude que lo actualice — esa es la regla.
 
-**Última actualización:** 2026-05-25 (convención de idioma A2 registrada — español + términos técnicos FOCUS/Azure en inglés)
+**Última actualización:** 2026-05-28 (retry-on-transient en `fabricQuery` ampliado a `aborted` + ETIMEOUT/ECONNRESET/ECONNCLOSED/EPIPE — cierra el "Algo salió mal" recurrente diario)
 
 ---
 
@@ -213,6 +213,7 @@ Las 8 columnas FOCUS post-1.0r2 (`InvoiceId`, `PublisherType`, `PricingCurrency`
 
 ## Incidentes recientes
 
+- **2026-05-28**: **"Algo salió mal" + chart con D-1 vacío al primer load — RESUELTO**. Reportado por Juan ~07:47 hora Col. Verificado en logs (`az containerapp logs show ... | grep digest`): `Error: aborted` con `digest 4034533381`, 4 ocurrencias en 4 días entre 12:00-13:00 UTC (= apertura Colombia tras orchestrator 10:00 UTC). NO es ELOGIN: el retry vigente de `fabricQuery` (commit `ab67659`) capturaba solo `code === 'ELOGIN'`, pero este error llega con `message: 'aborted'` sin code estructurado — viene de AbortSignal cuando la reconexión + auth + query supera `requestTimeout: 30_000` tras idle nocturno. Diagnóstico clave: el chart con D-1 vacío "que se llena tras refrescos" es la MISMA causa — la query del último día se aborta, retorna sin esos rows, refresh crea pool nuevo. Un solo bug, dos manifestaciones. Fix: ampliar `fabricQuery` a `isTransientPoolError(e)` con set `TRANSIENT_ERROR_CODES = {ELOGIN, ETIMEOUT, ECONNRESET, ECONNCLOSED, EPIPE}` + match por `/\baborted\b/i` en el message (porque `aborted` llega sin code). Tests pool pasan de 4 a 11: cubren aborted message-only, cada código del set, /aborted/ en message con code arbitrario (cobertura defensiva), no-retry on SQL syntax, stop-after-one-retry en ambos modos. Memoria `project_fabric_pool_elogin.md` actualizada con la iteración 2 + patrón mental para futuros bugs del mismo shape.
 - **2026-05-06**: la sesión paralela de Numerario subió notebooks regenerados al workspace compartido `ws-test`, escribiendo schema nuevo (`silver_daily`/`gold_monthly_consolidated`) y rompiendo las 11 tablas que FinAiOps leía. Resultado: data congelada en May 5 / Apr 30 en el frontend.
 - **2026-05-11**: cutover de aislamiento. Workspace nuevo `ws-finaiops-prod` + KV nuevo `kv-finaiops-prod`. Container App repuntado vía env vars. 5 notebooks originales (de FOCUS) re-subidos al workspace nuevo. SP `sp_kpi_reader_test` asignado Viewer.
 - **2026-05-12**:

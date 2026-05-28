@@ -48,6 +48,20 @@ function eloginError(): Error & { code: string } {
   return err;
 }
 
+function abortedError(): Error {
+  // Patrón observado en prod (digest 4034533381, 26-28 mayo). El error llega
+  // sin `code` estructurado — solo el message dice 'aborted'. Viene de
+  // AbortSignal en la capa fetch/stream del driver cuando la reconexión +
+  // auth + query supera el requestTimeout (30s) tras idle largo.
+  return new Error('aborted');
+}
+
+function withCode(code: string, msg = 'transient'): Error & { code: string } {
+  const err = new Error(msg) as Error & { code: string };
+  err.code = code;
+  return err;
+}
+
 describe('fabric pool', () => {
   beforeEach(() => {
     vi.resetModules();
@@ -79,27 +93,98 @@ describe('fabric pool', () => {
     expect(rows[0]?.x).toBe(100);
   });
 
-  // Errores que NO son ELOGIN (timeout, RBAC quitado, query inválida) no
-  // deben silenciarse con un retry — el error debe propagar tal cual para
-  // que la capa superior decida.
-  it('does NOT retry on non-ELOGIN errors', async () => {
+  // Bug observado en prod 26-28 mayo (digest 4034533381, ~12-13 UTC =
+  // hora apertura Colombia tras 10h+ idle nocturno). El driver mssql tarda
+  // > 30s reconectando + autenticando + ejecutando → AbortSignal corta.
+  // El error llega SIN code, solo el message 'aborted'. El retry debe
+  // detectarlo igual.
+  it('retries once on "aborted" (message-only, no code)', async () => {
+    let attempt = 0;
     queryImpl.mockImplementation(async () => {
-      throw new Error('Timeout: Request failed to complete in 30000ms');
+      attempt++;
+      if (attempt === 1) throw abortedError();
+      return { recordset: [{ x: 200 }] };
     });
     const { fabricQuery } = await import('../../src/lib/fabric/pool');
-    await expect(fabricQuery('SELECT 1')).rejects.toThrow(/Timeout/);
+    const rows = await fabricQuery<{ x: number }>('SELECT 1');
+    expect(attempt).toBe(2);
+    expect(rows[0]?.x).toBe(200);
+  });
+
+  // Cobertura defensiva: otros códigos transient comunes del driver mssql
+  // tras pool stale. No observados aún en prod pero del mismo shape — el
+  // patrón "primera query post-idle falla, segunda funciona" no debería
+  // requerir reportar el bug otra vez.
+  it.each(['ETIMEOUT', 'ECONNRESET', 'ECONNCLOSED', 'EPIPE'])(
+    'retries once on %s code',
+    async (code) => {
+      let attempt = 0;
+      queryImpl.mockImplementation(async () => {
+        attempt++;
+        if (attempt === 1) throw withCode(code);
+        return { recordset: [{ x: 300 }] };
+      });
+      const { fabricQuery } = await import('../../src/lib/fabric/pool');
+      const rows = await fabricQuery<{ x: number }>('SELECT 1');
+      expect(attempt).toBe(2);
+      expect(rows[0]?.x).toBe(300);
+    },
+  );
+
+  // Errores que NO son transient (query SQL inválida, RBAC quitado, etc.)
+  // no deben silenciarse con un retry — el error debe propagar tal cual
+  // para que la capa superior decida.
+  it('does NOT retry on non-transient errors (e.g., SQL syntax)', async () => {
+    queryImpl.mockImplementation(async () => {
+      const err = new Error("Invalid column name 'foo'.") as Error & { code: string };
+      err.code = 'EREQUEST';
+      throw err;
+    });
+    const { fabricQuery } = await import('../../src/lib/fabric/pool');
+    await expect(fabricQuery('SELECT foo FROM bar')).rejects.toThrow(/Invalid column/);
     expect(queryImpl).toHaveBeenCalledTimes(1);
   });
 
-  // Si el segundo intento también falla con ELOGIN (SP realmente roto, RBAC
-  // quitado, secret rotado mal), no se reintenta de nuevo — el error sale
-  // visible en lugar de loopear silenciosamente.
+  // Caveat de message-matching: si el message dice "aborted" pero el caller
+  // SÍ tiene un code legítimo no-transient (ej. SQL syntax error con la
+  // palabra "aborted" en el mensaje), prefiero retry sobre miss porque el
+  // costo de un retry extra es chico vs el costo de tirar un error
+  // transitorio al usuario. Comportamiento documentado.
+  it('treats /aborted/ in message as transient even with arbitrary code', async () => {
+    let attempt = 0;
+    queryImpl.mockImplementation(async () => {
+      attempt++;
+      if (attempt === 1) {
+        const err = new Error('Stream aborted by peer') as Error & { code: string };
+        err.code = 'ESTREAM';
+        throw err;
+      }
+      return { recordset: [{ x: 400 }] };
+    });
+    const { fabricQuery } = await import('../../src/lib/fabric/pool');
+    const rows = await fabricQuery<{ x: number }>('SELECT 1');
+    expect(attempt).toBe(2);
+    expect(rows[0]?.x).toBe(400);
+  });
+
+  // Si el segundo intento también falla transient (network real-down, SP
+  // roto, RBAC quitado, secret rotado mal), no se reintenta de nuevo — el
+  // error sale visible en lugar de loopear silenciosamente.
   it('stops after one retry: second ELOGIN propagates', async () => {
     queryImpl.mockImplementation(async () => {
       throw eloginError();
     });
     const { fabricQuery } = await import('../../src/lib/fabric/pool');
     await expect(fabricQuery('SELECT 1')).rejects.toMatchObject({ code: 'ELOGIN' });
+    expect(queryImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('stops after one retry: second aborted propagates', async () => {
+    queryImpl.mockImplementation(async () => {
+      throw abortedError();
+    });
+    const { fabricQuery } = await import('../../src/lib/fabric/pool');
+    await expect(fabricQuery('SELECT 1')).rejects.toThrow(/aborted/);
     expect(queryImpl).toHaveBeenCalledTimes(2);
   });
 });

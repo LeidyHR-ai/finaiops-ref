@@ -36,7 +36,8 @@ _(2026-05-15 cerraron los dos P0 anteriores: bump de GitHub Actions para Node 24
 - **Nombre interno:** FinAIOps (también escrito FinAiOps).
 - **Marca comercial pausada:** Numerario (rebrand pendiente — no operar en su nombre todavía).
 - **Repo:** `~/FinAiOps` → `github.com/juanpper1984/finaiops`, rama `main`.
-- **URL de producción:** https://finaiops-web.agreeablemoss-dd0b8e8c.eastus2.azurecontainerapps.io
+- **URL de producción:** https://finaiops-web.agreeablemoss-dd0b8e8c.eastus2.azurecontainerapps.io (canonical Azure)
+- **URL pública / alias corporativo:** https://finance.ti724.com (cara comercial — ambas funcionan)
 - **Deploy:** push a `main` → workflow `Deploy` → Azure Container Apps (~4-5 min).
 - **Sin entorno de staging.** Push a main = producción visible.
 

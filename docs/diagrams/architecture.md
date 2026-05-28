@@ -1,8 +1,13 @@
 # Arquitectura — FinAiOps + FOCUS
 
-**Última actualización:** 2026-05-22
+**Última actualización:** 2026-05-28
 
 Documento vivo. Si cambia un componente, schedule, secret o flujo, actualizar acá en el mismo commit que el cambio.
+
+**URLs de producción:**
+
+- **Canonical (Azure):** https://finaiops-web.agreeablemoss-dd0b8e8c.eastus2.azurecontainerapps.io
+- **Alias corporativo:** https://finance.ti724.com (cara comercial — ambas funcionan)
 
 ---
 

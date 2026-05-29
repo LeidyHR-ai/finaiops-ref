@@ -8,6 +8,7 @@ import {
   firstOfMonth,
   firstOfMonthInTenantTz,
 } from '@/lib/util/sql-dates';
+import { aggregateByTag } from '@/lib/util/tag-aggregation';
 
 export interface SpendingByTagRow {
   tag_value: string;
@@ -15,30 +16,6 @@ export interface SpendingByTagRow {
   prev_cost: number;
   delta_pct: number | null;
   resources: number;
-}
-
-function aggregateByTag(
-  rows: Array<{ tag_key: string; tag_value: string; total_cost: number; resource_count: number }>,
-): Array<{ tag_key: string; tag_value: string; total_cost: number; resource_count: number }> {
-  const totals = new Map<
-    string,
-    { tag_key: string; tag_value: string; total_cost: number; resource_count: number }
-  >();
-  for (const row of rows) {
-    // Composite key con NUL separator (no aparece en tags) para distinguir
-    // sentinel `_untagged_` de tag_values legítimos vacíos.
-    const mapKey = `${row.tag_key} ${row.tag_value}`;
-    const current = totals.get(mapKey) ?? {
-      tag_key: row.tag_key,
-      tag_value: row.tag_value,
-      total_cost: 0,
-      resource_count: 0,
-    };
-    current.total_cost += Number(row.total_cost);
-    current.resource_count += Number(row.resource_count);
-    totals.set(mapKey, current);
-  }
-  return Array.from(totals.values());
 }
 
 // Primer día del mes anterior. Sin argumento usa el mes anterior en tenant tz

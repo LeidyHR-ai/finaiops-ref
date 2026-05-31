@@ -7,6 +7,7 @@ const tabs = [
   { href: '/tag-quality/alignment', label: 'Alineación' },
   { href: '/tag-quality/trends', label: 'Tendencias' },
   { href: '/tag-quality/plan-ai', label: 'Plan IA' },
+  { href: '/tag-quality/contract', label: 'Contrato' },
 ];
 
 export default function TagQualityLayout({ children }: { children: React.ReactNode }) {

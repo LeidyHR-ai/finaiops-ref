@@ -158,3 +158,39 @@ export async function getActiveContract(tenantId: string): Promise<Contract | nu
     })),
   };
 }
+
+/**
+ * Afloja la obligatoriedad de una key para una sub específica del tenant.
+ * Valida que: (a) exista contrato activo, (b) la key exista en el contrato,
+ * (c) la key sea required globalmente — si no, no hay nada que aflojar.
+ * Los errores se lanzan en español para que la UI los pueda mostrar tal cual.
+ */
+export async function addSubOverride(
+  tenantId: string,
+  subAccountId: string,
+  keyName: string,
+  notes?: string,
+): Promise<{ subAccountId: string; keyName: string; aflojaRequerida: boolean; notes?: string }> {
+  const contract = await getActiveContract(tenantId);
+  if (!contract) {
+    throw new Error(`No hay contrato activo para tenant ${tenantId}`);
+  }
+  const key = contract.keys.find((k) => k.name === keyName);
+  if (!key) {
+    throw new Error(`La key "${keyName}" no existe en el contrato`);
+  }
+  if (!key.isRequired) {
+    throw new Error(`La key "${keyName}" no es requerida globalmente — no hay nada que aflojar`);
+  }
+
+  const db = await getDb();
+  await db.insert(tagContractSubOverrides).values({
+    contractId: contract.id,
+    subAccountId,
+    keyName,
+    aflojaRequerida: true,
+    notes,
+  });
+
+  return { subAccountId, keyName, aflojaRequerida: true, notes };
+}

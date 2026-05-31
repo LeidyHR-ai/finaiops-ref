@@ -59,7 +59,7 @@ vi.mock('@/lib/postgres/client', () => ({
   getDb: vi.fn(() => makeDb()),
 }));
 
-import { createContract, getActiveContract } from '@/server/services/tag-contract';
+import { createContract, getActiveContract, addSubOverride } from '@/server/services/tag-contract';
 import { getDb } from '@/lib/postgres/client';
 
 function resetMocks() {
@@ -255,5 +255,76 @@ describe('getActiveContract', () => {
     expect(result?.keys[1]?.values[0]?.isOpenSet).toBe(true);
     expect(result?.subOverrides).toHaveLength(1);
     expect(result?.subOverrides[0]?.subAccountId).toBe('sub-A');
+  });
+});
+
+describe('addSubOverride', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetMocks();
+  });
+
+  // Helper: queue the read sequence for a happy-path getActiveContract call.
+  function queueActiveContract(opts: {
+    keyName: string;
+    isRequired: boolean;
+    overrides?: unknown[];
+  }) {
+    // 1. contract row
+    readQueue.push([
+      {
+        id: 'c-active',
+        tenantId: 'TI724',
+        version: 1,
+        signedAt: new Date(),
+        signedBy: 'user-1',
+        status: 'active',
+        notes: null,
+      },
+    ]);
+    // 2. keyRows
+    readQueue.push([
+      {
+        id: 'k-active',
+        contractId: 'c-active',
+        keyName: opts.keyName,
+        isRequired: opts.isRequired,
+      },
+    ]);
+    // 3. valueRows for the single key
+    readQueue.push([{ id: 'v', contractKeyId: 'k-active', valueName: null, isOpenSet: true }]);
+    // 4. overrideRows
+    readQueue.push(opts.overrides ?? []);
+  }
+
+  it('throws when no active contract exists for the tenant', async () => {
+    readQueue.push([]); // getActiveContract returns null
+    await expect(addSubOverride('GHOST', 'sub-1', 'Application_Service')).rejects.toThrow(
+      /No hay contrato activo para tenant GHOST/,
+    );
+  });
+
+  it('throws when the key does not exist in the contract', async () => {
+    queueActiveContract({ keyName: 'Owner', isRequired: true });
+    await expect(addSubOverride('TI724', 'sub-1', 'NonExistentKey')).rejects.toThrow(
+      /La key "NonExistentKey" no existe en el contrato/,
+    );
+  });
+
+  it('throws when the key is not required globally', async () => {
+    queueActiveContract({ keyName: 'Owner', isRequired: false });
+    await expect(addSubOverride('TI724', 'sub-1', 'Owner')).rejects.toThrow(
+      /La key "Owner" no es requerida globalmente — no hay nada que aflojar/,
+    );
+  });
+
+  it('inserts the override on the happy path', async () => {
+    queueActiveContract({ keyName: 'Application_Service', isRequired: true });
+    const result = await addSubOverride('TI724', 'sub-1', 'Application_Service', 'razón X');
+    expect(result.aflojaRequerida).toBe(true);
+    expect(result.subAccountId).toBe('sub-1');
+    expect(result.keyName).toBe('Application_Service');
+    expect(result.notes).toBe('razón X');
+    expect(insertFn).toHaveBeenCalledTimes(1);
   });
 });

@@ -61,3 +61,17 @@ export const tagValidationRules = pgTable('tag_validation_rules', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const tagContracts = pgTable('tag_contracts', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  tenantId: text('tenant_id').notNull(),
+  version: integer('version').notNull(),
+  signedAt: timestamp('signed_at', { withTimezone: true }).notNull().defaultNow(),
+  signedBy: uuid('signed_by').references(() => users.id),
+  status: text('status', { enum: ['draft', 'active', 'superseded'] })
+    .notNull()
+    .default('active'),
+  notes: text('notes'),
+});

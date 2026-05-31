@@ -157,3 +157,45 @@ export async function getDistinctTagValues(
     ORDER BY cost DESC
   `);
 }
+
+export interface DetectedTagKeyRow {
+  tag_key: string;
+  total_cost: number;
+  values_count: number;
+}
+
+/**
+ * Lista las tag_keys distintas en `monthly_spend_by_tag` (excluye el bucket
+ * sentinel `_untagged_`), ordenadas por costo total descendente.
+ *
+ * Sirve al wizard de firma del contrato para mostrar al cliente qué tags
+ * ya existen en sus datos y permitirle agregarlas al contrato con un click.
+ *
+ * Ventana: por defecto últimos 90 días, configurable. Cap top 20 keys.
+ */
+export async function getDetectedTagKeys(
+  options: { limit?: number; lookbackDays?: number } = {},
+): Promise<DetectedTagKeyRow[]> {
+  const limit = options.limit ?? 20;
+  const lookbackDays = options.lookbackDays ?? 90;
+  const rows = await fabricQuery<{
+    tag_key: string;
+    total_cost: number;
+    values_count: number;
+  }>(`
+    SELECT TOP ${limit}
+           tag_key,
+           SUM(billed_cost) AS total_cost,
+           COUNT(DISTINCT tag_value) AS values_count
+    FROM monthly_spend_by_tag
+    WHERE tag_key <> '_untagged_'
+      AND billing_month >= DATEADD(day, -${lookbackDays}, CAST(GETUTCDATE() AS DATE))
+    GROUP BY tag_key
+    ORDER BY total_cost DESC
+  `);
+  return rows.map((r) => ({
+    tag_key: r.tag_key,
+    total_cost: Number(r.total_cost),
+    values_count: Number(r.values_count),
+  }));
+}

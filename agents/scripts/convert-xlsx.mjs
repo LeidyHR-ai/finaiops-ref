@@ -29,8 +29,11 @@ for (const { file, prefix } of sources) {
     const ws = wb.Sheets[sheetName];
     const csv = XLSX.utils.sheet_to_csv(ws, { blankrows: false });
     let safeSheet = sheetName
-      .normalize('NFD').replace(DIACRITICS, '')
-      .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      .normalize('NFD')
+      .replace(DIACRITICS, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
     if (!safeSheet) safeSheet = 'sheet';
     const count = usedSlugs.get(safeSheet) ?? 0;
     if (count > 0) safeSheet = `${safeSheet}-${count + 1}`;

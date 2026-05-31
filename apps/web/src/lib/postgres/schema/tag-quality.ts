@@ -7,6 +7,7 @@ import {
   integer,
   numeric,
   boolean,
+  unique,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { users } from './users';
@@ -52,7 +53,7 @@ export const tagValidationRules = pgTable('tag_validation_rules', {
   id: uuid('id')
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
-  ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
+  tenantId: text('tenant_id').notNull(),
   tagKey: text('tag_key').notNull(),
   isRequired: boolean('is_required').notNull().default(false),
   allowedValues: jsonb('allowed_values'),
@@ -61,3 +62,74 @@ export const tagValidationRules = pgTable('tag_validation_rules', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const tagContracts = pgTable(
+  'tag_contracts',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    tenantId: text('tenant_id').notNull(),
+    version: integer('version').notNull(),
+    signedAt: timestamp('signed_at', { withTimezone: true }).notNull().defaultNow(),
+    signedBy: uuid('signed_by').references(() => users.id),
+    status: text('status', { enum: ['draft', 'active', 'superseded'] })
+      .notNull()
+      .default('active'),
+    notes: text('notes'),
+  },
+  (t) => ({
+    tenantVersionUnique: unique('tag_contracts_tenant_version_unique').on(t.tenantId, t.version),
+  }),
+);
+
+export const tagContractKeys = pgTable(
+  'tag_contract_keys',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    contractId: uuid('contract_id')
+      .notNull()
+      .references(() => tagContracts.id, { onDelete: 'cascade' }),
+    keyName: text('key_name').notNull(),
+    isRequired: boolean('is_required').notNull().default(false),
+  },
+  (t) => ({
+    contractKeyUnique: unique('tag_contract_keys_contract_key_unique').on(t.contractId, t.keyName),
+  }),
+);
+
+export const tagContractValues = pgTable('tag_contract_values', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  contractKeyId: uuid('contract_key_id')
+    .notNull()
+    .references(() => tagContractKeys.id, { onDelete: 'cascade' }),
+  valueName: text('value_name'),
+  isOpenSet: boolean('is_open_set').notNull().default(false),
+});
+
+export const tagContractSubOverrides = pgTable(
+  'tag_contract_sub_overrides',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    contractId: uuid('contract_id')
+      .notNull()
+      .references(() => tagContracts.id, { onDelete: 'cascade' }),
+    subAccountId: text('sub_account_id').notNull(),
+    keyName: text('key_name').notNull(),
+    aflojaRequerida: boolean('afloja_requerida').notNull().default(true),
+    notes: text('notes'),
+  },
+  (t) => ({
+    contractSubKeyUnique: unique('tag_contract_sub_overrides_contract_sub_key_unique').on(
+      t.contractId,
+      t.subAccountId,
+      t.keyName,
+    ),
+  }),
+);

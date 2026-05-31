@@ -21,6 +21,7 @@
     "@auth/drizzle-adapter": "^1.11.2",
     "@azure/identity": "^4.13.1",
     "@azure/keyvault-secrets": "^4.11.1",
+    "@azure/storage-blob": "^12.18.0",
     "@base-ui/react": "^1.4.1",
     "@tanstack/react-table": "^8.21.3",
     "class-variance-authority": "^0.7.1",

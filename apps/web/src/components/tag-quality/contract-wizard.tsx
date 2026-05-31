@@ -71,14 +71,52 @@ export function ContractWizard({ initialKeys = [] }: Props) {
     setKeys(keys.filter((_, i) => i !== idx));
   }
 
+  function validateAndClean(): { ok: true; keys: ContractKey[] } | { ok: false; error: string } {
+    const names = new Set<string>();
+    const cleaned: ContractKey[] = [];
+    for (const k of keys) {
+      const name = k.name.trim();
+      if (!name) {
+        return { ok: false, error: 'Cada key necesita un nombre (no puede quedar vacío).' };
+      }
+      if (names.has(name)) {
+        return { ok: false, error: `La key "${name}" aparece más de una vez en el contrato.` };
+      }
+      names.add(name);
+      const isOpenSet = k.values[0]?.isOpenSet ?? false;
+      if (isOpenSet) {
+        cleaned.push({ name, isRequired: k.isRequired, values: [{ name: null, isOpenSet: true }] });
+      } else {
+        const realValues = k.values
+          .map((v) => (v.name ?? '').trim())
+          .filter((s) => s !== '')
+          .map((s) => ({ name: s, isOpenSet: false }));
+        if (realValues.length === 0) {
+          return {
+            ok: false,
+            error: `La key "${name}" no tiene values: marca "Values libres" o escribe al menos un value canónico.`,
+          };
+        }
+        cleaned.push({ name, isRequired: k.isRequired, values: realValues });
+      }
+    }
+    return { ok: true, keys: cleaned };
+  }
+
   async function submit() {
     setSubmitting(true);
     setError(null);
+    const validation = validateAndClean();
+    if (!validation.ok) {
+      setError(validation.error);
+      setSubmitting(false);
+      return;
+    }
     try {
       const res = await fetch('/api/tag-contract/sign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ keys }),
+        body: JSON.stringify({ keys: validation.keys }),
       });
       if (!res.ok) {
         const j = (await res.json()) as { error?: string };

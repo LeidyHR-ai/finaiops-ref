@@ -58,10 +58,16 @@ export default async function TagQualityContractPage() {
                 <td className="py-2 font-mono text-xs">{k.name}</td>
                 <td>{k.isRequired ? 'Sí' : 'No'}</td>
                 <td className="text-xs">
-                  {k.values
-                    .map((v) => (v.isOpenSet ? 'libre' : v.name))
-                    .filter(Boolean)
-                    .join(', ')}
+                  {(() => {
+                    const labels = k.values
+                      .map((v) => (v.isOpenSet ? 'libre' : v.name))
+                      .filter((s): s is string => Boolean(s && s.trim() !== ''));
+                    return labels.length === 0 ? (
+                      <span className="text-amber-600">(sin values — reabrir contrato)</span>
+                    ) : (
+                      labels.join(', ')
+                    );
+                  })()}
                 </td>
               </tr>
             ))}

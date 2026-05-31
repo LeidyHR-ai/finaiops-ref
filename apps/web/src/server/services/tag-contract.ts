@@ -7,6 +7,8 @@ import {
 } from '@/lib/postgres/schema/tag-quality';
 import { eq, and, desc } from 'drizzle-orm';
 import type { Contract, ContractDraft } from '@/lib/tag-quality/contract-types';
+import { renderContractMd } from '@/lib/tag-quality/contract-md';
+import { uploadContractMd } from '@/lib/azure/blob';
 
 /**
  * Persiste el contrato como una nueva versión y marca las anteriores como
@@ -193,4 +195,20 @@ export async function addSubOverride(
   });
 
   return { subAccountId, keyName, aflojaRequerida: true, notes };
+}
+
+export interface SignResult {
+  contract: Contract;
+  mdPath: string;
+}
+
+/**
+ * Firma el contrato (Postgres) + materializa MD legible (Blob).
+ * Orquesta createContract → renderContractMd → uploadContractMd.
+ */
+export async function signContract(draft: ContractDraft, signedBy: string): Promise<SignResult> {
+  const contract = await createContract(draft, signedBy);
+  const md = renderContractMd(contract);
+  const upload = await uploadContractMd(contract.tenantId, contract.version, md);
+  return { contract, mdPath: upload.path };
 }

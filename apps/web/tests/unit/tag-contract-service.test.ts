@@ -59,8 +59,18 @@ vi.mock('@/lib/postgres/client', () => ({
   getDb: vi.fn(() => makeDb()),
 }));
 
-import { createContract, getActiveContract, addSubOverride } from '@/server/services/tag-contract';
+vi.mock('@/lib/azure/blob', () => ({
+  uploadContractMd: vi.fn(),
+}));
+
+import {
+  createContract,
+  getActiveContract,
+  addSubOverride,
+  signContract,
+} from '@/server/services/tag-contract';
 import { getDb } from '@/lib/postgres/client';
+import { uploadContractMd } from '@/lib/azure/blob';
 
 function resetMocks() {
   readQueue.length = 0;
@@ -326,5 +336,49 @@ describe('addSubOverride', () => {
     expect(result.keyName).toBe('Application_Service');
     expect(result.notes).toBe('razón X');
     expect(insertFn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('signContract', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    resetMocks();
+    (uploadContractMd as ReturnType<typeof vi.fn>).mockResolvedValue({
+      path: 'TI724/contract_v1.md',
+      requestId: 'r1',
+    });
+  });
+
+  it('creates contract in db AND uploads MD to blob', async () => {
+    // Reuse createContract's DB-mock chain: latest version + contract insert + key insert.
+    readQueue.push([]);
+    returningQueue.push([
+      {
+        id: 'contract-uuid-sign',
+        tenantId: 'TI724',
+        version: 1,
+        signedAt: new Date('2026-05-30T22:00:00Z'),
+        signedBy: 'user-uuid-1',
+        status: 'active',
+        notes: null,
+      },
+    ]);
+    returningQueue.push([{ id: 'key-row-sign' }]);
+
+    const draft: ContractDraft = {
+      tenantId: 'TI724',
+      keys: [
+        {
+          name: 'Application_Service',
+          isRequired: true,
+          values: [{ name: null, isOpenSet: true }],
+        },
+      ],
+    };
+    const result = await signContract(draft, 'user-uuid-1');
+    expect(result.contract.version).toBe(1);
+    expect(result.mdPath).toBe('TI724/contract_v1.md');
+    expect(uploadContractMd).toHaveBeenCalledTimes(1);
+    expect(uploadContractMd).toHaveBeenCalledWith('TI724', 1, expect.any(String));
   });
 });

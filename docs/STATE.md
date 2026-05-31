@@ -4,7 +4,7 @@
 
 > **Para Juan:** Este doc es la fotografía de hoy. Si cambia algo (cutover, rename, deploy, decisión de scope), pídele a Claude que lo actualice — esa es la regla.
 
-**Última actualización:** 2026-05-31 (Tag Contract Plan 1 shipped: 4 tablas Postgres nuevas + refactor `tag_validation_rules` a `tenant_id`, storage account `stfinaiopscontractsti724`, env var `BLOB_CONTRACT_STORAGE_URL`, 3 sub-páginas `/tag-quality/contract*`, API routes `/api/tag-contract/*`. Spec: `docs/superpowers/specs/2026-05-30-tag-quality-design.md`. Plan: `docs/superpowers/plans/2026-05-30-tag-quality-plan-1-foundation.md`.)
+**Última actualización:** 2026-05-31 (Tag Quality Plan 2 brainstorm cerrado: diseño de métricas Calidad/Cobertura + UI Resumen/Cobertura aprobado. Spec: `docs/superpowers/specs/2026-05-31-tag-quality-plan-2-design.md`. Plan 1 sigue live desde 2026-05-31: 4 tablas Postgres + refactor `tag_validation_rules` a `tenant_id`, storage `stfinaiopscontractsti724`, env `BLOB_CONTRACT_STORAGE_URL`, 3 sub-páginas `/tag-quality/contract*`, API `/api/tag-contract/*`. Spec maestro: `docs/superpowers/specs/2026-05-30-tag-quality-design.md`. Plan 1 doc: `docs/superpowers/plans/2026-05-30-tag-quality-plan-1-foundation.md`.)
 
 ---
 

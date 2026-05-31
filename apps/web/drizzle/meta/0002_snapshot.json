@@ -1,5 +1,5 @@
 {
-  "id": "10d9d6a3-6550-45b4-aefb-145e75667d49",
+  "id": "9c595e23-be42-489e-a275-cbc285ff307c",
   "prevId": "c576fee6-b40f-41c6-b270-c136b05ff454",
   "version": "7",
   "dialect": "postgresql",
@@ -873,7 +873,13 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "tag_contracts_tenant_version_unique": {
+          "name": "tag_contracts_tenant_version_unique",
+          "nullsNotDistinct": false,
+          "columns": ["tenant_id", "version"]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

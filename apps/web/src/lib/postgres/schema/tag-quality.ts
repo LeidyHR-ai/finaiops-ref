@@ -99,3 +99,14 @@ export const tagContractKeys = pgTable(
     contractKeyUnique: unique('tag_contract_keys_contract_key_unique').on(t.contractId, t.keyName),
   }),
 );
+
+export const tagContractValues = pgTable('tag_contract_values', {
+  id: uuid('id')
+    .primaryKey()
+    .default(sql`uuid_generate_v4()`),
+  contractKeyId: uuid('contract_key_id')
+    .notNull()
+    .references(() => tagContractKeys.id, { onDelete: 'cascade' }),
+  valueName: text('value_name'),
+  isOpenSet: boolean('is_open_set').notNull().default(false),
+});

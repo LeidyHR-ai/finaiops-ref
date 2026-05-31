@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ContractKey } from '@/lib/tag-quality/contract-types';
 
@@ -8,14 +8,51 @@ interface Props {
   initialKeys?: ContractKey[];
 }
 
+interface DetectedTag {
+  tag_key: string;
+  total_cost: number;
+  values_count: number;
+}
+
 export function ContractWizard({ initialKeys = [] }: Props) {
   const router = useRouter();
   const [keys, setKeys] = useState<ContractKey[]>(initialKeys);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [detected, setDetected] = useState<DetectedTag[]>([]);
+  const [loadingDetected, setLoadingDetected] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/tag-contract/detected-tags')
+      .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
+      .then((data: { detected: DetectedTag[] }) => {
+        if (!cancelled) setDetected(data.detected ?? []);
+      })
+      .catch(() => {
+        // Silent fail: la lista es enriquecimiento, no bloquea el wizard.
+        if (!cancelled) setDetected([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDetected(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const usedKeyNames = new Set(keys.map((k) => k.name.trim().toLowerCase()).filter(Boolean));
 
   function addKey() {
     setKeys([...keys, { name: '', isRequired: false, values: [{ name: null, isOpenSet: true }] }]);
+  }
+
+  function addDetectedKey(tagKey: string) {
+    if (usedKeyNames.has(tagKey.toLowerCase())) return;
+    setKeys([
+      ...keys,
+      { name: tagKey, isRequired: false, values: [{ name: null, isOpenSet: true }] },
+    ]);
   }
 
   function updateKeyName(idx: number, name: string) {
@@ -131,8 +168,53 @@ export function ContractWizard({ initialKeys = [] }: Props) {
     }
   }
 
+  const fmtMoney = new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: 0,
+  });
+
   return (
     <div className="space-y-4">
+      <div className="rounded border bg-slate-50 p-3 dark:bg-slate-900/30">
+        <h4 className="text-sm font-medium">Tags detectados en tus datos</h4>
+        <p className="text-muted-foreground mt-1 text-xs">
+          Estas tag keys ya aparecen en tu Fabric (últimos 90 días). Click en una para agregarla al
+          contrato. Por default queda como &quot;Values libres&quot; — ajustá si querés values
+          cerrados.
+        </p>
+        {loadingDetected ? (
+          <p className="text-muted-foreground mt-2 text-xs">Cargando…</p>
+        ) : detected.length === 0 ? (
+          <p className="text-muted-foreground mt-2 text-xs">
+            No detectamos tag keys en los datos. Empezá desde cero con &quot;+ Agregar key&quot;.
+          </p>
+        ) : (
+          <ul className="mt-2 space-y-1 text-xs">
+            {detected.map((d) => {
+              const alreadyAdded = usedKeyNames.has(d.tag_key.toLowerCase());
+              return (
+                <li key={d.tag_key} className="flex items-center justify-between">
+                  <span className="font-mono">{d.tag_key}</span>
+                  <span className="text-muted-foreground flex items-center gap-3">
+                    <span>{fmtMoney.format(d.total_cost)}/90d</span>
+                    <span>· {d.values_count} values</span>
+                    <button
+                      type="button"
+                      className="rounded border px-2 py-0.5 text-xs disabled:opacity-40"
+                      disabled={alreadyAdded}
+                      onClick={() => addDetectedKey(d.tag_key)}
+                    >
+                      {alreadyAdded ? 'agregada' : '+ agregar'}
+                    </button>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
       {keys.map((k, idx) => (
         <div key={idx} className="rounded border p-3">
           <div className="flex items-center justify-between">

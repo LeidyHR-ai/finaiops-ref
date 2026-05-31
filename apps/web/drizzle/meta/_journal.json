@@ -36,6 +36,13 @@
       "when": 1780198322275,
       "tag": "0004_add_tag_contract_values",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1780198428604,
+      "tag": "0005_add_tag_contract_sub_overrides",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import {
   tagContracts,
   tagContractKeys,
   tagContractValues,
+  tagContractSubOverrides,
 } from '@/lib/postgres/schema/tag-quality';
 
 describe('tagContracts schema', () => {
@@ -25,5 +26,14 @@ describe('tagContractValues schema', () => {
   it('exposes id, contractKeyId, valueName, isOpenSet', () => {
     const cols = Object.keys(tagContractValues);
     expect(cols).toEqual(expect.arrayContaining(['id', 'contractKeyId', 'valueName', 'isOpenSet']));
+  });
+});
+
+describe('tagContractSubOverrides schema', () => {
+  it('exposes id, contractId, subAccountId, keyName, aflojaRequerida', () => {
+    const cols = Object.keys(tagContractSubOverrides);
+    expect(cols).toEqual(
+      expect.arrayContaining(['id', 'contractId', 'subAccountId', 'keyName', 'aflojaRequerida']),
+    );
   });
 });

@@ -110,3 +110,26 @@ export const tagContractValues = pgTable('tag_contract_values', {
   valueName: text('value_name'),
   isOpenSet: boolean('is_open_set').notNull().default(false),
 });
+
+export const tagContractSubOverrides = pgTable(
+  'tag_contract_sub_overrides',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    contractId: uuid('contract_id')
+      .notNull()
+      .references(() => tagContracts.id, { onDelete: 'cascade' }),
+    subAccountId: text('sub_account_id').notNull(),
+    keyName: text('key_name').notNull(),
+    aflojaRequerida: boolean('afloja_requerida').notNull().default(true),
+    notes: text('notes'),
+  },
+  (t) => ({
+    contractSubKeyUnique: unique('tag_contract_sub_overrides_contract_sub_key_unique').on(
+      t.contractId,
+      t.subAccountId,
+      t.keyName,
+    ),
+  }),
+);

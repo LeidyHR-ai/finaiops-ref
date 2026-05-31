@@ -123,6 +123,22 @@ Sin Claude/Anthropic en Plan 2.5 — bugs son lógica SQL/TS pura.
 
 ---
 
+## Anexo: decisiones de brainstorm (2026-05-31)
+
+Confirmadas con el cliente antes de escribir el plan TDD:
+
+1. **Fix A — null propagation.** En `aggregateMetrics`:
+   - Loop sub-level (líneas 67-74 originales) **skipea** keys required cuando `hasUsableValues(k.values)===false`. Si todos los required de un sub son unusable → calidad del sub = `null`.
+   - `byKey[k].calidad` para required-no-values = `null` (no `1.0`).
+   - Tenant agregado: si todos los subs son `null` → agregado = `null` → pill muestra `—` (UX ya existe).
+   - Matrix view: el componente `Bar` ya maneja `null` con "n/a" italic → no se toca UI de matriz.
+
+2. **Fix B — non-canonical key UX.** Misma card que canonical. Hint debajo del título: "No canónica · firmá si querés calidad". Columna Cobertura con %, columna Calidad muestra "no aplica · sin contrato". Nueva función `getSingleKeyCoverage(keyName, opts?)` devuelve `{cobertura, costMonth}` (sin calidad). `ByTagView` recibe prop `isCanonical: boolean`.
+
+3. **Fix C — Sub filter a layout.** Dropdown Subscription se mueve de `CoverageTabs` al `tag-quality/layout.tsx` (nuevo `SubFilterBar` client component, render arriba de las tabs/contenido). nuqs `?sub=` con `{shallow:false}`. `getTagQualityMetrics(tenantId, { subAccountId? })` filtra al SQL (`AND SubAccountId = @subId`). Tanto Overview como Cobertura leen `?sub=` y filtran. `CoverageTabs` queda solo con las 3 tabs.
+
+4. **Fix D — Alcance Consistencia + Alignment.** `TagQualityControls` cambia origen a `/api/tag-contract/detected-tags` (mismo patrón que `CoverageKeyDropdown`). Fallback `['Application_Service', 'Environment']` si fetch falla. Ambas pestañas legacy heredan el fix.
+
 ## Roadmap
 
 | Plan                                             | Status                | Entrega                                |

@@ -1,0 +1,153 @@
+import { describe, it, expect, vi } from 'vitest';
+import { buildTagCoverageQuery } from '../../src/lib/fabric/queries/tag-coverage';
+
+describe('buildTagCoverageQuery', () => {
+  const contractKeys = [
+    { name: 'Application_Service', isRequired: true },
+    { name: 'Environment', isRequired: true },
+    { name: 'CostCenter', isRequired: false },
+  ];
+  const canonicalValues = [
+    { keyName: 'Environment', valueName: 'prod' },
+    { keyName: 'Environment', valueName: 'dev' },
+  ];
+
+  it('only requires keys flagged isRequired', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys,
+      canonicalValues,
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+    });
+    expect(sql).toContain('Application_Service');
+    expect(sql).toContain('Environment');
+    // CostCenter is not required; it must NOT appear inside the cost_covered CASE WHEN predicate.
+    // We locate the predicate by splitting on the known label suffix.
+    const costCoveredIdx = sql.indexOf('AS cost_covered');
+    expect(costCoveredIdx).toBeGreaterThan(-1);
+    // Walk backwards from 'AS cost_covered' to find the matching 'SUM(CASE WHEN '
+    const upToCovered = sql.slice(0, costCoveredIdx);
+    const lastCaseWhen = upToCovered.lastIndexOf('SUM(CASE WHEN ');
+    expect(lastCaseWhen).toBeGreaterThan(-1);
+    const predicate = upToCovered.slice(lastCaseWhen + 'SUM(CASE WHEN '.length).trimEnd();
+    // Remove trailing ' THEN BilledCost ELSE 0 END) ' if present
+    const cleanPredicate = predicate.replace(/\s*THEN BilledCost ELSE 0 END\)\s*$/, '');
+    // CostCenter is not required; it must not appear in the coverage predicate
+    expect(cleanPredicate).not.toContain('CostCenter');
+  });
+
+  it('filters by month start', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys,
+      canonicalValues,
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+    });
+    expect(sql).toContain("ChargePeriodStart >= '2026-05-01'");
+  });
+
+  it('includes AND < upper-bound clause for cross-month safety', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys,
+      canonicalValues,
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+    });
+    expect(sql).toContain(
+      "ChargePeriodStart >= '2026-05-01' AND s.ChargePeriodStart < '2026-06-01'",
+    );
+  });
+
+  it('rejects invalid monthEndISO format', () => {
+    expect(() =>
+      buildTagCoverageQuery({
+        contractKeys,
+        canonicalValues,
+        subOverrides: [],
+        monthStartISO: '2026-05-01',
+        monthEndISO: '2026-6-1',
+      }),
+    ).toThrow(/monthEndISO debe ser YYYY-MM-DD/);
+  });
+
+  it('respects sub overrides — afloja key for specific sub', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys,
+      canonicalValues,
+      subOverrides: [
+        { subAccountId: 'sub-pruebas', keyName: 'Environment', aflojaRequerida: true },
+      ],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+    });
+    // Verify the OR clause structure that loosens the required key for the specific sub
+    expect(sql).toContain("s.SubAccountId IN ('sub-pruebas')");
+  });
+
+  it('rejects unsafe key names', () => {
+    expect(() =>
+      buildTagCoverageQuery({
+        contractKeys: [{ name: 'evil"; DROP TABLE', isRequired: true }],
+        canonicalValues: [],
+        subOverrides: [],
+        monthStartISO: '2026-05-01',
+        monthEndISO: '2026-06-01',
+      }),
+    ).toThrow(/caracteres no soportados/i);
+  });
+
+  it('escapes canonical value strings (single quote)', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys: [{ name: 'Owner', isRequired: true }],
+      canonicalValues: [{ keyName: 'Owner', valueName: "O'Brien" }],
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+    });
+    expect(sql).toContain("'O''Brien'");
+  });
+
+  it('produces valid SQL when contractKeys is empty', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys: [],
+      canonicalValues: [],
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+    });
+    // must NOT contain a double-comma after SubAccountId
+    expect(sql).not.toMatch(/SubAccountId,\s*,/);
+    // must still have cost_covered and cost_total columns
+    expect(sql).toContain('cost_covered');
+    expect(sql).toContain('cost_total');
+  });
+});
+
+describe('runTagCoverage', () => {
+  it('passes built SQL to fabricQuery and returns typed rows', async () => {
+    vi.resetModules();
+    const mockRow = {
+      SubAccountId: 'sub-a',
+      cost_present_Environment: 100,
+      cost_canonical_Environment: 80,
+      cost_covered: 90,
+      cost_total: 120,
+    };
+    const fabricQueryMock = vi.fn().mockResolvedValue([mockRow]);
+    vi.doMock('../../src/lib/fabric/pool', () => ({ fabricQuery: fabricQueryMock }));
+    const mod = await import('../../src/lib/fabric/queries/tag-coverage');
+    const rows = await mod.runTagCoverage({
+      contractKeys: [{ name: 'Environment', isRequired: true }],
+      canonicalValues: [{ keyName: 'Environment', valueName: 'prod' }],
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+    });
+    expect(fabricQueryMock).toHaveBeenCalledOnce();
+    expect(rows[0]!.SubAccountId).toBe('sub-a');
+    vi.doUnmock('../../src/lib/fabric/pool');
+  });
+});

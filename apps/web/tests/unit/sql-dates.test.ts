@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { endOfYesterdayInTenantTz, endOfYesterdayUtc, firstOfMonth } from '@/lib/util/sql-dates';
+import {
+  endOfYesterdayInTenantTz,
+  endOfYesterdayUtc,
+  firstOfMonth,
+  firstOfNextMonthInTenantTz,
+} from '@/lib/util/sql-dates';
 
 describe('endOfYesterdayInTenantTz', () => {
   // Caso baseline: mediodía UTC en zona Bogota (UTC-5). La fecha calendario
@@ -82,6 +87,30 @@ describe('endOfYesterdayUtc (deprecated alias)', () => {
     expect(viaAlias.toISOString()).toBe(viaTenant.toISOString());
     // Y ambos dan 21-may (no 22-may como sería con UTC puro).
     expect(viaAlias.toISOString()).toBe('2026-05-21T00:00:00.000Z');
+  });
+});
+
+describe('firstOfNextMonthInTenantTz', () => {
+  it('returns first of next month for mid-month date in Bogota', () => {
+    // 2026-05-15 at noon UTC = still 2026-05-15 in Bogota (UTC-5)
+    const now = new Date(Date.UTC(2026, 4, 15, 17, 0, 0));
+    const got = firstOfNextMonthInTenantTz(now);
+    expect(got.toISOString()).toBe('2026-06-01T00:00:00.000Z');
+  });
+
+  it('crosses year boundary: December -> January', () => {
+    const now = new Date(Date.UTC(2026, 11, 20, 17, 0, 0)); // Dec 20 UTC = Dec 20 Bogota
+    const got = firstOfNextMonthInTenantTz(now);
+    expect(got.toISOString()).toBe('2027-01-01T00:00:00.000Z');
+  });
+
+  it('is always exactly one day after lastDayOfMonth', () => {
+    // May in Bogota: last day = 2026-05-31, next month first = 2026-06-01
+    const now = new Date(Date.UTC(2026, 4, 10, 17, 0, 0));
+    const got = firstOfNextMonthInTenantTz(now);
+    expect(got.getUTCDate()).toBe(1);
+    expect(got.getUTCMonth()).toBe(5); // June = 5 (0-indexed)
+    expect(got.getUTCFullYear()).toBe(2026);
   });
 });
 

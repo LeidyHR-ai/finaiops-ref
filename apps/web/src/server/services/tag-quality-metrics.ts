@@ -1,0 +1,166 @@
+// apps/web/src/server/services/tag-quality-metrics.ts
+import type { Contract } from '@/lib/tag-quality/contract-types';
+import { sanitize, runTagCoverage, type TagCoverageRow } from '@/lib/fabric/queries/tag-coverage';
+import { getActiveContract } from '@/server/services/tag-contract';
+import { listSubAccounts } from '@/lib/fabric/queries/dimensions';
+import { dateLit, firstOfMonth, firstOfNextMonthInTenantTz } from '@/lib/util/sql-dates';
+
+export interface MetricsByKey {
+  key: string;
+  isRequired: boolean;
+  hasValues: boolean;
+  calidad: number | null;
+  cobertura: number;
+  costMonth: number;
+  /** $ where this required key is absent (or empty). 0 for non-required keys. */
+  costNoPresent: number;
+}
+
+export interface MetricsBySub {
+  subId: string;
+  subName: string;
+  calidad: number | null;
+  cobertura: number;
+  costMonth: number;
+}
+
+export interface TagQualityMetrics {
+  calidad: number | null;
+  cobertura: number;
+  bySub: MetricsBySub[];
+  byKey: MetricsByKey[];
+  warnings: Array<{ key: string; reason: 'no-values' }>;
+}
+
+interface SubMeta {
+  subAccountId: string;
+  subAccountName: string;
+}
+
+export interface AggregateArgs {
+  contract: Contract | null;
+  subs: SubMeta[];
+  rows: TagCoverageRow[];
+}
+
+function hasUsableValues(values: Array<{ name: string | null; isOpenSet: boolean }>): boolean {
+  if (values.some((v) => v.isOpenSet)) return true;
+  return values.some((v) => v.name !== null && v.name.trim() !== '');
+}
+
+export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
+  if (!args.contract || args.contract.keys.length === 0) {
+    return { calidad: null, cobertura: 0, bySub: [], byKey: [], warnings: [] };
+  }
+  const { contract, subs, rows } = args;
+  const warnings: TagQualityMetrics['warnings'] = [];
+
+  const subName = new Map(subs.map((s) => [s.subAccountId, s.subAccountName]));
+
+  const bySub: MetricsBySub[] = rows.map((r) => {
+    const total = Number(r.cost_total) || 0;
+    const covered = Number(r.cost_covered) || 0;
+
+    // All required keys contribute to calidad uniformly. For keys with no usable values,
+    // the SQL canonical check falls back to presence-only (decision 8), so canonical=present
+    // and ratio=1.0 — which correctly reflects that every present tag is canonical.
+    const requiredKeys = contract.keys.filter((k) => k.isRequired);
+    const ratios: number[] = [];
+    for (const k of requiredKeys) {
+      const present = Number(r[`cost_present_${sanitize(k.name)}`]) || 0;
+      const canonical = Number(r[`cost_canonical_${sanitize(k.name)}`]) || 0;
+      if (present > 0) ratios.push(canonical / present);
+    }
+    const calidad = ratios.length === 0 ? null : ratios.reduce((a, b) => a + b, 0) / ratios.length;
+
+    return {
+      subId: String(r.SubAccountId),
+      subName: subName.get(String(r.SubAccountId)) ?? String(r.SubAccountId),
+      calidad,
+      cobertura: total === 0 ? 0 : covered / total,
+      costMonth: total,
+    };
+  });
+
+  const totalCost = bySub.reduce((a, b) => a + b.costMonth, 0);
+  const totalCovered = bySub.reduce((a, b) => a + b.cobertura * b.costMonth, 0);
+  const cobertura = totalCost === 0 ? 0 : totalCovered / totalCost;
+
+  const subsWithCal = bySub.filter((s) => s.calidad !== null);
+  const weightedCalSum = subsWithCal.reduce((a, b) => a + (b.calidad as number) * b.costMonth, 0);
+  const weightedCalDenom = subsWithCal.reduce((a, b) => a + b.costMonth, 0);
+  const calidad = weightedCalDenom === 0 ? null : weightedCalSum / weightedCalDenom;
+
+  const byKey: MetricsByKey[] = contract.keys.map((k) => {
+    const presentTotal = rows.reduce(
+      (a, r) => a + (Number(r[`cost_present_${sanitize(k.name)}`]) || 0),
+      0,
+    );
+    const canonicalTotal = rows.reduce(
+      (a, r) => a + (Number(r[`cost_canonical_${sanitize(k.name)}`]) || 0),
+      0,
+    );
+    const hasValues = hasUsableValues(k.values);
+    if (k.isRequired && !hasValues) {
+      warnings.push({ key: k.name, reason: 'no-values' });
+    }
+
+    // costNoPresent: $ where this key is absent, for rows where the key applies.
+    // For non-required keys costNoPresent is always 0 (irrelevant for compliance).
+    // For required keys: sum over rows where the key is NOT aflojada for that sub
+    // of (cost_total - cost_present_<key>).
+    let costNoPresent = 0;
+    if (k.isRequired) {
+      const aflojadaSubs = new Set(
+        contract.subOverrides
+          .filter((o) => o.keyName === k.name && o.aflojaRequerida)
+          .map((o) => o.subAccountId),
+      );
+      costNoPresent = rows.reduce((acc, r) => {
+        if (aflojadaSubs.has(String(r.SubAccountId))) return acc;
+        const total = Number(r.cost_total) || 0;
+        const present = Number(r[`cost_present_${sanitize(k.name)}`]) || 0;
+        return acc + (total - present);
+      }, 0);
+    }
+
+    return {
+      key: k.name,
+      isRequired: k.isRequired,
+      hasValues,
+      calidad: presentTotal === 0 ? null : canonicalTotal / presentTotal,
+      cobertura: totalCost === 0 ? 0 : presentTotal / totalCost,
+      costMonth: presentTotal,
+      costNoPresent,
+    };
+  });
+
+  return { calidad, cobertura, bySub, byKey, warnings };
+}
+
+export async function getTagQualityMetrics(tenantId: string): Promise<TagQualityMetrics> {
+  const [contract, rawSubs] = await Promise.all([getActiveContract(tenantId), listSubAccounts()]);
+  const subs = rawSubs.map((r) => ({
+    subAccountId: r.sub_account_id,
+    subAccountName: r.sub_account_name,
+  }));
+  if (!contract) {
+    return { calidad: null, cobertura: 0, bySub: [], byKey: [], warnings: [] };
+  }
+  const rows = await runTagCoverage({
+    contractKeys: contract.keys.map((k) => ({ name: k.name, isRequired: k.isRequired })),
+    canonicalValues: contract.keys.flatMap((k) =>
+      k.values
+        .filter((v) => v.name !== null && v.name.trim() !== '')
+        .map((v) => ({ keyName: k.name, valueName: v.name as string })),
+    ),
+    subOverrides: contract.subOverrides.map((o) => ({
+      subAccountId: o.subAccountId,
+      keyName: o.keyName,
+      aflojaRequerida: o.aflojaRequerida,
+    })),
+    monthStartISO: dateLit(firstOfMonth()),
+    monthEndISO: dateLit(firstOfNextMonthInTenantTz()),
+  });
+  return aggregateMetrics({ contract, subs, rows });
+}

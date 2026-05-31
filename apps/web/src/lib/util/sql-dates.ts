@@ -119,6 +119,21 @@ export function lastDayOfMonthInTenantTz(
   return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 0));
 }
 
+/**
+ * First day of the NEXT month in the tenant timezone, as UTC midnight.
+ * Use as the exclusive upper bound in date-range filters:
+ *   WHERE ChargePeriodStart >= monthStartISO AND ChargePeriodStart < monthEndISO
+ * This prevents a stale monthStart (captured across a month boundary) from
+ * silently aggregating the following month's data.
+ */
+export function firstOfNextMonthInTenantTz(
+  now = new Date(),
+  timeZone: string = DEFAULT_TENANT_TIMEZONE,
+): Date {
+  const today = todayInTenantTz(now, timeZone);
+  return new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth() + 1, 1));
+}
+
 // ============================================================================
 // Backward-compatible aliases
 // ----------------------------------------------------------------------------

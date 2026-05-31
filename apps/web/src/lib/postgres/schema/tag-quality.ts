@@ -53,7 +53,7 @@ export const tagValidationRules = pgTable('tag_validation_rules', {
   id: uuid('id')
     .primaryKey()
     .default(sql`uuid_generate_v4()`),
-  ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
+  tenantId: text('tenant_id').notNull(),
   tagKey: text('tag_key').notNull(),
   isRequired: boolean('is_required').notNull().default(false),
   allowedValues: jsonb('allowed_values'),

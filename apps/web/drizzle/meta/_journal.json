@@ -43,6 +43,13 @@
       "when": 1780198428604,
       "tag": "0005_add_tag_contract_sub_overrides",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1780198594869,
+      "tag": "0006_refactor_tag_validation_rules_to_tenant_id",
+      "breakpoints": true
     }
   ]
 }

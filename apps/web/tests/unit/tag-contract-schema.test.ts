@@ -4,6 +4,7 @@ import {
   tagContractKeys,
   tagContractValues,
   tagContractSubOverrides,
+  tagValidationRules,
 } from '@/lib/postgres/schema/tag-quality';
 
 describe('tagContracts schema', () => {
@@ -35,5 +36,23 @@ describe('tagContractSubOverrides schema', () => {
     expect(cols).toEqual(
       expect.arrayContaining(['id', 'contractId', 'subAccountId', 'keyName', 'aflojaRequerida']),
     );
+  });
+});
+
+describe('tagValidationRules refactor', () => {
+  it('uses tenantId (not ownerId)', () => {
+    const cols = Object.keys(tagValidationRules);
+    expect(cols).toEqual(
+      expect.arrayContaining([
+        'id',
+        'tenantId',
+        'tagKey',
+        'isRequired',
+        'allowedValues',
+        'namingRegex',
+        'weightInScore',
+      ]),
+    );
+    expect(cols).not.toContain('ownerId');
   });
 });

@@ -82,3 +82,20 @@ export const tagContracts = pgTable(
     tenantVersionUnique: unique('tag_contracts_tenant_version_unique').on(t.tenantId, t.version),
   }),
 );
+
+export const tagContractKeys = pgTable(
+  'tag_contract_keys',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`uuid_generate_v4()`),
+    contractId: uuid('contract_id')
+      .notNull()
+      .references(() => tagContracts.id, { onDelete: 'cascade' }),
+    keyName: text('key_name').notNull(),
+    isRequired: boolean('is_required').notNull().default(false),
+  },
+  (t) => ({
+    contractKeyUnique: unique('tag_contract_keys_contract_key_unique').on(t.contractId, t.keyName),
+  }),
+);

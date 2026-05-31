@@ -99,3 +99,62 @@ export async function createContract(draft: ContractDraft, signedBy: string): Pr
     };
   });
 }
+
+/**
+ * Lee el contrato activo de un tenant y lo hidrata con keys, values y
+ * sub overrides. Retorna null si no hay contrato activo. Los reads son
+ * no-transaccionales: Postgres MVCC garantiza un snapshot consistente
+ * dentro de cada query, suficiente para esta hidratación read-only.
+ */
+export async function getActiveContract(tenantId: string): Promise<Contract | null> {
+  const db = await getDb();
+
+  const contractRows = await db
+    .select()
+    .from(tagContracts)
+    .where(and(eq(tagContracts.tenantId, tenantId), eq(tagContracts.status, 'active')))
+    .limit(1);
+  const contractRow = contractRows[0];
+  if (!contractRow) return null;
+
+  const keyRows = await db
+    .select()
+    .from(tagContractKeys)
+    .where(eq(tagContractKeys.contractId, contractRow.id));
+
+  const keys = await Promise.all(
+    keyRows.map(async (kr) => {
+      const valueRows = await db
+        .select()
+        .from(tagContractValues)
+        .where(eq(tagContractValues.contractKeyId, kr.id));
+      return {
+        name: kr.keyName,
+        isRequired: kr.isRequired,
+        values: valueRows.map((v) => ({ name: v.valueName, isOpenSet: v.isOpenSet })),
+      };
+    }),
+  );
+
+  const overrideRows = await db
+    .select()
+    .from(tagContractSubOverrides)
+    .where(eq(tagContractSubOverrides.contractId, contractRow.id));
+
+  return {
+    id: contractRow.id,
+    tenantId: contractRow.tenantId,
+    version: contractRow.version,
+    signedAt: contractRow.signedAt,
+    signedBy: contractRow.signedBy,
+    status: contractRow.status as Contract['status'],
+    notes: contractRow.notes ?? undefined,
+    keys,
+    subOverrides: overrideRows.map((o) => ({
+      subAccountId: o.subAccountId,
+      keyName: o.keyName,
+      aflojaRequerida: o.aflojaRequerida,
+      notes: o.notes ?? undefined,
+    })),
+  };
+}

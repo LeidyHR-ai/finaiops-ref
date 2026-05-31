@@ -13,12 +13,17 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
+function pickStr(v: string | string[] | undefined): string | null {
+  if (!v) return null;
+  return Array.isArray(v) ? (v[0] ?? null) : v;
+}
+
 export default async function TagQualityOverviewPage({ searchParams }: PageProps) {
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
   const tenantId = resolveTenantId();
   const [metrics, contract] = await Promise.all([
-    getTagQualityMetrics(tenantId),
+    getTagQualityMetrics(tenantId, { subAccountId: pickStr(sp.sub) ?? undefined }),
     getActiveContract(tenantId),
   ]);
   const requiredKeys = (contract?.keys ?? []).filter((k) => k.isRequired).map((k) => k.name);

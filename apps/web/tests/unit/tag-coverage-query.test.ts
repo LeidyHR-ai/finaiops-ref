@@ -124,6 +124,41 @@ describe('buildTagCoverageQuery', () => {
     expect(sql).toContain('cost_covered');
     expect(sql).toContain('cost_total');
   });
+
+  it('filters by subAccountId when provided', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys,
+      canonicalValues,
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+      subAccountId: 'sub-pruebas',
+    });
+    expect(sql).toContain("s.SubAccountId = 'sub-pruebas'");
+  });
+
+  it('escapes single quote in subAccountId', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys,
+      canonicalValues,
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+      subAccountId: "sub-O'Brien",
+    });
+    expect(sql).toContain("s.SubAccountId = 'sub-O''Brien'");
+  });
+
+  it('omits sub filter when subAccountId is undefined', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys,
+      canonicalValues,
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+    });
+    expect(sql).not.toContain('s.SubAccountId =');
+  });
 });
 
 describe('runTagCoverage', () => {
@@ -149,5 +184,43 @@ describe('runTagCoverage', () => {
     expect(fabricQueryMock).toHaveBeenCalledOnce();
     expect(rows[0]!.SubAccountId).toBe('sub-a');
     vi.doUnmock('../../src/lib/fabric/pool');
+  });
+});
+
+describe('buildSingleKeyCoverageQuery', () => {
+  it('produces SQL with tag_key filter + sub filter + month range', async () => {
+    const { buildSingleKeyCoverageQuery } =
+      await import('../../src/lib/fabric/queries/tag-coverage');
+    const sql = buildSingleKeyCoverageQuery({
+      keyName: 'Department',
+      monthStartISO: '2026-05-01',
+      subAccountId: 'sub-x',
+    });
+    // tag_key filter: IN (keyName, '_untagged_') para separar presente/untagged
+    expect(sql).toContain("tag_key IN ('Department', '_untagged_')");
+    expect(sql).toContain("billing_month = '2026-05-01'");
+    expect(sql).toContain("sub_account_id = 'sub-x'");
+  });
+
+  it('omits sub filter when subAccountId not provided', async () => {
+    const { buildSingleKeyCoverageQuery } =
+      await import('../../src/lib/fabric/queries/tag-coverage');
+    const sql = buildSingleKeyCoverageQuery({
+      keyName: 'Department',
+      monthStartISO: '2026-05-01',
+    });
+    expect(sql).not.toContain('sub_account_id =');
+  });
+
+  it('escapes single quote in keyName', async () => {
+    const { buildSingleKeyCoverageQuery } =
+      await import('../../src/lib/fabric/queries/tag-coverage');
+    // keyName con caracteres unsafe → debería tirar (mismos guards que el resto)
+    expect(() =>
+      buildSingleKeyCoverageQuery({
+        keyName: "Dept'; DROP",
+        monthStartISO: '2026-05-01',
+      }),
+    ).toThrow();
   });
 });

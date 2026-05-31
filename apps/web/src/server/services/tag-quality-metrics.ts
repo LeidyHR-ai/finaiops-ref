@@ -61,12 +61,13 @@ export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
     const total = Number(r.cost_total) || 0;
     const covered = Number(r.cost_covered) || 0;
 
-    // All required keys contribute to calidad uniformly. For keys with no usable values,
-    // the SQL canonical check falls back to presence-only (decision 8), so canonical=present
-    // and ratio=1.0 — which correctly reflects that every present tag is canonical.
-    const requiredKeys = contract.keys.filter((k) => k.isRequired);
+    // Solo keys required CON values usables contribuyen a Calidad.
+    // Keys required-sin-values quedan fuera del promedio: el SQL hace fallback a
+    // canonical=presence (ratio=1.0 trivial) que inflaría el promedio. La cobertura
+    // del banner ⚠ ya alerta al usuario que esa key necesita ser reabierta.
+    const calidadKeys = contract.keys.filter((k) => k.isRequired && hasUsableValues(k.values));
     const ratios: number[] = [];
-    for (const k of requiredKeys) {
+    for (const k of calidadKeys) {
       const present = Number(r[`cost_present_${sanitize(k.name)}`]) || 0;
       const canonical = Number(r[`cost_canonical_${sanitize(k.name)}`]) || 0;
       if (present > 0) ratios.push(canonical / present);
@@ -128,7 +129,12 @@ export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
       key: k.name,
       isRequired: k.isRequired,
       hasValues,
-      calidad: presentTotal === 0 ? null : canonicalTotal / presentTotal,
+      calidad:
+        k.isRequired && !hasValues
+          ? null
+          : presentTotal === 0
+            ? null
+            : canonicalTotal / presentTotal,
       cobertura: totalCost === 0 ? 0 : presentTotal / totalCost,
       costMonth: presentTotal,
       costNoPresent,
@@ -138,8 +144,17 @@ export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
   return { calidad, cobertura, bySub, byKey, warnings };
 }
 
-export async function getTagQualityMetrics(tenantId: string): Promise<TagQualityMetrics> {
+export interface GetTagQualityMetricsOpts {
+  subAccountId?: string;
+}
+
+export async function getTagQualityMetrics(
+  tenantId: string,
+  opts?: GetTagQualityMetricsOpts,
+): Promise<TagQualityMetrics> {
   const [contract, rawSubs] = await Promise.all([getActiveContract(tenantId), listSubAccounts()]);
+  const rawSub = opts?.subAccountId;
+  const subAccountId = rawSub && rawSub.trim() !== '' ? rawSub : undefined;
   const subs = rawSubs.map((r) => ({
     subAccountId: r.sub_account_id,
     subAccountName: r.sub_account_name,
@@ -161,6 +176,7 @@ export async function getTagQualityMetrics(tenantId: string): Promise<TagQuality
     })),
     monthStartISO: dateLit(firstOfMonth()),
     monthEndISO: dateLit(firstOfNextMonthInTenantTz()),
+    subAccountId,
   });
   return aggregateMetrics({ contract, subs, rows });
 }

@@ -80,7 +80,7 @@ describe('aggregateMetrics', () => {
     expect(m.calidad).toBeLessThan(0.95);
   });
 
-  it('emits warning for key with no usable values (decision 8)', () => {
+  it('returns null calidad when all required keys lack usable values', () => {
     const contract: Contract = {
       ...baseContract,
       keys: [
@@ -105,7 +105,67 @@ describe('aggregateMetrics', () => {
       ],
     });
     expect(m.warnings).toEqual([{ key: 'Owner', reason: 'no-values' }]);
-    expect(m.calidad).toBe(1);
+    expect(m.calidad).toBeNull();
+    expect(m.byKey.find((k) => k.key === 'Owner')?.calidad).toBeNull();
+  });
+
+  it('skips required-no-values keys from per-sub calidad ratios', () => {
+    const contract: Contract = {
+      ...baseContract,
+      keys: [
+        // Owner: required, NO values usables (igual al caso real del cliente)
+        { name: 'Owner', isRequired: true, values: [{ name: '', isOpenSet: false }] },
+        // Environment: required, CON values usables
+        { name: 'Environment', isRequired: true, values: [{ name: 'prod', isOpenSet: false }] },
+      ],
+    };
+    const m = aggregateMetrics({
+      contract,
+      subs,
+      rows: [
+        {
+          SubAccountId: 'sub-a',
+          // Owner present con value vacío → SQL fallback canonical=present
+          cost_present_Owner: 100,
+          cost_canonical_Owner: 100,
+          // Environment present, 80% canonical
+          cost_present_Environment: 100,
+          cost_canonical_Environment: 80,
+          cost_covered: 100,
+          cost_total: 100,
+        },
+      ],
+    });
+    // Calidad del sub debe ser SOLO el ratio de Environment (0.8), NO promedio con Owner (1.0).
+    expect(m.bySub[0]!.calidad).toBeCloseTo(0.8, 4);
+    expect(m.calidad).toBeCloseTo(0.8, 4);
+  });
+
+  it('byKey[k].calidad is null for required-no-values key', () => {
+    const contract: Contract = {
+      ...baseContract,
+      keys: [
+        { name: 'Owner', isRequired: true, values: [{ name: '', isOpenSet: false }] },
+        { name: 'Environment', isRequired: true, values: [{ name: 'prod', isOpenSet: false }] },
+      ],
+    };
+    const m = aggregateMetrics({
+      contract,
+      subs,
+      rows: [
+        {
+          SubAccountId: 'sub-a',
+          cost_present_Owner: 100,
+          cost_canonical_Owner: 100,
+          cost_present_Environment: 100,
+          cost_canonical_Environment: 80,
+          cost_covered: 100,
+          cost_total: 100,
+        },
+      ],
+    });
+    expect(m.byKey.find((k) => k.key === 'Owner')?.calidad).toBeNull();
+    expect(m.byKey.find((k) => k.key === 'Environment')?.calidad).toBeCloseTo(0.8, 4);
   });
 
   it('returns empty metrics with null calidad for null contract', () => {
@@ -204,6 +264,77 @@ describe('getTagQualityMetrics', () => {
       expect(m.calidad).toBeNull();
       expect(m.cobertura).toBe(0);
       expect(m.byKey).toEqual([]);
+    } finally {
+      vi.doUnmock('../../src/server/services/tag-contract');
+      vi.doUnmock('../../src/lib/fabric/queries/tag-coverage');
+      vi.doUnmock('../../src/lib/fabric/queries/dimensions');
+    }
+  });
+});
+
+describe('getTagQualityMetrics — sub filter', () => {
+  it('propagates subAccountId to runTagCoverage when provided', async () => {
+    vi.resetModules();
+    const runTagCoverageMock = vi.fn().mockResolvedValue([]);
+    vi.doMock('../../src/server/services/tag-contract', () => ({
+      getActiveContract: vi.fn().mockResolvedValue({
+        id: 'c1',
+        tenantId: 'ti724',
+        version: 1,
+        signedAt: new Date(),
+        signedBy: 'x',
+        status: 'active',
+        keys: [{ name: 'Owner', isRequired: true, values: [{ name: 'x', isOpenSet: false }] }],
+        subOverrides: [],
+      }),
+    }));
+    vi.doMock('../../src/lib/fabric/queries/tag-coverage', () => ({
+      runTagCoverage: runTagCoverageMock,
+      sanitize: (n: string) => n.replace(/[^A-Za-z0-9_]/g, '_'),
+    }));
+    vi.doMock('../../src/lib/fabric/queries/dimensions', () => ({
+      listSubAccounts: vi.fn().mockResolvedValue([]),
+    }));
+    try {
+      const mod = await import('../../src/server/services/tag-quality-metrics');
+      await mod.getTagQualityMetrics('ti724', { subAccountId: 'sub-foo' });
+      expect(runTagCoverageMock).toHaveBeenCalledWith(
+        expect.objectContaining({ subAccountId: 'sub-foo' }),
+      );
+    } finally {
+      vi.doUnmock('../../src/server/services/tag-contract');
+      vi.doUnmock('../../src/lib/fabric/queries/tag-coverage');
+      vi.doUnmock('../../src/lib/fabric/queries/dimensions');
+    }
+  });
+
+  it('normalizes empty / whitespace subAccountId to undefined', async () => {
+    vi.resetModules();
+    const runTagCoverageMock = vi.fn().mockResolvedValue([]);
+    vi.doMock('../../src/server/services/tag-contract', () => ({
+      getActiveContract: vi.fn().mockResolvedValue({
+        id: 'c1',
+        tenantId: 'ti724',
+        version: 1,
+        signedAt: new Date(),
+        signedBy: 'x',
+        status: 'active',
+        keys: [{ name: 'Owner', isRequired: true, values: [{ name: 'x', isOpenSet: false }] }],
+        subOverrides: [],
+      }),
+    }));
+    vi.doMock('../../src/lib/fabric/queries/tag-coverage', () => ({
+      runTagCoverage: runTagCoverageMock,
+      sanitize: (n: string) => n.replace(/[^A-Za-z0-9_]/g, '_'),
+    }));
+    vi.doMock('../../src/lib/fabric/queries/dimensions', () => ({
+      listSubAccounts: vi.fn().mockResolvedValue([]),
+    }));
+    try {
+      const mod = await import('../../src/server/services/tag-quality-metrics');
+      await mod.getTagQualityMetrics('ti724', { subAccountId: '   ' });
+      const call = runTagCoverageMock.mock.calls[0]![0] as { subAccountId?: string };
+      expect(call.subAccountId).toBeUndefined();
     } finally {
       vi.doUnmock('../../src/server/services/tag-contract');
       vi.doUnmock('../../src/lib/fabric/queries/tag-coverage');

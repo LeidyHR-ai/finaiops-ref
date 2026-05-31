@@ -24,6 +24,7 @@ export interface BuildArgs {
   subOverrides: SubOverrideSpec[];
   monthStartISO: string; // 'YYYY-MM-DD'
   monthEndISO: string; // 'YYYY-MM-DD' — exclusive upper bound (first of next month)
+  subAccountId?: string;
 }
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -79,6 +80,10 @@ export function buildTagCoverageQuery(args: BuildArgs): string {
   selectColumns.push(`SUM(CASE WHEN ${coveragePred} THEN BilledCost ELSE 0 END) AS cost_covered`);
   selectColumns.push('SUM(BilledCost) AS cost_total');
 
+  const subFilter = args.subAccountId
+    ? ` AND s.SubAccountId = '${escapeSqlString(args.subAccountId)}'`
+    : '';
+
   return `
 WITH recursos AS (
   SELECT
@@ -87,7 +92,7 @@ WITH recursos AS (
     s.BilledCost,
     s.Tags_json
   FROM silver_focus_cost s
-  WHERE s.ChargePeriodStart >= '${args.monthStartISO}' AND s.ChargePeriodStart < '${args.monthEndISO}'
+  WHERE s.ChargePeriodStart >= '${args.monthStartISO}' AND s.ChargePeriodStart < '${args.monthEndISO}'${subFilter}
 )
 SELECT
   ${selectColumns.join(',\n  ')}
@@ -111,4 +116,53 @@ export interface TagCoverageRow {
 export async function runTagCoverage(args: BuildArgs): Promise<TagCoverageRow[]> {
   const sql = buildTagCoverageQuery(args);
   return fabricQuery<TagCoverageRow>(sql);
+}
+
+export interface SingleKeyCoverageArgs {
+  keyName: string;
+  monthStartISO: string; // 'YYYY-MM-DD' — first of target month
+  subAccountId?: string;
+}
+
+export interface SingleKeyCoverageRow {
+  cobertura: number; // 0..1
+  costMonth: number; // $ con esa key presente y value no vacío
+}
+
+const TAG_KEY_SAFE_RE = /^[A-Za-z0-9_\-]+$/;
+
+export function buildSingleKeyCoverageQuery(args: SingleKeyCoverageArgs): string {
+  if (!ISO_DATE_RE.test(args.monthStartISO)) {
+    throw new Error(`monthStartISO debe ser YYYY-MM-DD, recibido: ${args.monthStartISO}`);
+  }
+  if (!TAG_KEY_SAFE_RE.test(args.keyName)) {
+    throw new Error(`keyName con caracteres no soportados: ${args.keyName}`);
+  }
+  const subFilter = args.subAccountId
+    ? ` AND sub_account_id = '${escapeSqlString(args.subAccountId)}'`
+    : '';
+  // tag_key IN (X, '_untagged_'): denominador = total mes (X + untagged).
+  // present = costo con tag_key=X AND tag_value!='' (filas con esa key y un value real).
+  return `
+SELECT
+  SUM(CASE WHEN tag_key = '${escapeSqlString(args.keyName)}' AND tag_value <> '' THEN billed_cost ELSE 0 END) AS cost_present,
+  SUM(billed_cost) AS cost_total
+FROM monthly_spend_by_tag
+WHERE tag_key IN ('${escapeSqlString(args.keyName)}', '_untagged_')
+  AND billing_month = '${args.monthStartISO}'${subFilter}
+`.trim();
+}
+
+export async function getSingleKeyCoverage(
+  args: SingleKeyCoverageArgs,
+): Promise<SingleKeyCoverageRow> {
+  const sql = buildSingleKeyCoverageQuery(args);
+  const rows = await fabricQuery<{ cost_present: number; cost_total: number }>(sql);
+  const r = rows[0];
+  const present = Number(r?.cost_present) || 0;
+  const total = Number(r?.cost_total) || 0;
+  return {
+    cobertura: total === 0 ? 0 : present / total,
+    costMonth: present,
+  };
 }

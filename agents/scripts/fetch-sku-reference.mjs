@@ -22,10 +22,9 @@ const region = process.env.AZURE_REGION || 'eastus';
 
 console.log(`[fetch-sku-reference] Polling Azure ARM for VM SKUs in ${region}…`);
 const raw = JSON.parse(
-  execSync(
-    `az vm list-skus --location ${region} --resource-type virtualMachines --all -o json`,
-    { maxBuffer: 64 * 1024 * 1024 }
-  ).toString()
+  execSync(`az vm list-skus --location ${region} --resource-type virtualMachines --all -o json`, {
+    maxBuffer: 64 * 1024 * 1024,
+  }).toString(),
 );
 console.log(`[fetch-sku-reference] ${raw.length} raw entries`);
 
@@ -79,8 +78,14 @@ fs.writeFileSync(outPath, JSON.stringify(out, null, 2));
 console.log(`[fetch-sku-reference] Wrote ${deduped.length} SKUs to ${outPath}`);
 if (added.length || removed.length) {
   console.log(`[fetch-sku-reference] Diff vs snapshot anterior:`);
-  if (added.length) console.log(`  + ${added.length} agregados: ${added.slice(0, 5).join(', ')}${added.length > 5 ? '…' : ''}`);
-  if (removed.length) console.log(`  - ${removed.length} removidos: ${removed.slice(0, 5).join(', ')}${removed.length > 5 ? '…' : ''}`);
+  if (added.length)
+    console.log(
+      `  + ${added.length} agregados: ${added.slice(0, 5).join(', ')}${added.length > 5 ? '…' : ''}`,
+    );
+  if (removed.length)
+    console.log(
+      `  - ${removed.length} removidos: ${removed.slice(0, 5).join(', ')}${removed.length > 5 ? '…' : ''}`,
+    );
 } else {
   console.log(`[fetch-sku-reference] Sin cambios vs snapshot anterior.`);
 }

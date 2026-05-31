@@ -1,6 +1,6 @@
 @import 'tailwindcss';
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
 @custom-variant dark (&:is(.dark *));
 
@@ -63,14 +63,14 @@
  *            pink #E46FA1, gray #9C9BA1
  */
 :root {
-  --brand-teal: oklch(0.4193 0.0731 212.08);   /* #005764 */
-  --brand-cyan: oklch(0.6309 0.1108 213.86);   /* #009AB2 */
-  --brand-navy: oklch(0.2272 0.0983 261.02);   /* #001749 */
-  --brand-sky: oklch(0.6352 0.1202 224.84);    /* #0099C1 */
-  --brand-lime: oklch(0.6561 0.1726 135.23);   /* #5EA729 */
+  --brand-teal: oklch(0.4193 0.0731 212.08); /* #005764 */
+  --brand-cyan: oklch(0.6309 0.1108 213.86); /* #009AB2 */
+  --brand-navy: oklch(0.2272 0.0983 261.02); /* #001749 */
+  --brand-sky: oklch(0.6352 0.1202 224.84); /* #0099C1 */
+  --brand-lime: oklch(0.6561 0.1726 135.23); /* #5EA729 */
   --brand-forest: oklch(0.5502 0.1547 149.15); /* #00893A */
-  --brand-pink: oklch(0.6928 0.1545 354.99);   /* #E46FA1 */
-  --brand-gray: oklch(0.6922 0.0087 293.83);   /* #9C9BA1 */
+  --brand-pink: oklch(0.6928 0.1545 354.99); /* #E46FA1 */
+  --brand-gray: oklch(0.6922 0.0087 293.83); /* #9C9BA1 */
 
   --background: oklch(1 0 0);
   --foreground: oklch(0.18 0.02 250);
@@ -111,19 +111,19 @@
 }
 
 .dark {
-  --background: oklch(0.18 0.04 252);          /* deep navy ≈ between #001749 and black */
+  --background: oklch(0.18 0.04 252); /* deep navy ≈ between #001749 and black */
   --foreground: oklch(0.98 0 0);
-  --card: oklch(0.23 0.05 256);                /* slightly lighter navy panel */
+  --card: oklch(0.23 0.05 256); /* slightly lighter navy panel */
   --card-foreground: oklch(0.98 0 0);
   --popover: oklch(0.23 0.05 256);
   --popover-foreground: oklch(0.98 0 0);
   --primary: var(--brand-cyan);
   --primary-foreground: oklch(0.13 0.02 252);
-  --secondary: oklch(0.30 0.05 256);
+  --secondary: oklch(0.3 0.05 256);
   --secondary-foreground: oklch(0.98 0 0);
   --muted: oklch(0.27 0.04 256);
   --muted-foreground: oklch(0.72 0.02 250);
-  --accent: oklch(0.30 0.05 256);
+  --accent: oklch(0.3 0.05 256);
   --accent-foreground: var(--brand-cyan);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 12%);
@@ -142,7 +142,7 @@
   --sidebar-foreground: oklch(0.98 0 0);
   --sidebar-primary: var(--brand-cyan);
   --sidebar-primary-foreground: oklch(0.13 0.02 252);
-  --sidebar-accent: oklch(0.30 0.05 256);
+  --sidebar-accent: oklch(0.3 0.05 256);
   --sidebar-accent-foreground: var(--brand-cyan);
   --sidebar-border: oklch(1 0 0 / 12%);
   --sidebar-ring: var(--brand-cyan);

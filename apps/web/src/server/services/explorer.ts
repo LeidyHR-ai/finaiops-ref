@@ -3,6 +3,7 @@ import type { ExplorerQuery, ExplorerResult, ExplorerRow, QueryTable } from '@/l
 import { findColumn, isFocusColumn } from '@/lib/explorer/focus-columns';
 import { dateLit } from '@/lib/util/sql-dates';
 import { quoteList } from '@/lib/util/sql-strings';
+import { assertTagKeySafe } from '@/lib/tag-quality/tag-key-safe';
 
 const ALLOWED_METRICS = new Set<string>(['EffectiveCost', 'BilledCost']);
 
@@ -123,14 +124,10 @@ function canServeFromSilverWithJson(q: ExplorerQuery): boolean {
 // Validate that a tag key is safe to embed in a JSON path / SQL literal.
 // TI724 keys son alfanuméricos + underscore (Application_Service, Project,
 // Client, etc.). Si llegara algo con comillas, espacios o caracteres SQL-meta,
-// rechazamos antes de generar SQL.
-const TAG_KEY_SAFE_RE = /^[A-Za-z0-9_-]+$/;
+// rechazamos antes de generar SQL. Allow-list compartido en
+// `@/lib/tag-quality/tag-key-safe` (`assertTagKeySafe`).
 function safeJsonPath(key: string): string {
-  if (!TAG_KEY_SAFE_RE.test(key)) {
-    throw new Error(
-      `El tag "${key}" tiene caracteres no soportados. Solo letras, números, guiones bajos y guiones medios.`,
-    );
-  }
+  assertTagKeySafe(key);
   return `'$.${key}'`;
 }
 

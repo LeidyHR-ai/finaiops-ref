@@ -47,7 +47,7 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
     } catch (e) {
       const msg = e instanceof Error ? e.message : '';
       const isValidationError =
-        msg.includes('keyName con caracteres no soportados') ||
+        msg.includes('Unsafe tag key for SQL interpolation') ||
         msg.includes('monthStartISO debe ser YYYY-MM-DD');
       if (!isValidationError) throw e;
       nonContractMetric = null;
@@ -91,6 +91,7 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
         nonContractMetric={nonContractMetric}
         coberturaContrato={metrics.cobertura}
         hasContract={hasContract}
+        defaultExplorerKey={metrics.defaultExplorerKey}
       />
     </div>
   );

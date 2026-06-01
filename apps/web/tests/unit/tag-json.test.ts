@@ -11,7 +11,7 @@ describe('tag-json helpers', () => {
   });
 
   it('jsonPathForKey rejects key with invalid characters', () => {
-    expect(() => jsonPathForKey('weird; DROP TABLE')).toThrow(/caracteres no soportados/i);
+    expect(() => jsonPathForKey('weird; DROP TABLE')).toThrow(/unsafe tag key/i);
   });
 
   it('jsonValueExpr builds JSON_VALUE expression against Tags_json', () => {

@@ -1,6 +1,7 @@
 import { fabricQuery } from '../pool';
 import { dateLit, endOfYesterdayInTenantTz, firstOfMonth } from '@/lib/util/sql-dates';
 import { escapeSqlString } from '@/lib/util/sql-strings';
+import { assertTagKeySafe } from '@/lib/tag-quality/tag-key-safe';
 
 export interface TagSpendRow {
   charge_period_start: Date;
@@ -31,15 +32,10 @@ export interface DistinctTagValueRow {
   cost: number;
 }
 
-// Mismo guard que apps/web/src/server/services/explorer.ts:safeJsonPath —
-// los tag keys reales de TI724 son alfanuméricos + underscore/guion.
-const TAG_KEY_SAFE_RE = /^[A-Za-z0-9_-]+$/;
+// Guard de tag-key compartido en `@/lib/tag-quality/tag-key-safe` — único
+// allow-list para nombres que vamos a interpolar en SQL.
 function safeJsonPath(key: string): string {
-  if (!TAG_KEY_SAFE_RE.test(key)) {
-    throw new Error(
-      `Tag key "${key}" contiene caracteres no soportados (solo letras, números, guiones bajos y guiones medios).`,
-    );
-  }
+  assertTagKeySafe(key);
   return `'$.${key}'`;
 }
 

@@ -231,7 +231,7 @@ describe('runExplorerQuery — table routing', () => {
       groupBy: 'x_ResourceGroupName',
       filters: [{ column: 'tag_key', values: ["foo'); DROP TABLE x;--"] }],
     };
-    await expect(runExplorerQuery(q)).rejects.toThrow(/caracteres no soportados/);
+    await expect(runExplorerQuery(q)).rejects.toThrow(/unsafe tag key/i);
   });
 
   it('camino B: rechaza tag_key con MÚLTIPLES valores (necesita 1 solo para JSON path)', async () => {

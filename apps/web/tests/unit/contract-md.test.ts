@@ -38,7 +38,7 @@ const fixtureContract: Contract = {
 describe('renderContractMd', () => {
   it('renders header with version, tenantId, and signedAt', () => {
     const md = renderContractMd(fixtureContract);
-    expect(md).toContain('# Contrato de Tag Quality — Tenant TI724');
+    expect(md).toContain('# Contrato de Analítica de Tags — Tenant TI724');
     expect(md).toContain('Versión:** 1');
     expect(md).toContain('2026-05-30');
   });

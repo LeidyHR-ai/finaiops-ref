@@ -8,7 +8,7 @@ export function renderContractMd(contract: Contract): string {
   const date = contract.signedAt.toISOString().slice(0, 10);
   const lines: string[] = [];
 
-  lines.push(`# Contrato de Tag Quality — Tenant ${contract.tenantId}`);
+  lines.push(`# Contrato de Analítica de Tags — Tenant ${contract.tenantId}`);
   lines.push('');
   lines.push(`**Firmado:** ${date} por usuario ${contract.signedBy ?? 'desconocido'}`);
   lines.push(`**Versión:** ${contract.version}`);

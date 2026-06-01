@@ -1,6 +1,11 @@
 import { jsonValueExpr, isKeyPresentNonEmptyExpr } from './tag-json';
 import { fabricQuery } from '../pool';
 import { escapeSqlString } from '@/lib/util/sql-strings';
+import { assertTagKeySafe, sanitize } from '@/lib/tag-quality/tag-key-safe';
+
+// Re-export `sanitize` desde el helper compartido para que los importadores
+// existentes (`tag-quality-metrics`) sigan resolviendo sin cambios.
+export { sanitize };
 
 export interface ContractKeySpec {
   name: string;
@@ -101,10 +106,6 @@ GROUP BY SubAccountId
 `.trim();
 }
 
-export function sanitize(name: string): string {
-  return name.replace(/[^A-Za-z0-9_]/g, '_');
-}
-
 export interface TagCoverageRow {
   SubAccountId: string;
   cost_covered: number;
@@ -129,15 +130,11 @@ export interface SingleKeyCoverageRow {
   costMonth: number; // $ con esa key presente y value no vacío
 }
 
-const TAG_KEY_SAFE_RE = /^[A-Za-z0-9_\-]+$/;
-
 export function buildSingleKeyCoverageQuery(args: SingleKeyCoverageArgs): string {
   if (!ISO_DATE_RE.test(args.monthStartISO)) {
     throw new Error(`monthStartISO debe ser YYYY-MM-DD, recibido: ${args.monthStartISO}`);
   }
-  if (!TAG_KEY_SAFE_RE.test(args.keyName)) {
-    throw new Error(`keyName con caracteres no soportados: ${args.keyName}`);
-  }
+  assertTagKeySafe(args.keyName);
   const subFilter = args.subAccountId
     ? ` AND sub_account_id = '${escapeSqlString(args.subAccountId)}'`
     : '';

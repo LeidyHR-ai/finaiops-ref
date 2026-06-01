@@ -15,6 +15,7 @@ interface Props {
   nonContractMetric: NonContractMetric | null;
   coberturaContrato: number | null;
   hasContract: boolean;
+  defaultExplorerKey: string | null;
 }
 
 function fmtPct(n: number | null): string {
@@ -38,6 +39,7 @@ export function ByTagView({
   nonContractMetric,
   coberturaContrato,
   hasContract,
+  defaultExplorerKey,
 }: Props) {
   const contractFound = selectedKey ? byKey.find((k) => k.key === selectedKey) : null;
   const showNonContract = !!(selectedKey && !contractFound && nonContractMetric);
@@ -62,7 +64,10 @@ export function ByTagView({
         <div className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
           Drill-down por tag
         </div>
-        <CoverageKeyDropdown contractKeys={contractKeyNames} />
+        <CoverageKeyDropdown
+          contractKeys={contractKeyNames}
+          defaultSelected={defaultExplorerKey ?? undefined}
+        />
       </div>
 
       {!selectedKey && (

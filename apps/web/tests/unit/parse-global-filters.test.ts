@@ -1,25 +1,19 @@
 import { describe, it, expect } from 'vitest';
 import { appendGlobalFilters, parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import type { GlobalFilters } from '@/lib/filters/global';
+import { firstOfMonth } from '@/lib/util/sql-dates';
 
 describe('parseGlobalFiltersFromSearchParams', () => {
-  // TODO: timezone-flaky — compara `now.getUTCMonth()+1` contra `firstOfMonth()` que
-  // usa la TZ del tenant (America/Bogota). Falla los últimos días del mes cuando UTC
-  // ya avanzó al mes siguiente pero Bogota sigue en el mes actual. Plan de cleanup:
-  // que el test use el mismo helper firstOfMonth() del producto. Skipeado mientras
-  // tanto para no bloquear CD el día 31.
-  it.skip('materializes current_month defaults when no from/to params (to=ayer tenant tz)', () => {
+  it('materializes current_month defaults when no from/to params (to=ayer tenant tz)', () => {
     const f = parseGlobalFiltersFromSearchParams({});
     expect(f.subs).toEqual([]);
     expect(f.cur).toBe('USD');
-    // from = first day of current month UTC
-    const now = new Date();
-    const expectedFrom = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    // `from` = primer día del mes en TZ del tenant — mismo helper que usa el producto,
+    // así el test no se rompe el último día del mes cuando UTC y Bogotá divergen.
+    const expectedFrom = firstOfMonth().toISOString().slice(0, 10);
     expect(f.from?.toISOString().slice(0, 10)).toBe(expectedFrom);
-    // to = ayer en hora del tenant (America/Bogota por default), 00:00 UTC.
-    // Calculamos la fecha calendario de Bogota AHORA y le restamos 1 día.
-    // Esto evita el bug de UTC: un usuario en Bogota a las 20:00 hora local
-    // está en UTC del día siguiente, y "ayer UTC" para él sería HOY local.
+    // `to` = ayer en hora del tenant (America/Bogota por default), 00:00 UTC.
+    const now = new Date();
     const bogotaParts = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Bogota',
       year: 'numeric',
@@ -47,16 +41,12 @@ describe('parseGlobalFiltersFromSearchParams', () => {
     expect(f.to?.toISOString().slice(0, 10)).toBe('2026-04-28');
   });
 
-  // TODO: timezone-flaky — mismo bug que el de current_month defaults. Plan: usar
-  // el helper firstOfMonth() del producto en vez de calcular el expected con UTC.
-  it.skip('falls back to current_month defaults when from/to are unparseable', () => {
+  it('falls back to current_month defaults when from/to are unparseable', () => {
     const f = parseGlobalFiltersFromSearchParams({
       from: 'garbage',
       to: 'not-a-date',
     });
-    // Unparseable dates → both null → materializa current_month defaults
-    const now = new Date();
-    const expectedFrom = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, '0')}-01`;
+    const expectedFrom = firstOfMonth().toISOString().slice(0, 10);
     expect(f.from?.toISOString().slice(0, 10)).toBe(expectedFrom);
     expect(f.to).toBeInstanceOf(Date);
   });

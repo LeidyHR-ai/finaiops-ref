@@ -5,6 +5,13 @@ import { useQueryStates, parseAsString } from 'nuqs';
 
 interface Props {
   contractKeys: string[]; // names of canonical keys in active contract
+  /**
+   * Key a usar como default cuando NO viene `?key=` en la URL.
+   * El server-side resuelve `metrics.defaultExplorerKey` (top costo) cuando
+   * no hay contrato, y el dropdown debe arrancar mostrando esa misma key —
+   * sin esto caería a `contractKeys[0]` y la card visible no coincidiría.
+   */
+  defaultSelected?: string;
 }
 
 interface DetectedTag {
@@ -13,10 +20,11 @@ interface DetectedTag {
   values_count: number;
 }
 
-export function CoverageKeyDropdown({ contractKeys }: Props) {
+export function CoverageKeyDropdown({ contractKeys, defaultSelected }: Props) {
   const [detected, setDetected] = useState<DetectedTag[]>([]);
+  const initial = defaultSelected ?? contractKeys[0] ?? '';
   const [{ key }, setState] = useQueryStates(
-    { key: parseAsString.withDefault(contractKeys[0] ?? '') },
+    { key: parseAsString.withDefault(initial) },
     { shallow: false },
   );
 

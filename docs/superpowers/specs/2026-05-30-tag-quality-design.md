@@ -5,6 +5,8 @@
 **Estado:** Aprobado (decisiones de diseño cerradas en brainstorming sesión `bstagquallity`, pendiente plan de implementación)
 **Reemplaza:** El feature Tag Quality actual (5 sub-páginas live desde Fase 0, con `plan-ai` y `trends` placeholder)
 
+> **Nota de renombrado (Plan 2.7, 2026-06-01):** el feature se llama **"Analítica de Tags"** en la UI desde el deploy de Plan 2.7. El archivo del spec, la ruta `/tag-quality`, los identificadores de código (`TagQuality*`, `tag-quality-metrics.ts`, etc.) y los nombres de tablas Postgres (`tag_contracts`, `tag_validation_rules`, …) NO se renombraron — el cambio es solo cosmético. Esta nota queda para que futuras sesiones no se confundan con la divergencia label vs código.
+
 ---
 
 ## Resumen

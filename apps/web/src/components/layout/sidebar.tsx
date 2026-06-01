@@ -19,7 +19,7 @@ const items = [
   { href: '/explorer', label: 'Explorador', icon: Compass, prefix: '/explorer' },
   { href: '/trends', label: 'Tendencias', icon: TrendingUp, prefix: '/trends' },
   { href: '/anomalies', label: 'Anomalías', icon: AlertTriangle, prefix: '/anomalies' },
-  { href: '/tag-quality/overview', label: 'Calidad de tags', icon: Tags, prefix: '/tag-quality' },
+  { href: '/tag-quality/overview', label: 'Analítica de Tags', icon: Tags, prefix: '/tag-quality' },
   { href: '/spending', label: 'Gasto por App', icon: Users, prefix: '/spending' },
 ];
 

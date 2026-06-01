@@ -127,7 +127,7 @@ describe('tags queries', () => {
   it('getCoverageByService rechaza tagKey con caracteres no soportados (SQL injection guard)', async () => {
     const { getCoverageByService } = await import('../../src/lib/fabric/queries/tags');
     await expect(getCoverageByService("foo'); DROP TABLE x;--", {})).rejects.toThrow(
-      /caracteres no soportados/,
+      /unsafe tag key/i,
     );
   });
 });

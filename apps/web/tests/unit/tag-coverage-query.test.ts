@@ -96,7 +96,7 @@ describe('buildTagCoverageQuery', () => {
         monthStartISO: '2026-05-01',
         monthEndISO: '2026-06-01',
       }),
-    ).toThrow(/caracteres no soportados/i);
+    ).toThrow(/unsafe tag key/i);
   });
 
   it('escapes canonical value strings (single quote)', () => {

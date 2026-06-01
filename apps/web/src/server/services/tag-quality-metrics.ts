@@ -70,7 +70,6 @@ export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
 
   const bySub: MetricsBySub[] = rows.map((r) => {
     const total = Number(r.cost_total) || 0;
-    const covered = Number(r.cost_covered) || 0;
 
     // Solo keys required CON values usables contribuyen a Calidad.
     // Keys required-sin-values quedan fuera del promedio: el SQL hace fallback a

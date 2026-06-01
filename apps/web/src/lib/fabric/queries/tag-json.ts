@@ -1,15 +1,11 @@
 // Helpers para componer expresiones SQL contra silver_focus_cost.Tags_json.
-// El guard de tag_key es idéntico a apps/web/src/lib/fabric/queries/tags.ts:safeJsonPath
-// — los keys reales son alfanuméricos + underscore + guion.
+// El guard de tag_key vive en `@/lib/tag-quality/tag-key-safe` (único allow-list
+// para nombres de keys que vamos a interpolar en SQL).
 
-const TAG_KEY_SAFE_RE = /^[A-Za-z0-9_-]+$/;
+import { assertTagKeySafe } from '@/lib/tag-quality/tag-key-safe';
 
 export function jsonPathForKey(key: string): string {
-  if (!TAG_KEY_SAFE_RE.test(key)) {
-    throw new Error(
-      `Tag key "${key}" contiene caracteres no soportados (solo letras, números, guiones bajos y guiones medios).`,
-    );
-  }
+  assertTagKeySafe(key);
   return `'$.${key}'`;
 }
 

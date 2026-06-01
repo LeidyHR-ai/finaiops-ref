@@ -3,6 +3,7 @@ import type { Contract } from '@/lib/tag-quality/contract-types';
 import { sanitize, runTagCoverage, type TagCoverageRow } from '@/lib/fabric/queries/tag-coverage';
 import { getActiveContract } from '@/server/services/tag-contract';
 import { listSubAccounts } from '@/lib/fabric/queries/dimensions';
+import { getDetectedTagKeys } from '@/lib/fabric/queries/tags';
 import { dateLit, firstOfMonth, firstOfNextMonthInTenantTz } from '@/lib/util/sql-dates';
 
 export interface MetricsByKey {
@@ -20,16 +21,19 @@ export interface MetricsBySub {
   subId: string;
   subName: string;
   calidad: number | null;
-  cobertura: number;
+  cobertura: number | null;
   costMonth: number;
 }
 
 export interface TagQualityMetrics {
   calidad: number | null;
-  cobertura: number;
+  cobertura: number | null;
   bySub: MetricsBySub[];
   byKey: MetricsByKey[];
   warnings: Array<{ key: string; reason: 'no-values' }>;
+  /** Key sugerida para pre-seleccionar en el explorador cuando no hay contrato firmado.
+   *  Es la key con mayor costo detectada en silver. Null si hay contrato o no hay tags. */
+  defaultExplorerKey: string | null;
 }
 
 interface SubMeta {
@@ -50,7 +54,14 @@ function hasUsableValues(values: Array<{ name: string | null; isOpenSet: boolean
 
 export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
   if (!args.contract || args.contract.keys.length === 0) {
-    return { calidad: null, cobertura: 0, bySub: [], byKey: [], warnings: [] };
+    return {
+      calidad: null,
+      cobertura: null,
+      bySub: [],
+      byKey: [],
+      warnings: [],
+      defaultExplorerKey: null,
+    };
   }
   const { contract, subs, rows } = args;
   const warnings: TagQualityMetrics['warnings'] = [];
@@ -74,18 +85,42 @@ export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
     }
     const calidad = ratios.length === 0 ? null : ratios.reduce((a, b) => a + b, 0) / ratios.length;
 
+    const coberturaKeys = contract.keys.filter((k) => k.isRequired && hasUsableValues(k.values));
+    const coberturaRatios: number[] = [];
+    for (const k of coberturaKeys) {
+      const present = Number(r[`cost_present_${sanitize(k.name)}`]) || 0;
+      coberturaRatios.push(total === 0 ? 0 : present / total);
+    }
+    const cobertura =
+      coberturaRatios.length === 0
+        ? null
+        : coberturaRatios.reduce((a, b) => a + b, 0) / coberturaRatios.length;
+
     return {
       subId: String(r.SubAccountId),
       subName: subName.get(String(r.SubAccountId)) ?? String(r.SubAccountId),
       calidad,
-      cobertura: total === 0 ? 0 : covered / total,
+      cobertura,
       costMonth: total,
     };
   });
 
   const totalCost = bySub.reduce((a, b) => a + b.costMonth, 0);
-  const totalCovered = bySub.reduce((a, b) => a + b.cobertura * b.costMonth, 0);
-  const cobertura = totalCost === 0 ? 0 : totalCovered / totalCost;
+  const tenantCoberturaKeys = contract.keys.filter(
+    (k) => k.isRequired && hasUsableValues(k.values),
+  );
+  const tenantCoberturaRatios: number[] = [];
+  for (const k of tenantCoberturaKeys) {
+    const presentTotal = rows.reduce(
+      (a, r) => a + (Number(r[`cost_present_${sanitize(k.name)}`]) || 0),
+      0,
+    );
+    tenantCoberturaRatios.push(totalCost === 0 ? 0 : presentTotal / totalCost);
+  }
+  const cobertura =
+    tenantCoberturaRatios.length === 0
+      ? null
+      : tenantCoberturaRatios.reduce((a, b) => a + b, 0) / tenantCoberturaRatios.length;
 
   const subsWithCal = bySub.filter((s) => s.calidad !== null);
   const weightedCalSum = subsWithCal.reduce((a, b) => a + (b.calidad as number) * b.costMonth, 0);
@@ -141,7 +176,7 @@ export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
     };
   });
 
-  return { calidad, cobertura, bySub, byKey, warnings };
+  return { calidad, cobertura, bySub, byKey, warnings, defaultExplorerKey: null };
 }
 
 export interface GetTagQualityMetricsOpts {
@@ -160,7 +195,15 @@ export async function getTagQualityMetrics(
     subAccountName: r.sub_account_name,
   }));
   if (!contract) {
-    return { calidad: null, cobertura: 0, bySub: [], byKey: [], warnings: [] };
+    const detected = await getDetectedTagKeys({ limit: 1, lookbackDays: 90 });
+    return {
+      calidad: null,
+      cobertura: null,
+      bySub: [],
+      byKey: [],
+      warnings: [],
+      defaultExplorerKey: detected[0]?.tag_key ?? null,
+    };
   }
   const rows = await runTagCoverage({
     contractKeys: contract.keys.map((k) => ({ name: k.name, isRequired: k.isRequired })),

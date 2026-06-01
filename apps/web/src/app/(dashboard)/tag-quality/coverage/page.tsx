@@ -2,13 +2,11 @@ import { resolveTenantId } from '@/lib/config/tenant';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { getTagQualityMetrics } from '@/server/services/tag-quality-metrics';
 import { getActiveContract } from '@/server/services/tag-contract';
-import { CoverageTabs } from '@/components/tag-quality/coverage-tabs';
 import { ContractWarningBanner } from '@/components/tag-quality/contract-warning-banner';
 import { ByTagView, type NonContractMetric } from './_components/by-tag-view';
-import { MatrixView } from './_components/matrix-view';
-import { ComplianceView } from './_components/compliance-view';
 import { firstOfMonth, dateLit } from '@/lib/util/sql-dates';
 import { getSingleKeyCoverage } from '@/lib/fabric/queries/tag-coverage';
+import Link from 'next/link';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -23,34 +21,30 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
   const tenantId = resolveTenantId();
-  const view = pickStr(sp.view) ?? 'by-tag';
-  const selectedKey = pickStr(sp.key);
+  const subFilter = pickStr(sp.sub);
 
   const [metrics, contract] = await Promise.all([
-    getTagQualityMetrics(tenantId, { subAccountId: pickStr(sp.sub) ?? undefined }),
+    getTagQualityMetrics(tenantId, { subAccountId: subFilter ?? undefined }),
     getActiveContract(tenantId),
   ]);
 
   const contractKeyNames = contract?.keys.map((k) => k.name) ?? [];
-  const hasContract = (contract?.keys.length ?? 0) > 0;
-  const hasContractValues = !!contract?.keys.some((k) =>
-    k.values.some((v) => v.name && v.name.trim() !== ''),
-  );
+  const hasContract = contractKeyNames.length > 0;
   const currency = filters.cur || 'USD';
 
+  const urlKey = pickStr(sp.key);
+  const selectedKey = urlKey ?? metrics.defaultExplorerKey ?? contractKeyNames[0] ?? null;
+
   let nonContractMetric: NonContractMetric | null = null;
-  if (selectedKey && !contractKeyNames.includes(selectedKey) && view === 'by-tag') {
+  if (selectedKey && !contractKeyNames.includes(selectedKey)) {
     try {
       const single = await getSingleKeyCoverage({
         keyName: selectedKey,
         monthStartISO: dateLit(firstOfMonth()),
-        subAccountId: pickStr(sp.sub) ?? undefined,
+        subAccountId: subFilter ?? undefined,
       });
       nonContractMetric = { key: selectedKey, ...single };
     } catch (e) {
-      // Suprimimos solo errores de validación de input (key inseguro o fecha mal
-      // formada). Cualquier otra falla (Fabric pool, timeout, etc.) burbujea al
-      // error boundary de Next.js — no queremos enmascarar fallas operacionales.
       const msg = e instanceof Error ? e.message : '';
       const isValidationError =
         msg.includes('keyName con caracteres no soportados') ||
@@ -65,29 +59,39 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Cobertura</h1>
         <p className="text-muted-foreground mt-1 text-sm">
-          Tres vistas: por tag específico, matriz del contrato, y compliance cruzado.
+          {hasContract
+            ? 'Explorá la cobertura del contrato y drill-down por key.'
+            : 'Explorá qué porcentaje del costo tiene cada key.'}
         </p>
       </header>
 
-      <CoverageTabs hasContract={hasContract} hasContractValues={hasContractValues} />
+      {!hasContract && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900/40 dark:bg-amber-950/30">
+          <p className="font-medium">Firmá tu contrato para métricas estratégicas.</p>
+          <p className="text-muted-foreground mt-1 text-xs">
+            Por ahora mostramos cobertura por la key con más costo detectada en tus datos. Esto es
+            un proxy exploratorio.{' '}
+            <Link
+              href="/tag-quality/contract/edit"
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              Firmar contrato →
+            </Link>
+          </p>
+        </div>
+      )}
 
       <ContractWarningBanner warnings={metrics.warnings} />
 
-      {view === 'by-tag' && (
-        <ByTagView
-          byKey={metrics.byKey}
-          contractKeyNames={contractKeyNames}
-          selectedKey={selectedKey}
-          currency={currency}
-          nonContractMetric={nonContractMetric}
-        />
-      )}
-      {view === 'matrix' && hasContract && (
-        <MatrixView byKey={metrics.byKey} currency={currency} />
-      )}
-      {view === 'compliance' && hasContractValues && (
-        <ComplianceView metrics={metrics} currency={currency} />
-      )}
+      <ByTagView
+        byKey={metrics.byKey}
+        contractKeyNames={contractKeyNames}
+        selectedKey={selectedKey}
+        currency={currency}
+        nonContractMetric={nonContractMetric}
+        coberturaContrato={metrics.cobertura}
+        hasContract={hasContract}
+      />
     </div>
   );
 }

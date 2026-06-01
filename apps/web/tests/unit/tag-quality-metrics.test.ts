@@ -171,10 +171,124 @@ describe('aggregateMetrics', () => {
   it('returns empty metrics with null calidad for null contract', () => {
     const m = aggregateMetrics({ contract: null, subs, rows: [] });
     expect(m.calidad).toBeNull();
-    expect(m.cobertura).toBe(0);
+    expect(m.cobertura).toBeNull();
     expect(m.bySub).toEqual([]);
     expect(m.byKey).toEqual([]);
     expect(m.warnings).toEqual([]);
+  });
+
+  it('cobertura del tenant = promedio simple de byKey[k].cobertura para required keys con values usables', () => {
+    const contract: Contract = {
+      ...baseContract,
+      keys: [
+        { name: 'Environment', isRequired: true, values: [{ name: 'prod', isOpenSet: false }] },
+        { name: 'CostCenter', isRequired: true, values: [{ name: 'CC1', isOpenSet: false }] },
+        { name: 'Owner', isRequired: false, values: [{ name: 'x', isOpenSet: false }] },
+      ],
+    };
+    const m = aggregateMetrics({
+      contract,
+      subs,
+      rows: [
+        {
+          SubAccountId: 'sub-a',
+          cost_present_Environment: 900,
+          cost_canonical_Environment: 900,
+          cost_present_CostCenter: 500,
+          cost_canonical_CostCenter: 500,
+          cost_present_Owner: 200,
+          cost_canonical_Owner: 200,
+          cost_covered: 0,
+          cost_total: 1000,
+        },
+      ],
+    });
+    expect(m.cobertura).toBeCloseTo(0.7, 4);
+  });
+
+  it('cobertura por sub = promedio simple (mismo cálculo, distinto scope)', () => {
+    const contract: Contract = {
+      ...baseContract,
+      keys: [
+        { name: 'Environment', isRequired: true, values: [{ name: 'prod', isOpenSet: false }] },
+        { name: 'CostCenter', isRequired: true, values: [{ name: 'CC1', isOpenSet: false }] },
+      ],
+    };
+    const m = aggregateMetrics({
+      contract,
+      subs,
+      rows: [
+        {
+          SubAccountId: 'sub-a',
+          cost_present_Environment: 800,
+          cost_canonical_Environment: 800,
+          cost_present_CostCenter: 200,
+          cost_canonical_CostCenter: 200,
+          cost_covered: 0,
+          cost_total: 1000,
+        },
+        {
+          SubAccountId: 'sub-b',
+          cost_present_Environment: 400,
+          cost_canonical_Environment: 400,
+          cost_present_CostCenter: 600,
+          cost_canonical_CostCenter: 600,
+          cost_covered: 0,
+          cost_total: 1000,
+        },
+      ],
+    });
+    expect(m.bySub.find((s) => s.subId === 'sub-a')?.cobertura).toBeCloseTo(0.5, 4);
+    expect(m.bySub.find((s) => s.subId === 'sub-b')?.cobertura).toBeCloseTo(0.5, 4);
+    expect(m.cobertura).toBeCloseTo(0.5, 4);
+  });
+
+  it('cobertura = null cuando 0 keys requeridas con values usables', () => {
+    const contract: Contract = {
+      ...baseContract,
+      keys: [{ name: 'Owner', isRequired: false, values: [{ name: 'x', isOpenSet: false }] }],
+    };
+    const m = aggregateMetrics({
+      contract,
+      subs,
+      rows: [
+        {
+          SubAccountId: 'sub-a',
+          cost_present_Owner: 500,
+          cost_canonical_Owner: 500,
+          cost_covered: 0,
+          cost_total: 1000,
+        },
+      ],
+    });
+    expect(m.cobertura).toBeNull();
+    expect(m.bySub[0]!.cobertura).toBeNull();
+  });
+
+  it('cobertura excluye required keys sin values usables del promedio', () => {
+    const contract: Contract = {
+      ...baseContract,
+      keys: [
+        { name: 'Owner', isRequired: true, values: [{ name: '', isOpenSet: false }] },
+        { name: 'Environment', isRequired: true, values: [{ name: 'prod', isOpenSet: false }] },
+      ],
+    };
+    const m = aggregateMetrics({
+      contract,
+      subs,
+      rows: [
+        {
+          SubAccountId: 'sub-a',
+          cost_present_Owner: 100,
+          cost_canonical_Owner: 100,
+          cost_present_Environment: 800,
+          cost_canonical_Environment: 800,
+          cost_covered: 0,
+          cost_total: 1000,
+        },
+      ],
+    });
+    expect(m.cobertura).toBeCloseTo(0.8, 4);
   });
 });
 
@@ -258,16 +372,81 @@ describe('getTagQualityMetrics', () => {
     vi.doMock('../../src/lib/fabric/queries/dimensions', () => ({
       listSubAccounts: vi.fn().mockResolvedValue([]),
     }));
+    vi.doMock('../../src/lib/fabric/queries/tags', () => ({
+      getDetectedTagKeys: vi.fn().mockResolvedValue([]),
+    }));
     try {
       const mod = await import('../../src/server/services/tag-quality-metrics');
       const m = await mod.getTagQualityMetrics('ti724');
       expect(m.calidad).toBeNull();
-      expect(m.cobertura).toBe(0);
+      expect(m.cobertura).toBeNull();
       expect(m.byKey).toEqual([]);
+      expect(m.defaultExplorerKey).toBeNull();
     } finally {
       vi.doUnmock('../../src/server/services/tag-contract');
       vi.doUnmock('../../src/lib/fabric/queries/tag-coverage');
       vi.doUnmock('../../src/lib/fabric/queries/dimensions');
+      vi.doUnmock('../../src/lib/fabric/queries/tags');
+    }
+  });
+
+  it('returns defaultExplorerKey = key con más costo cuando no hay contrato', async () => {
+    vi.resetModules();
+    vi.doMock('../../src/server/services/tag-contract', () => ({
+      getActiveContract: vi.fn().mockResolvedValue(null),
+    }));
+    vi.doMock('../../src/lib/fabric/queries/dimensions', () => ({
+      listSubAccounts: vi.fn().mockResolvedValue([]),
+    }));
+    vi.doMock('../../src/lib/fabric/queries/tags', () => ({
+      getDetectedTagKeys: vi.fn().mockResolvedValue([
+        { tag_key: 'Application_Service', total_cost: 50000, values_count: 5 },
+        { tag_key: 'Environment', total_cost: 30000, values_count: 3 },
+      ]),
+    }));
+    try {
+      const mod = await import('../../src/server/services/tag-quality-metrics');
+      const m = await mod.getTagQualityMetrics('ti724');
+      expect(m.defaultExplorerKey).toBe('Application_Service');
+      expect(m.cobertura).toBeNull();
+    } finally {
+      vi.doUnmock('../../src/server/services/tag-contract');
+      vi.doUnmock('../../src/lib/fabric/queries/dimensions');
+      vi.doUnmock('../../src/lib/fabric/queries/tags');
+    }
+  });
+
+  it('defaultExplorerKey = null cuando hay contrato firmado', async () => {
+    vi.resetModules();
+    vi.doMock('../../src/server/services/tag-contract', () => ({
+      getActiveContract: vi.fn().mockResolvedValue({
+        id: 'c1',
+        tenantId: 'ti724',
+        version: 1,
+        signedAt: new Date(),
+        signedBy: 'x',
+        status: 'active',
+        keys: [
+          { name: 'Environment', isRequired: true, values: [{ name: 'prod', isOpenSet: false }] },
+        ],
+        subOverrides: [],
+      }),
+    }));
+    vi.doMock('../../src/lib/fabric/queries/dimensions', () => ({
+      listSubAccounts: vi.fn().mockResolvedValue([]),
+    }));
+    vi.doMock('../../src/lib/fabric/queries/tag-coverage', () => ({
+      runTagCoverage: vi.fn().mockResolvedValue([]),
+      sanitize: (n: string) => n.replace(/[^A-Za-z0-9_]/g, '_'),
+    }));
+    try {
+      const mod = await import('../../src/server/services/tag-quality-metrics');
+      const m = await mod.getTagQualityMetrics('ti724');
+      expect(m.defaultExplorerKey).toBeNull();
+    } finally {
+      vi.doUnmock('../../src/server/services/tag-contract');
+      vi.doUnmock('../../src/lib/fabric/queries/dimensions');
+      vi.doUnmock('../../src/lib/fabric/queries/tag-coverage');
     }
   });
 });

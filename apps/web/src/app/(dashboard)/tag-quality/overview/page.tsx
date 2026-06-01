@@ -26,6 +26,7 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
     getTagQualityMetrics(tenantId, { subAccountId: pickStr(sp.sub) ?? undefined }),
     getActiveContract(tenantId),
   ]);
+  const hasContract = (contract?.keys.length ?? 0) > 0;
   const requiredKeys = (contract?.keys ?? []).filter((k) => k.isRequired).map((k) => k.name);
   const quickWins = await runQuickWins({
     requiredKeys,
@@ -42,7 +43,11 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
         </p>
       </header>
 
-      <QualityCoveragePills calidad={metrics.calidad} cobertura={metrics.cobertura} />
+      <QualityCoveragePills
+        calidad={metrics.calidad}
+        cobertura={metrics.cobertura}
+        hasContract={hasContract}
+      />
 
       <ContractWarningBanner warnings={metrics.warnings} />
 

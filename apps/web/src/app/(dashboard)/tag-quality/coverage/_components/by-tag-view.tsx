@@ -12,9 +12,9 @@ interface Props {
   contractKeyNames: string[];
   selectedKey: string | null;
   currency: string;
-  // Cuando selectedKey NO está en contractKeyNames y se eligió igual en el dropdown,
-  // la página pasa esta data alternativa con cobertura+$ (sin calidad).
   nonContractMetric: NonContractMetric | null;
+  coberturaContrato: number | null;
+  hasContract: boolean;
 }
 
 function fmtPct(n: number | null): string {
@@ -36,13 +36,35 @@ export function ByTagView({
   selectedKey,
   currency,
   nonContractMetric,
+  coberturaContrato,
+  hasContract,
 }: Props) {
   const contractFound = selectedKey ? byKey.find((k) => k.key === selectedKey) : null;
   const showNonContract = !!(selectedKey && !contractFound && nonContractMetric);
 
   return (
     <div className="space-y-4">
-      <CoverageKeyDropdown contractKeys={contractKeyNames} />
+      {hasContract && (
+        <div className="rounded-xl border bg-card p-6">
+          <div className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+            Cobertura del contrato
+          </div>
+          <div className="mt-2 text-4xl font-semibold tabular-nums">
+            {fmtPct(coberturaContrato)}
+          </div>
+          <div className="text-muted-foreground mt-2 text-xs">
+            Promedio simple sobre las keys requeridas con values declarados.
+          </div>
+        </div>
+      )}
+
+      <div>
+        <div className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+          Drill-down por tag
+        </div>
+        <CoverageKeyDropdown contractKeys={contractKeyNames} />
+      </div>
+
       {!selectedKey && (
         <p className="text-muted-foreground text-sm">
           Elegí una key del dropdown para ver detalle.
@@ -50,7 +72,7 @@ export function ByTagView({
       )}
       {contractFound && <ContractCard m={contractFound} currency={currency} />}
       {showNonContract && nonContractMetric && (
-        <NonContractCard m={nonContractMetric} currency={currency} />
+        <NonContractCard m={nonContractMetric} currency={currency} hasContract={hasContract} />
       )}
     </div>
   );
@@ -64,45 +86,36 @@ function ContractCard({ m, currency }: { m: MetricsByKey; currency: string }) {
         {m.isRequired ? 'Requerida en contrato' : 'Opcional en contrato'} ·{' '}
         {fmtCurrency(m.costMonth, currency)} este mes con value no vacío
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-4 text-sm">
+      <dl className="mt-3 grid grid-cols-1 gap-4 text-sm">
         <div>
-          <dt className="text-muted-foreground text-xs uppercase tracking-wide">Cobertura</dt>
+          <dt className="text-muted-foreground text-xs uppercase tracking-wide">Cobertura-key</dt>
           <dd className="mt-1 text-xl font-semibold tabular-nums">{fmtPct(m.cobertura)}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground text-xs uppercase tracking-wide">Calidad</dt>
-          <dd className="mt-1 text-xl font-semibold tabular-nums">
-            {m.isRequired ? (
-              fmtPct(m.calidad)
-            ) : (
-              <span className="text-muted-foreground text-sm italic">n/a</span>
-            )}
-          </dd>
         </div>
       </dl>
     </div>
   );
 }
 
-function NonContractCard({ m, currency }: { m: NonContractMetric; currency: string }) {
+function NonContractCard({
+  m,
+  currency,
+  hasContract,
+}: {
+  m: NonContractMetric;
+  currency: string;
+  hasContract: boolean;
+}) {
   return (
     <div className="rounded-xl border p-4">
       <h3 className="font-mono text-base">{m.key}</h3>
       <div className="text-muted-foreground mt-1 text-xs">
-        No canónica · firmá si querés medir calidad ·{' '}
+        {hasContract ? 'No canónica · ' : ''}
         {fmtCurrency(m.costMonth, currency)} este mes con value no vacío
       </div>
-      <dl className="mt-3 grid grid-cols-2 gap-4 text-sm">
+      <dl className="mt-3 grid grid-cols-1 gap-4 text-sm">
         <div>
-          <dt className="text-muted-foreground text-xs uppercase tracking-wide">Cobertura</dt>
+          <dt className="text-muted-foreground text-xs uppercase tracking-wide">Cobertura-key</dt>
           <dd className="mt-1 text-xl font-semibold tabular-nums">{fmtPct(m.cobertura)}</dd>
-        </div>
-        <div>
-          <dt className="text-muted-foreground text-xs uppercase tracking-wide">Calidad</dt>
-          <dd className="mt-1 flex flex-col">
-            <span className="text-muted-foreground text-base italic">no aplica</span>
-            <span className="text-muted-foreground text-xs">sin contrato</span>
-          </dd>
         </div>
       </dl>
     </div>

@@ -43,8 +43,10 @@ Tabla resumen consolidada de todo lo decidido en la sesión de brainstorming. Ca
 | Tema                                         | Decisión                                                                                                                                                                                                            |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Métricas**                                 | Dos scores independientes: `Calidad` y `Cobertura`. No hay score compuesto.                                                                                                                                         |
-| **Calidad**                                  | % del costo taggeado cuyos values son canónicos del contrato. Denominador = costo con keys requeridas presentes y value no vacío.                                                                                   |
-| **Cobertura**                                | % del costo del tenant que tiene las keys requeridas con value no vacío. Denominador = costo total del tenant.                                                                                                      |
+| **Calidad**                                  | (Replanteada en Plan 2.7 — dispersión ortográfica de keys conceptualmente equivalentes.) Hasta entonces, la pill del Resumen muestra "Próximamente" en vez de un número.                                            |
+| **Cobertura-key**                            | Unidad básica: `% del costo donde una key está presente con value no vacío`. Funciona con cualquier key detectada en silver, haya o no contrato.                                                                    |
+| **Cobertura del contrato**                   | **Promedio simple** de Cobertura-key sobre las keys requeridas del contrato (cada key cuenta igual, sin ponderar por costo). 0 keys requeridas → `null`.                                                            |
+| **Cobertura sin contrato**                   | Banner "Firmá tu contrato para métricas estratégicas" + pre-selección automática de la key con **mayor costo** detectada en silver (proxy exploratorio). Pill muestra Cobertura de esa key.                         |
 | **Value vacío**                              | Se trata exactamente igual que sin tag (untagged). No cubierto, no entra al denominador de calidad.                                                                                                                 |
 | **Contrato global**                          | Único por tenant. Define keys canónicas, values canónicos por key, y marca `is_required` por key.                                                                                                                   |
 | **Sub-based contract**                       | Opcional. Cada sub puede **aflojar** requeridas globales (desmarcar). No puede inventar keys distintas ni cambiar values canónicos. Default = herencia del contrato global.                                         |
@@ -119,50 +121,59 @@ Sub-based contracts:
 
 ### Definiciones precisas
 
-**Calidad** (Tag Quality Score) — sobre lo que ya tiene tag.
+**Cobertura-key** (unidad básica) — sobre el costo total del scope (tenant o sub).
 
 ```
-Calidad = Σ($ con value canónico de key requerida) / Σ($ con key requerida presente y value no vacío)
+Cobertura-key(K) = Σ($ donde la key K está presente con value no vacío) / Σ($ total del scope)
 ```
 
-Si el denominador es 0 (cliente con 0% cobertura), Calidad se muestra como `—` o "Sin datos para calcular". No es 0% ni 100%.
+Funciona con cualquier key detectada en silver, esté o no firmada en el contrato. Esa independencia es deliberada: permite explorar la realidad de los tags antes de firmar.
 
-**Cobertura** — sobre el costo total del tenant.
+**Cobertura del contrato** — agregado sobre las keys requeridas del contrato.
 
 ```
-Cobertura = Σ($ con TODAS las keys requeridas presentes y value no vacío) / Σ($ total del tenant)
+Cobertura del contrato = promedio_simple( Cobertura-key(K) | K requerida en el contrato )
 ```
 
-Es estricta: si una key requerida le falta, el recurso no entra como cubierto.
+Promedio simple, cada key cuenta igual, **no ponderado por costo**. Razón: el cliente decide qué dimensiones le importan al firmar el contrato. Si una key requerida cubre poco costo, eso es señal — no debe diluirse al promediar con otra que cubre mucho.
 
-### Tabla de qué cuenta como qué
+Si el contrato tiene 0 keys requeridas, Cobertura del contrato = `null` (UI muestra "—" o "Firmá una key como requerida").
 
-Para una key requerida `Environment`:
+**Calidad** (Tag Quality Score) — pendiente de re-modelado en Plan 2.7 como **dispersión ortográfica de keys conceptualmente equivalentes**. Hasta entonces, la pill del Resumen muestra "Próximamente" en vez de un número. (Razón: el cómputo anterior — `% values canónicos sobre values presentes` — confundía calidad con compliance-de-values y generaba números no accionables. Mejor honestidad explícita que un número mal modelado.)
 
-| Estado del recurso                             | Cobertura                   | Calidad                    |
-| ---------------------------------------------- | --------------------------- | -------------------------- |
-| Sin tag `Environment` (untagged)               | ❌ no cubierto              | ❌ no entra al denominador |
-| Con `Environment = ""` (value vacío)           | ❌ no cubierto (= untagged) | ❌ no entra al denominador |
-| Con `Environment = "production"` (no canónico) | ✅ cubierto                 | ❌ falla                   |
-| Con `Environment = "prod"` (canónico)          | ✅ cubierto                 | ✅ cumple                  |
+### Tabla de qué cuenta como qué (Cobertura-key)
+
+Para una key `Environment`:
+
+| Estado del recurso                             | Cobertura-key(Environment)  |
+| ---------------------------------------------- | --------------------------- |
+| Sin tag `Environment` (untagged)               | ❌ no cubierto              |
+| Con `Environment = ""` (value vacío)           | ❌ no cubierto (= untagged) |
+| Con `Environment = "production"` (no canónico) | ✅ cubierto                 |
+| Con `Environment = "prod"` (canónico)          | ✅ cubierto                 |
+
+Cobertura **no juzga el value**, solo presencia. El juicio sobre el value (¿es canónico? ¿es válido?) lo da Calidad — fuera de scope hasta Plan 2.7.
 
 ### Cómo se muestran en el sidebar y resumen
 
-Dos píldoras independientes, sin compuesto:
-
 ```
 Tag Quality
-┌─────────────────────────────┐
-│   Calidad     90%           │
-│   Cobertura   72%           │
-└─────────────────────────────┘
+┌──────────────────────────────────┐
+│   Calidad        Próximamente    │
+│   Cobertura      72%             │
+└──────────────────────────────────┘
 ```
 
-Si hay silencios activos, se muestra el score crudo y el score con silenciados aparte (dos números). Silenciar nunca mejora el score crudo — esa transparencia es deliberada para que el cliente no use el silencio como vía para inflar la métrica.
+- **Pill Calidad** — placeholder ("Próximamente" o ícono + tooltip "Disponible en próxima entrega") mientras Plan 2.7 no esté live.
+- **Pill Cobertura** — depende del estado del contrato:
+  - **Con contrato firmado**: muestra Cobertura del contrato (promedio simple de Cobertura-key sobre las requeridas).
+  - **Sin contrato firmado**: muestra Cobertura-key de la key con mayor costo detectada en silver, con nudge "Firmá tu contrato" para señalar que es un proxy exploratorio.
 
 ### Score por sub vs tenant
 
-Cada sub tiene Calidad y Cobertura calculadas con su contrato base (heredado o aflojado). El score del tenant es el **promedio ponderado por costo** de las subs.
+Cada sub tiene Cobertura del contrato calculada con **el mismo cómputo de promedio simple**, restringido al costo de esa sub (mismo cálculo, distinto scope). Aplica también el contrato aflojado de la sub si existe (sub-overrides reducen el conjunto de requeridas).
+
+Cuando el filtro de sub está activo en la UI, los KPIs principales se re-calculan con ese scope sin que el usuario tenga que cambiar de pantalla.
 
 ---
 
@@ -318,7 +329,7 @@ El feature Tag Quality tiene una lista creciente de pestañas. La navegación fi
 
 ### 1. Resumen
 
-KPIs principales: `Calidad %` y `Cobertura %`. Si hay silencios activos, muestra el score crudo + score con silenciados aparte.
+KPIs principales: `Calidad` (placeholder "Próximamente" hasta Plan 2.7) y `Cobertura %` (promedio simple de Cobertura-key sobre las requeridas del contrato, o Cobertura-key de la key de mayor costo si no hay contrato). Si hay silencios activos, muestra el score crudo + score con silenciados aparte. Filtro sub recalcula al scope de la sub elegida.
 
 Sección de quick wins (los 3 hallazgos de mayor `% costo mal identificado × cantidad de variantes bajas` — los más fáciles de cerrar con más impacto).
 
@@ -326,13 +337,16 @@ Alertas pendientes (si hay etiquetas nuevas o canónicas inactivas) con CTA a la
 
 ### 2. Cobertura
 
-Tres sub-vistas:
+**Explorador único** — un dropdown de key + filtro sub + pill grande con el número. NO matriz horizontal listando todas las keys.
 
-| Sub-vista               | Qué muestra                                                                         | Disponibilidad                                                |
-| ----------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| **Por tag específico**  | Cobertura por costo de UNA key elegida del dropdown — canónica o no                 | Siempre, incluso sin contrato                                 |
-| **Matriz del contrato** | Todas las keys canónicas del contrato en paralelo, con su cobertura por costo       | Requiere contrato global firmado (keys + requeridas marcadas) |
-| **Compliance**          | Tabla cruzada: recursos que cumplen ambos / solo cobertura / solo calidad / ninguno | Requiere contrato firmado completo (keys + values)            |
+| Estado           | Comportamiento al entrar                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Con contrato** | Pill arriba muestra **Cobertura del contrato** (promedio simple de Cobertura-key sobre las requeridas). Drill-down por key disponible vía dropdown — todas las keys (requeridas + no requeridas + detectadas no canónicas) seleccionables. |
+| **Sin contrato** | Banner "Firmá tu contrato para métricas estratégicas" + pre-selección automática de la key con **mayor costo** detectada en silver. Pill muestra Cobertura-key de esa key.                                                                 |
+
+Filtro sub aplicable en ambos estados — re-calcula con scope de la sub elegida (incluye sub-overrides cuando aplican).
+
+Compliance (cruce cobertura ∩ calidad) y matriz horizontal del contrato quedan fuera del alcance hasta que Calidad se re-modele en Plan 2.7 y la decisión de Plan 2.8 sobre Cobertura-value (distribución de costos por value).
 
 ### 3. Consistencia
 

@@ -52,10 +52,8 @@ Decisiones del cliente (sesión bstagquality+orch):
 - `apps/web/src/lib/fabric/queries/tag-coverage.ts` — la query debe devolver Cobertura-key INDEPENDIENTE por cada key. Hoy el SQL devuelve `cost_covered` que es el AND estricto. Cambiar a: por cada key requerida, devolver `cost_present_<keyName>`. La agregación a "Cobertura del contrato" pasa a TS, no SQL.
 - `apps/web/src/server/services/tag-quality-metrics.ts`:
   - `aggregateMetrics.cobertura` ahora = promedio simple de `byKey[k].cobertura` para keys con `isRequired===true`.
-  - Eliminar el cálculo `totalCovered = sum(bySub.cobertura * costMonth)` actual.
+  - **`bySub.cobertura` también cambia a promedio simple** (coherente con el agregado del tenant: mismo cálculo, distinto scope). Eliminar el cálculo `totalCovered = sum(bySub.cobertura * costMonth)` actual.
   - `byKey[k].cobertura` queda igual conceptualmente (% del costo con esa key presente), pero ahora es la unidad básica del promedio.
-
-**Decision pendiente**: ¿`bySub.cobertura` (cobertura por sub agregada) también cambia a promedio simple, o sigue con AND? La sesión nueva debería confirmar en brainstorm corto al inicio.
 
 ### Fix 2 — UI explorador
 
@@ -70,8 +68,9 @@ Decisiones del cliente (sesión bstagquality+orch):
 ### Fix 3 — Pestaña Resumen `/tag-quality/overview`
 
 - Hoy muestra dos píldoras (Calidad + Cobertura) más quick wins.
-- En Plan 2.6 SOLO se actualiza la pill Cobertura para que use la nueva fórmula (promedio simple). La pill Calidad queda con su valor actual (que es Compliance-de-values, mal-modelado) hasta que Plan 2.7 la re-modele.
-- **Alternativa**: ocultar la pill Calidad temporalmente con un placeholder "próximamente" para no confundir. Decidir en brainstorm corto al inicio de la sesión nueva.
+- En Plan 2.6:
+  - **Pill Cobertura**: usar la nueva fórmula (promedio simple).
+  - **Pill Calidad**: **reemplazar el número actual por un placeholder "Próximamente"** (o ícono + tooltip "Disponible en próxima entrega"). El cómputo actual (Compliance-de-values mal-modelado) genera confusión — más honesto ocultarlo hasta que Plan 2.7 implemente Calidad-key real.
 
 ### Fix 4 — Actualizar spec maestro
 
@@ -93,13 +92,15 @@ Decisiones del cliente (sesión bstagquality+orch):
 
 ---
 
-## Decisiones abiertas para brainstorm corto en sesión nueva
+## Decisiones cerradas (todas ya resueltas con el cliente)
 
-3-5 intercambios MAX:
+| #   | Tema                             | Decisión                                                                                   |
+| --- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1   | `bySub.cobertura`                | **Promedio simple por sub** (mismo cálculo que el agregado del tenant, distinto scope).    |
+| 2   | Pill Calidad del Resumen         | **Reemplazar por placeholder "Próximamente"** mientras Plan 2.7 no implemente Calidad-key. |
+| 3   | Nombre de la pestaña `/coverage` | **Se mantiene** (no vale el churn de redirects).                                           |
 
-1. **`bySub.cobertura` también promedio simple, o se mantiene AND**? Mi reco: promedio simple para coherencia (todas las cifras de Cobertura usan la misma lógica).
-2. **Pill Calidad del Resumen mientras Plan 2.7 no llega**: ¿se muestra con valor actual (mal-modelado) o se reemplaza por placeholder "próximamente"? Mi reco: placeholder, evita confundir.
-3. **Renombrar la pestaña** `/coverage` o mantenerla. No crítico.
+NO quedan decisiones abiertas. La sesión nueva puede saltar directo a actualizar el spec maestro y escribir el plan TDD.
 
 ---
 
@@ -133,12 +134,15 @@ Antes de cualquier acción, leé en orden:
 2. El brief: docs/superpowers/plans/2026-05-31-tag-quality-plan-2-6-cobertura-brief.md
 3. Sección "Métricas y scores → Cobertura" del spec maestro docs/superpowers/specs/2026-05-30-tag-quality-design.md (vas a actualizarla).
 
-Después de leer, brainstorm CORTO conmigo (3-5 intercambios) para confirmar los 3 matices abiertos del brief. Cuando confirmes:
+TODAS las decisiones de diseño están cerradas en el brief — sección "Decisiones cerradas". NO abrir brainstorm con el cliente. Si encontrás algo genuinamente ambiguo en la implementación (no en el diseño), preguntá puntual; si es solo refinamiento técnico, decidí vos y documentá en el plan TDD.
 
-1. Actualizá la sección Cobertura del spec maestro con el nuevo modelo (promedio simple, default con/sin contrato, explorador con drill-down).
+Pasos directos:
+
+1. Actualizá la sección "Métricas y scores → Cobertura" del spec maestro con el nuevo modelo (promedio simple para tenant y por sub, default con/sin contrato, explorador con drill-down, pill Calidad como "Próximamente").
 2. Escribí plan TDD en docs/superpowers/plans/2026-05-31-tag-quality-plan-2-6.md (~6-8 tareas).
-3. Push origin main ANTES de EnterWorktree.
+3. Push origin main ANTES de EnterWorktree (lección Plan 1).
 4. Ejecución subagent-driven en worktree aislado, sin pausar entre tareas mecánicas.
+5. PR + merge + deploy + cleanup del worktree + actualización de project_tag_quality_live_state.
 
 NO TOCAR Calidad en este sprint. Si te tentás "ya que estoy" → frenar y diferir a Plan 2.7. La disciplina es: cerrar Cobertura primero, validar deploy con el cliente, después abrir Calidad.
 
@@ -147,9 +151,9 @@ Memorias críticas:
 - feedback_worktree_baseref_local_commits_lost
 - feedback_user_communication_style
 - project_tag_quality_live_state
-- feedback_finaiops_brand_only (Numerario deprecado, NO traer ni como pausada)
+- feedback_finaiops_brand_only (Numerario deprecado)
 
-Sin Anthropic en Plan 2.6.
+Sin Anthropic en Plan 2.6 — algoritmo SQL/TS puro.
 ```
 
 ---

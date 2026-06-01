@@ -6,10 +6,10 @@ import { useQueryStates, parseAsString } from 'nuqs';
 interface Props {
   contractKeys: string[]; // names of canonical keys in active contract
   /**
-   * Key a usar como default cuando NO viene `?key=` en la URL.
-   * El server-side resuelve `metrics.defaultExplorerKey` (top costo) cuando
-   * no hay contrato, y el dropdown debe arrancar mostrando esa misma key —
-   * sin esto caería a `contractKeys[0]` y la card visible no coincidiría.
+   * Key a usar como default cuando NO hay contrato y NO viene `?key=` en URL.
+   * El server-side resuelve `metrics.defaultExplorerKey` (top costo); el
+   * dropdown la usa para arrancar mostrando la misma key que la card.
+   * Con contrato el default del dropdown es "" (agregado del contrato).
    */
   defaultSelected?: string;
 }
@@ -22,7 +22,8 @@ interface DetectedTag {
 
 export function CoverageKeyDropdown({ contractKeys, defaultSelected }: Props) {
   const [detected, setDetected] = useState<DetectedTag[]>([]);
-  const initial = defaultSelected ?? contractKeys[0] ?? '';
+  const hasContract = contractKeys.length > 0;
+  const initial = hasContract ? '' : (defaultSelected ?? '');
   const [{ key }, setState] = useQueryStates(
     { key: parseAsString.withDefault(initial) },
     { shallow: false },
@@ -59,6 +60,7 @@ export function CoverageKeyDropdown({ contractKeys, defaultSelected }: Props) {
         onChange={(e) => setState({ key: e.target.value })}
         className="h-8 rounded-lg border px-2 text-sm"
       >
+        {hasContract && <option value="">Cobertura del contrato (agregado)</option>}
         {canonicalDetected.length > 0 && (
           <optgroup label="Canónicas del contrato">
             {canonicalDetected.map((d) => (
@@ -77,7 +79,7 @@ export function CoverageKeyDropdown({ contractKeys, defaultSelected }: Props) {
             ))}
           </optgroup>
         )}
-        {detected.length === 0 && <option value="">Cargando…</option>}
+        {!hasContract && detected.length === 0 && <option value="">Cargando…</option>}
       </select>
     </div>
   );

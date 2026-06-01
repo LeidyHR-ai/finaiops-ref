@@ -6,6 +6,7 @@ import { ContractWarningBanner } from '@/components/tag-quality/contract-warning
 import { ByTagView, type NonContractMetric } from './_components/by-tag-view';
 import { firstOfMonth, dateLit } from '@/lib/util/sql-dates';
 import { getSingleKeyCoverage } from '@/lib/fabric/queries/tag-coverage';
+import { resolveSelectedKey } from '@/lib/tag-quality/resolve-selected-key';
 import Link from 'next/link';
 
 interface PageProps {
@@ -33,7 +34,11 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
   const currency = filters.cur || 'USD';
 
   const urlKey = pickStr(sp.key);
-  const selectedKey = urlKey ?? metrics.defaultExplorerKey ?? contractKeyNames[0] ?? null;
+  const selectedKey = resolveSelectedKey({
+    urlKey,
+    hasContract,
+    defaultExplorerKey: metrics.defaultExplorerKey,
+  });
 
   let nonContractMetric: NonContractMetric | null = null;
   if (selectedKey && !contractKeyNames.includes(selectedKey)) {

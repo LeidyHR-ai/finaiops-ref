@@ -44,18 +44,33 @@ export function ByTagView({
   const contractFound = selectedKey ? byKey.find((k) => k.key === selectedKey) : null;
   const showNonContract = !!(selectedKey && !contractFound && nonContractMetric);
 
+  // Pill grande: por defecto muestra el agregado del contrato. Cuando el usuario
+  // elige una key del dropdown (canónica o "Otras detectadas"), la pill cambia
+  // al % de esa key — antes mentía mostrando siempre el agregado.
+  const displayedCobertura: number | null =
+    selectedKey === null
+      ? coberturaContrato
+      : contractFound
+        ? contractFound.cobertura
+        : (nonContractMetric?.cobertura ?? null);
+
+  const displayedLabel =
+    selectedKey === null ? 'Cobertura del contrato' : `Cobertura de ${selectedKey}`;
+
   return (
     <div className="space-y-4">
       {hasContract && (
         <div className="rounded-xl border bg-card p-6">
           <div className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-            Cobertura del contrato
+            {displayedLabel}
           </div>
           <div className="mt-2 text-4xl font-semibold tabular-nums">
-            {fmtPct(coberturaContrato)}
+            {fmtPct(displayedCobertura)}
           </div>
           <div className="text-muted-foreground mt-2 text-xs">
-            Promedio simple sobre las keys requeridas con values declarados.
+            {selectedKey === null
+              ? 'Promedio simple sobre las keys requeridas con values declarados.'
+              : `% del costo del mes con value no vacío en ${selectedKey}.`}
           </div>
         </div>
       )}

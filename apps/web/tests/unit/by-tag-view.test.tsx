@@ -40,7 +40,7 @@ function readBigPill(labelText: string | RegExp): { label: string; percent: stri
   return { label: label.textContent ?? '', percent: percentNode.textContent ?? '' };
 }
 
-describe('ByTagView — pill grande respeta selección', () => {
+describe('ByTagView — pill grande siempre es el agregado del contrato cuando hay contrato', () => {
   it('sin selección + contrato firmado → muestra cobertura agregada del contrato', () => {
     render(
       <ByTagView
@@ -60,7 +60,7 @@ describe('ByTagView — pill grande respeta selección', () => {
     expect(pill.label).toBe('Cobertura del contrato');
   });
 
-  it('selección de key del contrato → pill cambia a esa key (no a la agregada)', () => {
+  it('selección de key del contrato → pill SIGUE siendo el agregado del contrato (el drill-down va a la card de abajo)', () => {
     render(
       <ByTagView
         byKey={[makeContractMetric({ key: 'Owner', cobertura: 0.75, costMonth: 1000 })]}
@@ -74,13 +74,15 @@ describe('ByTagView — pill grande respeta selección', () => {
       />,
     );
 
-    expect(screen.queryByText('Cobertura del contrato')).not.toBeInTheDocument();
-    const pill = readBigPill('Cobertura de Owner');
-    expect(pill.percent).toBe('75%');
-    expect(pill.label).toBe('Cobertura de Owner');
+    // Pill grande sigue siendo el agregado del contrato (42%), NO el 75% de Owner.
+    const pill = readBigPill('Cobertura del contrato');
+    expect(pill.percent).toBe('42%');
+    expect(pill.label).toBe('Cobertura del contrato');
+    // El drill-down con el % de Owner (75%) está abajo en la ContractCard, no en la pill grande.
+    expect(screen.queryByText('Cobertura de Owner')).not.toBeInTheDocument();
   });
 
-  it('selección de key fuera del contrato → pill muestra cobertura de la non-contract key', () => {
+  it('selección de key fuera del contrato → pill SIGUE siendo el agregado del contrato', () => {
     const nonContractMetric: NonContractMetric = { key: 'env', cobertura: 0.9, costMonth: 1000 };
     render(
       <ByTagView
@@ -95,9 +97,29 @@ describe('ByTagView — pill grande respeta selección', () => {
       />,
     );
 
-    expect(screen.queryByText('Cobertura del contrato')).not.toBeInTheDocument();
+    // La pill grande es el agregado del contrato (42%), NO el 90% de la key non-contract.
+    const pill = readBigPill('Cobertura del contrato');
+    expect(pill.percent).toBe('42%');
+    expect(pill.label).toBe('Cobertura del contrato');
+    expect(screen.queryByText('Cobertura de env')).not.toBeInTheDocument();
+  });
+
+  it('sin contrato + key seleccionada → pill muestra esa key (no hay agregado de contrato a mostrar)', () => {
+    const nonContractMetric: NonContractMetric = { key: 'env', cobertura: 0.5, costMonth: 1000 };
+    render(
+      <ByTagView
+        byKey={[]}
+        contractKeyNames={[]}
+        selectedKey="env"
+        currency="USD"
+        nonContractMetric={nonContractMetric}
+        coberturaContrato={null}
+        hasContract={false}
+        defaultExplorerKey="env"
+      />,
+    );
+
     const pill = readBigPill('Cobertura de env');
-    expect(pill.percent).toBe('90%');
-    expect(pill.label).toBe('Cobertura de env');
+    expect(pill.percent).toBe('50%');
   });
 });

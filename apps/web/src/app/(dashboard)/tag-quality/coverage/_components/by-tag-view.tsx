@@ -44,36 +44,42 @@ export function ByTagView({
   const contractFound = selectedKey ? byKey.find((k) => k.key === selectedKey) : null;
   const showNonContract = !!(selectedKey && !contractFound && nonContractMetric);
 
-  // Pill grande: por defecto muestra el agregado del contrato. Cuando el usuario
-  // elige una key del dropdown (canónica o "Otras detectadas"), la pill cambia
-  // al % de esa key — antes mentía mostrando siempre el agregado.
-  const displayedCobertura: number | null =
-    selectedKey === null
-      ? coberturaContrato
-      : contractFound
-        ? contractFound.cobertura
-        : (nonContractMetric?.cobertura ?? null);
+  // Pill grande: SIEMPRE muestra el agregado del contrato (cuando hay contrato).
+  // El drill-down se ve en la card de abajo, no reemplaza esta pill. Versión
+  // anterior reemplazaba la pill al seleccionar — confundía al usuario que
+  // quería ver el agregado siempre disponible como ancla del contrato.
+  // Cuando no hay contrato (estado exploratorio), la pill muestra la key
+  // elegida (o la defaultExplorerKey por defecto) — ahí sí es la única
+  // métrica que tiene sentido mostrar.
+  const displayedCobertura: number | null = hasContract
+    ? coberturaContrato
+    : contractFound
+      ? contractFound.cobertura
+      : (nonContractMetric?.cobertura ?? null);
 
-  const displayedLabel =
-    selectedKey === null ? 'Cobertura del contrato' : `Cobertura de ${selectedKey}`;
+  const displayedLabel = hasContract
+    ? 'Cobertura del contrato'
+    : selectedKey
+      ? `Cobertura de ${selectedKey}`
+      : 'Cobertura';
+
+  const displayedHelp = hasContract
+    ? 'Promedio simple sobre las keys requeridas con values declarados.'
+    : selectedKey
+      ? `% del costo del mes con value no vacío en ${selectedKey}.`
+      : 'Elegí una key para ver su cobertura.';
 
   return (
     <div className="space-y-4">
-      {hasContract && (
-        <div className="rounded-xl border bg-card p-6">
-          <div className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-            {displayedLabel}
-          </div>
-          <div className="mt-2 text-4xl font-semibold tabular-nums">
-            {fmtPct(displayedCobertura)}
-          </div>
-          <div className="text-muted-foreground mt-2 text-xs">
-            {selectedKey === null
-              ? 'Promedio simple sobre las keys requeridas con values declarados.'
-              : `% del costo del mes con value no vacío en ${selectedKey}.`}
-          </div>
+      <div className="rounded-xl border bg-card p-6">
+        <div className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+          {displayedLabel}
         </div>
-      )}
+        <div className="mt-2 text-4xl font-semibold tabular-nums">
+          {fmtPct(displayedCobertura)}
+        </div>
+        <div className="text-muted-foreground mt-2 text-xs">{displayedHelp}</div>
+      </div>
 
       <div>
         <div className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">

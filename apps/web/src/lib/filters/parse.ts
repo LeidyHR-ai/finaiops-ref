@@ -1,5 +1,10 @@
 import { type GlobalFilters, DEFAULT_CURRENCY, isSupportedCurrency } from './global';
-import { isoDate, endOfYesterdayUtc, firstOfMonth } from '@/lib/util/sql-dates';
+import {
+  daysAgoInTenantTz,
+  endOfYesterdayInTenantTz,
+  firstOfMonthInTenantTz,
+  isoDate,
+} from '@/lib/util/sql-dates';
 
 export type SearchParamsRaw = Record<string, string | string[] | undefined>;
 
@@ -14,18 +19,47 @@ function parseValidDate(s: string | undefined): Date | null {
 }
 
 // Default coherente con el dropdown del PageControlBar (preset 'current_month'):
-// primer día del mes UTC → ayer UTC. El upper bound es ayer (D-1, no hoy)
-// porque Azure Cost Management produce D-0 progresivamente durante 12h
-// post-cierre; incluir hoy en una gráfica mostraba una caída visual
-// engañosa a casi-cero en la última barra. Edge case: el día 1 del mes
-// el rango queda from > to (mes en curso aún sin D-1 disponible) y los
-// servicios SQL devuelven 0 rows hasta las ~06 UTC del día 2 — aceptado
-// como trade-off mínimo del approach.
-function currentMonthRange(): { from: Date; to: Date } {
-  return {
-    from: firstOfMonth(),
-    to: endOfYesterdayUtc(),
-  };
+// primer día del mes en hora tenant → ayer en hora tenant. El upper bound
+// es ayer (D-1, no hoy) porque Azure Cost Management produce D-0
+// progresivamente durante 12h post-cierre; incluir hoy en una gráfica
+// mostraba una caída visual engañosa a casi-cero en la última barra.
+//
+// Edge case del día 1 del mes (en tenant tz): from = "1 del mes en curso"
+// > to = "último día del mes anterior" → SQL retornaría 0 rows en todas
+// las pantallas y el cliente vería "sin datos" en todo el producto.
+//
+// Fallback: cuando from > to, retornar mes anterior pero recortado hasta
+// D-2 (anteayer). El recorte a D-2 (y no al último día calendario del mes
+// anterior) responde a un segundo bug observado upstream: Azure CM tiene
+// latencias variables por categoría de servicio — verificado 2026-06-01
+// con run manual del orchestrator + sanity:
+//   - 31-may al 50.5% del baseline (AI/ML al 94%, resto al 4-22%)
+//   - run manual no cambió silver (filas idénticas pre/post)
+//   - confirmado: NO es timing del pipeline, es latencia upstream
+//
+// Cortar en D-2 garantiza que solo se muestren días con cobertura completa.
+// Trade-off conocido: el cliente que abre el día 1 ve "1-may a 30-may"
+// (no "1-may a 31-may"). Aceptable porque el día 31-may UPSTREAM está
+// parcial y mostrarlo dibujaría la misma caída visual que estamos
+// arreglando. Cuando llega D-1 del día 2 (~06 UTC), el cálculo natural
+// reanuda sin intervención. Bug latente 2026-05-22 (commit `27b5b8a` lo
+// dejó documentado como "aceptado") — manifestado 2026-06-01 al cliente
+// TI724 ("no hay datos en todo el producto") y resuelto con este fallback.
+//
+// `now` parametrizable para que los tests puedan simular distintos días sin
+// vi.setSystemTime — más simple y más determinístico que mock global de Date.
+export function currentMonthRange(now: Date = new Date()): { from: Date; to: Date } {
+  const from = firstOfMonthInTenantTz(now);
+  const to = endOfYesterdayInTenantTz(now);
+  if (from.getTime() > to.getTime()) {
+    // Fallback D-2: anteayer en tenant tz es el último día con cobertura
+    // upstream garantizada. firstOfMonth derivado de D-2 captura el mes
+    // anterior correcto (en día 1, D-2 = penúltimo día del mes anterior).
+    const dMinus2 = daysAgoInTenantTz(2, now);
+    const firstOfPrev = new Date(Date.UTC(dMinus2.getUTCFullYear(), dMinus2.getUTCMonth(), 1));
+    return { from: firstOfPrev, to: dMinus2 };
+  }
+  return { from, to };
 }
 
 export function parseGlobalFiltersFromSearchParams(sp: SearchParamsRaw): GlobalFilters {

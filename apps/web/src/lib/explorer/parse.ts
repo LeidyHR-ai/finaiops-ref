@@ -1,6 +1,6 @@
 import type { ExplorerFilter, Granularity, Metric, ExplorerQuery } from './types';
 import { isFocusColumn } from './focus-columns';
-import { endOfYesterdayUtc, firstOfMonth } from '@/lib/util/sql-dates';
+import { currentMonthRange } from '@/lib/filters/parse';
 
 export type ExplorerSearchParams = Record<string, string | string[] | undefined>;
 
@@ -64,12 +64,20 @@ function parseSubs(raw: string | string[] | undefined): string[] {
 }
 
 export function parseExplorerQuery(sp: ExplorerSearchParams): ExplorerQuery {
-  // Default = "Mes actual" (primer día del mes UTC → ayer UTC). Coincide
-  // con el preset 'current_month' del DateRangeInline. `to` corta en ayer
-  // (D-1) porque hoy (D-0) está aún ingiriéndose en Azure CM y dibujaría
-  // una caída visual engañosa a cero.
-  const from = parseDate(first(sp.from)) ?? firstOfMonth();
-  const to = parseDate(first(sp.to)) ?? endOfYesterdayUtc();
+  // Default = "Mes actual". Reusa currentMonthRange() del parser global
+  // para compartir el fallback del día 1 del mes: si from > to (porque
+  // hoy es 1 del mes y "ayer" cae en el mes anterior), cae al mes anterior
+  // completo. Si el usuario pasó ?from/?to explícito en la URL, se respetan.
+  //
+  // Contrato Explorer: from y to NUNCA son null (a diferencia del parser
+  // global, que respeta null cuando solo viene un lado). Cuando el caller
+  // pasa uno solo, completamos el otro con el default natural del mes
+  // actual para preservar el contrato downstream.
+  const fromRaw = parseDate(first(sp.from));
+  const toRaw = parseDate(first(sp.to));
+  const range = currentMonthRange();
+  const from = fromRaw ?? range.from;
+  const to = toRaw ?? range.to;
   const granRaw = first(sp.gran);
   const granularity: Granularity = (['day', 'week', 'month'] as const).includes(
     granRaw as Granularity,

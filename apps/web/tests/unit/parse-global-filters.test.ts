@@ -1,30 +1,51 @@
 import { describe, it, expect } from 'vitest';
-import { appendGlobalFilters, parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
+import {
+  appendGlobalFilters,
+  currentMonthRange,
+  parseGlobalFiltersFromSearchParams,
+} from '@/lib/filters/parse';
 import type { GlobalFilters } from '@/lib/filters/global';
-import { firstOfMonth } from '@/lib/util/sql-dates';
 
 describe('parseGlobalFiltersFromSearchParams', () => {
-  it('materializes current_month defaults when no from/to params (to=ayer tenant tz)', () => {
+  it('materializes current_month defaults when no from/to params (con fallback día-1)', () => {
     const f = parseGlobalFiltersFromSearchParams({});
     expect(f.subs).toEqual([]);
     expect(f.cur).toBe('USD');
-    // `from` = primer día del mes en TZ del tenant — mismo helper que usa el producto,
-    // así el test no se rompe el último día del mes cuando UTC y Bogotá divergen.
-    const expectedFrom = firstOfMonth().toISOString().slice(0, 10);
-    expect(f.from?.toISOString().slice(0, 10)).toBe(expectedFrom);
-    // `to` = ayer en hora del tenant (America/Bogota por default), 00:00 UTC.
-    const now = new Date();
-    const bogotaParts = new Intl.DateTimeFormat('en-CA', {
-      timeZone: 'America/Bogota',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    }).formatToParts(now);
-    const yyyy = Number(bogotaParts.find((p) => p.type === 'year')!.value);
-    const mm = Number(bogotaParts.find((p) => p.type === 'month')!.value);
-    const dd = Number(bogotaParts.find((p) => p.type === 'day')!.value);
-    const expectedTo = new Date(Date.UTC(yyyy, mm - 1, dd - 1)).toISOString().slice(0, 10);
-    expect(f.to?.toISOString().slice(0, 10)).toBe(expectedTo);
+    // Comparamos contra el mismo helper currentMonthRange() — así el test
+    // permanece correcto en cualquier día del mes, incluyendo el día 1 cuando
+    // el fallback retorna el mes anterior completo.
+    const range = currentMonthRange();
+    expect(f.from?.toISOString().slice(0, 10)).toBe(range.from.toISOString().slice(0, 10));
+    expect(f.to?.toISOString().slice(0, 10)).toBe(range.to.toISOString().slice(0, 10));
+  });
+
+  // Edge case del día 1 (en hora tenant): from > to en el cálculo natural →
+  // fallback al mes anterior pero recortado hasta D-2 (anteayer) para evitar
+  // mostrar el último día del mes anterior si está parcial upstream.
+  it('día 1 del mes: fallback hasta D-2 (excluye último día parcial)', () => {
+    // 2026-06-01 05:00 UTC = 2026-06-01 00:00 Bogota — primer instante del
+    // día 1 en zona del tenant.
+    const day1 = new Date('2026-06-01T05:00:00Z');
+    const range = currentMonthRange(day1);
+    expect(range.from.toISOString().slice(0, 10)).toBe('2026-05-01');
+    // D-2 desde 1-jun Bogota = 30-may (excluye 31-may parcial).
+    expect(range.to.toISOString().slice(0, 10)).toBe('2026-05-30');
+  });
+
+  it('día 15 del mes: rango natural sin fallback', () => {
+    const day15 = new Date('2026-06-15T15:00:00Z');
+    const range = currentMonthRange(day15);
+    expect(range.from.toISOString().slice(0, 10)).toBe('2026-06-01');
+    expect(range.to.toISOString().slice(0, 10)).toBe('2026-06-14');
+  });
+
+  it('día 2 del mes: from = primer día actual, to = día 1 (sin fallback)', () => {
+    // 2026-06-02 06:00 UTC = 2026-06-02 01:00 Bogota — primera hora del día 2
+    // en tenant tz (justo después del cutoff del día 1).
+    const day2 = new Date('2026-06-02T06:00:00Z');
+    const range = currentMonthRange(day2);
+    expect(range.from.toISOString().slice(0, 10)).toBe('2026-06-01');
+    expect(range.to.toISOString().slice(0, 10)).toBe('2026-06-01');
   });
 
   it('parses subs as comma-separated array, dropping empties', () => {
@@ -46,9 +67,11 @@ describe('parseGlobalFiltersFromSearchParams', () => {
       from: 'garbage',
       to: 'not-a-date',
     });
-    const expectedFrom = firstOfMonth().toISOString().slice(0, 10);
-    expect(f.from?.toISOString().slice(0, 10)).toBe(expectedFrom);
-    expect(f.to).toBeInstanceOf(Date);
+    // Mismo invariante que el caso "no params": el resultado debe coincidir
+    // con currentMonthRange() — date-agnóstico (sirve día 1, 15, etc.).
+    const range = currentMonthRange();
+    expect(f.from?.toISOString().slice(0, 10)).toBe(range.from.toISOString().slice(0, 10));
+    expect(f.to?.toISOString().slice(0, 10)).toBe(range.to.toISOString().slice(0, 10));
   });
 
   it('keeps unilateral from (or to) and does not materialize the other side', () => {

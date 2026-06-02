@@ -78,7 +78,13 @@ export function buildTagCoverageQuery(args: BuildArgs): string {
     })
     .join(' AND ');
 
-  const coveragePred = requiredClauses || 'TRUE'; // no required keys → everything covered
+  // T-SQL en Fabric NO acepta `TRUE` como literal booleano en `CASE WHEN` —
+  // tira error 4145 ("non-boolean type in context where a condition is
+  // expected"). Usar `1 = 1` (idiomatic T-SQL para boolean true).
+  // Bug reportado 2026-06-02 cuando el contrato del tenant tenía keys pero
+  // ninguna `isRequired: true` → requiredClauses = '' → fallback a `TRUE` →
+  // todo tag-quality crasheaba con "Algo salió mal" (digest `2408215426`).
+  const coveragePred = requiredClauses || '1 = 1'; // no required keys → everything covered
 
   const selectColumns = ['SubAccountId'];
   if (perKeyAgg) selectColumns.push(perKeyAgg);

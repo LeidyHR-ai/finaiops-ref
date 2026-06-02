@@ -61,6 +61,27 @@ describe('buildTagCoverageQuery', () => {
     );
   });
 
+  // Regression test 2026-06-02: si el contrato tiene keys pero NINGUNA es
+  // required, `requiredClauses = ''` y el fallback iba a 'TRUE'. T-SQL en
+  // Fabric rechaza `WHEN TRUE` con error 4145 ("non-boolean type in context
+  // where a condition is expected"). El SQL debe usar `1 = 1` en su lugar.
+  // Bug original crasheó toda la sección /tag-quality/* (digest 2408215426).
+  it('no required keys: cost_covered usa `1 = 1` (no `TRUE`, que T-SQL rechaza)', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys: [
+        { name: 'Application_Service', isRequired: false },
+        { name: 'Environment', isRequired: false },
+      ],
+      canonicalValues: [],
+      subOverrides: [],
+      monthStartISO: '2026-06-01',
+      monthEndISO: '2026-07-01',
+    });
+    expect(sql).toContain('SUM(CASE WHEN 1 = 1 THEN BilledCost ELSE 0 END) AS cost_covered');
+    // Defensivo: el bug-mode anterior NO debe volver.
+    expect(sql).not.toContain('SUM(CASE WHEN TRUE THEN BilledCost');
+  });
+
   it('rejects invalid monthEndISO format', () => {
     expect(() =>
       buildTagCoverageQuery({

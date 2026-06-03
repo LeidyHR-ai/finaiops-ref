@@ -339,16 +339,40 @@ Alertas pendientes (si hay etiquetas nuevas o canónicas inactivas) con CTA a la
 
 ### 2. Cobertura
 
-**Explorador único** — un dropdown de key + filtro sub + pill grande con el número. NO matriz horizontal listando todas las keys.
+**Dos sub-vistas** dentro de `/tag-quality/coverage`, con toggle `[Explorador] [Evolución]` arriba del pill grande. URL: `?view=evolution` activa Evolución; default sin param = Explorador.
+
+#### 2.1 Explorador (vista por defecto)
+
+Un dropdown de key + filtro sub + pill grande con el número. NO matriz horizontal listando todas las keys.
 
 | Estado           | Comportamiento al entrar                                                                                                                                                                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Con contrato** | Pill arriba muestra **Cobertura del contrato** (promedio simple de Cobertura-key sobre las requeridas). Drill-down por key disponible vía dropdown — todas las keys (requeridas + no requeridas + detectadas no canónicas) seleccionables. |
-| **Sin contrato** | Banner "Firmá tu contrato para métricas estratégicas" + pre-selección automática de la key con **mayor costo** detectada en silver. Pill muestra Cobertura-key de esa key.                                                                 |
+| **Sin contrato** | Banner "Firme el contrato para métricas estratégicas" + pre-selección automática de la key con **mayor costo** detectada en silver. Pill muestra Cobertura-key de esa key.                                                                 |
 
 Filtro sub aplicable en ambos estados — re-calcula con scope de la sub elegida (incluye sub-overrides cuando aplican).
 
-Compliance (cruce cobertura ∩ calidad) y matriz horizontal del contrato quedan fuera del alcance hasta que Calidad se re-modele en Plan 2.7 y la decisión de Plan 2.8 sobre Cobertura-value (distribución de costos por value).
+#### 2.2 Evolución (Plan 2.8)
+
+Gráfico de línea de Cobertura del contrato (o de una key específica) en el tiempo. Controles:
+
+- **Granularidad**: día / semana / mes (default) / año.
+- **Rango**: 1m / 3m / 6m (default) / 12m / todo. Auto-clamp a 35d cuando granularidad ∈ {día, semana} y rango pedido excede.
+- **Key**: agregado del contrato (default cuando hay contrato) o key específica del dropdown.
+- **Vista**: Agregado (una línea, respeta filtro sub global) / Por sub (multi-línea, una serie por sub, ignora filtro sub).
+
+KPIs comparativos debajo del gráfico: cobertura actual, vs período anterior, vs inicio del rango. En modo Por sub se reemplaza por tabla compacta `Sub | Actual | vs ant | vs inicio`.
+
+Fuente de datos:
+
+- Granularidad **mes / año** → `monthly_spend_by_tag` (full history).
+- Granularidad **semana / día** → `daily_spend_by_tag` (35 días).
+
+Plan 2.8 entrega solo Cobertura. Calidad (dispersión ortográfica) viene en Plan 2.9 como **segunda línea sobre el mismo gráfico** — el componente reserva el slot desde día 1.
+
+Spec dedicado: [2026-06-02-tag-quality-plan-2-8-evolution-design.md](2026-06-02-tag-quality-plan-2-8-evolution-design.md).
+
+Compliance (cruce cobertura ∩ calidad) y matriz horizontal del contrato quedan fuera del alcance hasta que Calidad se re-modele en Plan 2.9 y la decisión de Plan 2.10 sobre Cobertura-value (distribución de costos por value).
 
 ### 3. Consistencia
 
@@ -404,9 +428,11 @@ Eventos capturados:
 - **Del dato:** primera aparición de la key/value en silver (retroactivo con MIN(ChargePeriodStart) gracias al ingest YTD), última aparición, picos de cobertura, drops bruscos.
 - **Del motor:** Claude tipificó cluster, propuesta de canonical cambió, alertas disparadas.
 
-### 8. Trends — TBD
+### 8. Trends — PARCIALMENTE CUBIERTO POR Plan 2.8
 
-Sub-tema (2) del brainstorm, no cerrado. Series temporales de Calidad y Cobertura. Requiere `tag_quality_runs` poblado por el nightly batch. Pendiente decidir granularidad (diario/semanal/mensual), qué se grafica, comparativas, cold-start.
+La Evolución temporal de **Cobertura** quedó cubierta dentro de la pestaña Cobertura (sub-tab 2.2) en Plan 2.8 — sin requerir `tag_quality_runs`, leyendo `monthly_spend_by_tag` + `daily_spend_by_tag` directo.
+
+Pendiente para Plan 6 (Historia auditable completa): Calidad/Compliance en el tiempo, snapshots versionados, eventos del cliente y del motor sobre la misma línea de tiempo. Eso sí requiere `tag_quality_runs` poblado por el nightly batch.
 
 ### 9. Plan IA — TBD
 
@@ -520,16 +546,16 @@ Lo siguiente NO se construye en este feature. Si aparece en una sesión de imple
 
 Cabos sueltos que quedaron deliberadamente abiertos en este brainstorm. Cada uno necesita su propia conversación antes de implementar.
 
-| TBD                                              | Descripción                                                                                                                                                                                                |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Trends (sub-tema 2)**                          | Evolución de Calidad y Cobertura en el tiempo. Granularidad temporal (diario/semanal/mensual), qué se grafica, comparativas vs mes anterior, cold-start UX cuando hay <3 puntos.                           |
-| **Breakdowns dentro de pestañas**                | Cobertura y Calidad por subscripción, por categoría de servicio, por resource group, por owner. El feature actual tiene breakdown parcial por ServiceCategory — validar si se mantiene, mejora o rediseña. |
-| **Recursos sin sub (legacy / outliers)**         | Cómo aparecen en las métricas. Si entran al denominador o se segregan.                                                                                                                                     |
-| **Plan IA — decisión**                           | Pestaña placeholder hoy. ¿Se reutiliza como chat scoped a Tag Quality, se elimina, o se rediseña como surface comercial del nightly batch de Claude?                                                       |
-| **Navegación cuando la lista de pestañas crece** | Hoy estaríamos en 7-9 pestañas dentro de Tag Quality. UX se vuelve denso. ¿Agrupar en submenús? ¿Reorganizar?                                                                                              |
-| **Multi-tenant Fase 1 — operativo**              | Storage per-tenant para MDs (decisión: ya tomada — blob por tenant en nuestro storage). Pool de Claude per-tenant. Aislamiento de Postgres. Onboarding del primer cliente que no sea TI724.                |
-| **Pricing del feature**                          | Cómo se factura el costo de tokens Claude (absorbe FinAiOps en el pricing, se factura aparte por consumo, cuota incluida en plan).                                                                         |
-| **Cap de tokens Claude por nightly batch**       | Valor numérico concreto (cantidad de clusters o tokens) para el cap por tenant. Decisión comercial + técnica.                                                                                              |
+| TBD                                              | Descripción                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ~~**Trends (sub-tema 2)** — Cobertura~~          | **CERRADO en Plan 2.8** ([spec](2026-06-02-tag-quality-plan-2-8-evolution-design.md)). Cobertura del contrato en el tiempo con granularidad día/semana/mes/año, rango configurable, KPIs comparativos, multi-línea por sub. Sin requerir `tag_quality_runs` — lee gold tables existentes. Calidad/Compliance en el tiempo pasan a Plan 6 (Historia auditable completa). |
+| **Breakdowns dentro de pestañas**                | Cobertura y Calidad por subscripción, por categoría de servicio, por resource group, por owner. El feature actual tiene breakdown parcial por ServiceCategory — validar si se mantiene, mejora o rediseña.                                                                                                                                                              |
+| **Recursos sin sub (legacy / outliers)**         | Cómo aparecen en las métricas. Si entran al denominador o se segregan.                                                                                                                                                                                                                                                                                                  |
+| **Plan IA — decisión**                           | Pestaña placeholder hoy. ¿Se reutiliza como chat scoped a Tag Quality, se elimina, o se rediseña como surface comercial del nightly batch de Claude?                                                                                                                                                                                                                    |
+| **Navegación cuando la lista de pestañas crece** | Hoy estaríamos en 7-9 pestañas dentro de Tag Quality. UX se vuelve denso. ¿Agrupar en submenús? ¿Reorganizar?                                                                                                                                                                                                                                                           |
+| **Multi-tenant Fase 1 — operativo**              | Storage per-tenant para MDs (decisión: ya tomada — blob por tenant en nuestro storage). Pool de Claude per-tenant. Aislamiento de Postgres. Onboarding del primer cliente que no sea TI724.                                                                                                                                                                             |
+| **Pricing del feature**                          | Cómo se factura el costo de tokens Claude (absorbe FinAiOps en el pricing, se factura aparte por consumo, cuota incluida en plan).                                                                                                                                                                                                                                      |
+| **Cap de tokens Claude por nightly batch**       | Valor numérico concreto (cantidad de clusters o tokens) para el cap por tenant. Decisión comercial + técnica.                                                                                                                                                                                                                                                           |
 
 ---
 

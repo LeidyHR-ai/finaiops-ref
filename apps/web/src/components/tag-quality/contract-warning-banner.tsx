@@ -12,7 +12,7 @@ export function ContractWarningBanner({ warnings }: Props) {
       <ul className="mt-2 space-y-1 text-amber-900 dark:text-amber-100">
         {warnings.map((w) => (
           <li key={w.key}>
-            La key <code className="font-mono">{w.key}</code> no tiene values declarados — reabrí el
+            La key <code className="font-mono">{w.key}</code> no tiene values declarados — reabra el
             contrato para definirlos.
           </li>
         ))}

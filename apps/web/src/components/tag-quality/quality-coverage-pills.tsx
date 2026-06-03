@@ -39,7 +39,7 @@ export function QualityCoveragePills({ cobertura, hasContract }: Props) {
               title={
                 hasContract
                   ? 'El contrato no tiene keys requeridas con values usables.'
-                  : 'Firmá tu contrato para medir Cobertura.'
+                  : 'Firme el contrato para medir Cobertura.'
               }
             >
               —

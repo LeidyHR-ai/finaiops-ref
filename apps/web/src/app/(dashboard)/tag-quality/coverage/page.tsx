@@ -65,17 +65,17 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
         <h1 className="text-2xl font-semibold tracking-tight">Cobertura</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           {hasContract
-            ? 'Explorá la cobertura del contrato y drill-down por key.'
-            : 'Explorá qué porcentaje del costo tiene cada key.'}
+            ? 'Explore la cobertura del contrato y haga drill-down por key.'
+            : 'Explore qué porcentaje del costo tiene cada key.'}
         </p>
       </header>
 
       {!hasContract && (
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900/40 dark:bg-amber-950/30">
-          <p className="font-medium">Firmá tu contrato para métricas estratégicas.</p>
+          <p className="font-medium">Firme el contrato para habilitar métricas estratégicas.</p>
           <p className="text-muted-foreground mt-1 text-xs">
-            Por ahora mostramos cobertura por la key con más costo detectada en tus datos. Esto es
-            un proxy exploratorio.{' '}
+            Por ahora se muestra cobertura por la key con más costo detectada en los datos del
+            tenant. Es un proxy exploratorio.{' '}
             <Link
               href="/tag-quality/contract/edit"
               className="text-primary underline-offset-4 hover:underline"

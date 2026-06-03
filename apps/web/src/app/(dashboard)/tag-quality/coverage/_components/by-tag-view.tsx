@@ -67,7 +67,7 @@ export function ByTagView({
     ? 'Promedio simple sobre las keys requeridas con values declarados.'
     : selectedKey
       ? `% del costo del mes con value no vacío en ${selectedKey}.`
-      : 'Elegí una key para ver su cobertura.';
+      : 'Seleccione una key para ver su cobertura.';
 
   return (
     <div className="space-y-4">
@@ -93,7 +93,7 @@ export function ByTagView({
 
       {!selectedKey && (
         <p className="text-muted-foreground text-sm">
-          Elegí una key del dropdown para ver detalle.
+          Seleccione una key del dropdown para ver detalle.
         </p>
       )}
       {contractFound && <ContractCard m={contractFound} currency={currency} />}

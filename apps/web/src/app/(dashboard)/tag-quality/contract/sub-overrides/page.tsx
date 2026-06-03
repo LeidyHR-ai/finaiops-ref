@@ -12,7 +12,7 @@ export default async function TagQualitySubOverridesPage() {
     return (
       <Card className="p-4">
         <p className="text-sm">
-          Firmá primero un{' '}
+          Firme primero un{' '}
           <Link href="/tag-quality/contract/edit" className="underline">
             contrato global
           </Link>

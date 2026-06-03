@@ -177,17 +177,18 @@ export function ContractWizard({ initialKeys = [] }: Props) {
   return (
     <div className="space-y-4">
       <div className="rounded border bg-slate-50 p-3 dark:bg-slate-900/30">
-        <h4 className="text-sm font-medium">Tags detectados en tus datos</h4>
+        <h4 className="text-sm font-medium">Tags detectados en los datos del tenant</h4>
         <p className="text-muted-foreground mt-1 text-xs">
-          Estas tag keys ya aparecen en tu Fabric (últimos 90 días). Click en una para agregarla al
-          contrato. Por default queda como &quot;Values libres&quot; — ajustá si querés values
-          cerrados.
+          Estas tag keys ya aparecen en el workspace de Fabric (últimos 90 días). Haga clic en una
+          para agregarla al contrato. Por defecto queda como &quot;Values libres&quot; — ajuste si
+          requiere values cerrados.
         </p>
         {loadingDetected ? (
           <p className="text-muted-foreground mt-2 text-xs">Cargando…</p>
         ) : detected.length === 0 ? (
           <p className="text-muted-foreground mt-2 text-xs">
-            No detectamos tag keys en los datos. Empezá desde cero con &quot;+ Agregar key&quot;.
+            No se detectaron tag keys en los datos. Empiece desde cero con &quot;+ Agregar
+            key&quot;.
           </p>
         ) : (
           <ul className="mt-2 space-y-1 text-xs">

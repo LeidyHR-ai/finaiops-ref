@@ -12,8 +12,8 @@ export default async function TagQualityContractPage() {
         <Card className="p-4">
           <h3 className="mb-2 text-sm font-medium">Sin contrato firmado todavía</h3>
           <p className="text-muted-foreground text-sm">
-            Tu tenant no tiene contrato de Analítica de Tags firmado. Empezá ahora para activar las
-            métricas de Cobertura y Calidad.
+            El tenant aún no tiene un contrato de Analítica de Tags firmado. Inicie el proceso para
+            activar las métricas de Cobertura y Calidad.
           </p>
           <Link
             href="/tag-quality/contract/edit"

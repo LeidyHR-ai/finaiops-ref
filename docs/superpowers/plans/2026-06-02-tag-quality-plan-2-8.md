@@ -153,7 +153,7 @@ describe('periodLabel', () => {
 
 - [ ] **Step 1.2: Run test, expect FAIL**
 
-Run: `pnpm --filter web vitest run tests/unit/period-buckets.test.ts`
+Run: `pnpm --filter web test tests/unit/period-buckets.test.ts`
 Expected: All tests fail with "Cannot find module".
 
 - [ ] **Step 1.3: Implement helper**
@@ -326,7 +326,7 @@ export function periodLabel(d: Date, g: Granularity): string {
 
 - [ ] **Step 1.4: Run test, expect PASS**
 
-Run: `pnpm --filter web vitest run tests/unit/period-buckets.test.ts`
+Run: `pnpm --filter web test tests/unit/period-buckets.test.ts`
 Expected: All tests pass.
 
 - [ ] **Step 1.5: Commit**
@@ -477,7 +477,7 @@ describe('buildDailyTagSpendQuery', () => {
 
 - [ ] **Step 2.2: Run test, expect FAIL**
 
-Run: `pnpm --filter web vitest run tests/unit/tag-coverage-evolution-query.test.ts`
+Run: `pnpm --filter web test tests/unit/tag-coverage-evolution-query.test.ts`
 Expected: FAIL "Cannot find module".
 
 - [ ] **Step 2.3: Implementar query builders**
@@ -599,7 +599,7 @@ export async function getDailyTagSpend(args: MonthlyQueryArgs): Promise<TagSpend
 
 - [ ] **Step 2.4: Run test, expect PASS**
 
-Run: `pnpm --filter web vitest run tests/unit/tag-coverage-evolution-query.test.ts`
+Run: `pnpm --filter web test tests/unit/tag-coverage-evolution-query.test.ts`
 Expected: All tests pass.
 
 - [ ] **Step 2.5: Commit**
@@ -1004,7 +1004,7 @@ describe('getCoverageEvolution — clamp warning', () => {
 
 - [ ] **Step 3.2: Run test, expect FAIL**
 
-Run: `pnpm --filter web vitest run tests/unit/tag-quality-evolution-service.test.ts`
+Run: `pnpm --filter web test tests/unit/tag-quality-evolution-service.test.ts`
 Expected: FAIL "Cannot find module".
 
 - [ ] **Step 3.3: Implementar servicio**
@@ -1270,7 +1270,7 @@ export async function getCoverageEvolution(params: EvolutionParams): Promise<Evo
 
 - [ ] **Step 3.4: Run test, expect PASS**
 
-Run: `pnpm --filter web vitest run tests/unit/tag-quality-evolution-service.test.ts`
+Run: `pnpm --filter web test tests/unit/tag-quality-evolution-service.test.ts`
 Expected: All tests pass.
 
 - [ ] **Step 3.5: Commit**
@@ -1528,7 +1528,7 @@ describe('EvolutionView', () => {
 
 - [ ] **Step 5.2: Run test, expect FAIL**
 
-Run: `pnpm --filter web vitest run tests/unit/evolution-view.test.tsx`
+Run: `pnpm --filter web test tests/unit/evolution-view.test.tsx`
 Expected: FAIL "Cannot find module".
 
 - [ ] **Step 5.3: Implementar componente**
@@ -1791,7 +1791,7 @@ export function EvolutionView({
 
 - [ ] **Step 5.4: Run test, expect PASS**
 
-Run: `pnpm --filter web vitest run tests/unit/evolution-view.test.tsx`
+Run: `pnpm --filter web test tests/unit/evolution-view.test.tsx`
 Expected: All tests pass.
 
 - [ ] **Step 5.5: Commit**
@@ -2051,7 +2051,7 @@ Expected: Sin errores.
 
 - [ ] **Step 6.3: Verificar baseline tests sigue verde**
 
-Run: `pnpm --filter web vitest run`
+Run: `pnpm --filter web test`
 Expected: 290+ tests passed, 0 failed (266 baseline + ~24 nuevos del Plan 2.8).
 
 - [ ] **Step 6.4: Verificar build Next.js completo**
@@ -2076,7 +2076,7 @@ git commit -m "feat(tag-quality): cablear EvolutionView en /coverage detrás de 
 
 - [ ] **Step 7.1: Run guardia copy-no-voseo**
 
-Run: `pnpm --filter web vitest run tests/unit/copy-no-voseo.test.ts`
+Run: `pnpm --filter web test tests/unit/copy-no-voseo.test.ts`
 Expected: PASS. El test escanea los nuevos archivos `evolution-view.tsx` y `coverage-view-toggle.tsx` automáticamente.
 
 Si falla: revisar el copy de los archivos UI nuevos. Términos prohibidos: "elegí", "firmá", "empezá", "querés", "tu contrato", "tu tenant", etc. (ver `copy-no-voseo.test.ts` para la lista completa).

@@ -21,13 +21,13 @@
 ## Decisiones cerradas en brainstorm (2026-06-02)
 
 | Decisión                    | Resolución                                                                                                                                                    |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------------- | ----------------- |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Ubicación**               | Sub-tab dentro de `/tag-quality/coverage`. Toggle `[Explorador] [Evolución]` arriba del pill grande. URL: `?view=evolution` (nuqs).                           |
 | **Default rango**           | **6 meses** (cubre el histórico relevante de TI724 sin huecos largos al inicio).                                                                              |
 | **Default granularidad**    | **Mes**. Compatible con `monthly_spend_by_tag` full history. Vista FinOps natural (cierre mensual).                                                           |
 | **KPIs comparativos**       | Ambos: "vs período anterior" + "vs inicio del rango". Pares de puntos porcentuales (`+2 pp` / `-3 pp`).                                                       |
 | **Multi-línea por sub**     | Sí en Plan 2.8. Toggle explícito `[Agregado] [Por sub]`. En "Agregado" respeta filtro global `?sub=`. En "Por sub" ignora filtro y muestra una línea por sub. |
-| **KPIs en modo Por sub**    | Tabla compacta debajo del gráfico: `Sub                                                                                                                       | Actual | vs período ant | vs inicio rango`. |
+| **KPIs en modo Por sub**    | Tabla compacta debajo del gráfico con columnas: Sub, Actual, vs período anterior, vs inicio del rango.                                                        |
 | **Slot para línea Calidad** | El componente acepta `series: SeriesPoint[][]` desde día 1. Plan 2.9 agrega segunda serie sin tocar layout.                                                   |
 
 ---

@@ -63,16 +63,28 @@ describe('EvolutionView', () => {
     expect(screen.getAllByText(/\+5 pp/).length).toBeGreaterThan(0);
   });
 
-  it('renderiza tabla cuando mode per-sub (kpisPerSub presente)', () => {
+  it('renderiza tabla con nombre de sub (no UUID) cuando mode per-sub', () => {
     __mockParams = { mode: 'per-sub' };
     const perSubResult: EvolutionResult = {
       series: [
-        { subId: 'subA', subName: 'subA', points: [] },
-        { subId: 'subB', subName: 'subB', points: [] },
+        { subId: 'uuid-a', subName: 'TI724-PRODUCCION', points: [] },
+        { subId: 'uuid-b', subName: 'FinOps', points: [] },
       ],
       kpisPerSub: [
-        { subId: 'subA', current: 0.91, vsPrevious: 0.01, vsRangeStart: 0.08 },
-        { subId: 'subB', current: 0.55, vsPrevious: 0.03, vsRangeStart: -0.02 },
+        {
+          subId: 'uuid-a',
+          subName: 'TI724-PRODUCCION',
+          current: 0.91,
+          vsPrevious: 0.01,
+          vsRangeStart: 0.08,
+        },
+        {
+          subId: 'uuid-b',
+          subName: 'FinOps',
+          current: 0.55,
+          vsPrevious: 0.03,
+          vsRangeStart: -0.02,
+        },
       ],
       warnings: [],
     };
@@ -84,8 +96,11 @@ describe('EvolutionView', () => {
         defaultExplorerKey="Owner"
       />,
     );
-    expect(screen.getByText(/subA/)).toBeTruthy();
-    expect(screen.getByText(/subB/)).toBeTruthy();
+    // Tabla renderiza el nombre, no el UUID.
+    expect(screen.getByText('TI724-PRODUCCION')).toBeTruthy();
+    expect(screen.getByText('FinOps')).toBeTruthy();
+    expect(screen.queryByText('uuid-a')).toBeNull();
+    expect(screen.queryByText('uuid-b')).toBeNull();
     expect(screen.getByText(/91%/)).toBeTruthy();
     expect(screen.getByText(/-2 pp/)).toBeTruthy();
   });

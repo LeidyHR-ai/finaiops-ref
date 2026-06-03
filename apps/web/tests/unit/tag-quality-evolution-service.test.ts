@@ -7,6 +7,13 @@ vi.mock('@/lib/fabric/queries/tag-coverage-evolution', () => ({
   getDailyTagSpend: vi.fn(),
 }));
 
+vi.mock('@/lib/fabric/queries/dimensions', () => ({
+  listSubAccounts: vi.fn().mockResolvedValue([
+    { sub_account_id: 'subA', sub_account_name: 'TI724-PRODUCCION' },
+    { sub_account_id: 'subB', sub_account_name: 'FinOps' },
+  ]),
+}));
+
 import { getMonthlyTagSpend } from '@/lib/fabric/queries/tag-coverage-evolution';
 import { getCoverageEvolution } from '@/server/services/tag-quality-evolution';
 
@@ -257,6 +264,47 @@ describe('getCoverageEvolution — per-sub mode', () => {
     expect(result.kpisPerSub).toHaveLength(2);
     const subA = result.kpisPerSub?.find((k) => k.subId === 'subA');
     expect(subA?.current).toBeCloseTo(0.9, 2);
+    // Sub name resuelto desde dim_sub_account (mock).
+    expect(subA?.subName).toBe('TI724-PRODUCCION');
+    const subB = result.kpisPerSub?.find((k) => k.subId === 'subB');
+    expect(subB?.subName).toBe('FinOps');
+    // series también lleva el subName resuelto.
+    const seriesA = result.series.find((s) => s.subId === 'subA');
+    expect(seriesA?.subName).toBe('TI724-PRODUCCION');
+  });
+
+  it('fallback al subId cuando la sub no existe en dim_sub_account', async () => {
+    vi.mocked(getMonthlyTagSpend).mockResolvedValue([
+      {
+        periodStart: '2026-06-01',
+        subId: 'subUnknown',
+        tagKey: 'Owner',
+        costWithValue: 90,
+        costTotal: 100,
+      },
+      {
+        periodStart: '2026-06-01',
+        subId: 'subUnknown',
+        tagKey: '_untagged_',
+        costWithValue: 0,
+        costTotal: 0,
+      },
+    ]);
+
+    const result = await getCoverageEvolution({
+      tenantId: 'TI724',
+      granularity: 'month',
+      range: '3m',
+      selectedKey: null,
+      mode: 'per-sub',
+      contractRequiredKeys: ['Owner'],
+      hasContract: true,
+      today: TODAY,
+    });
+
+    const sub = result.kpisPerSub?.find((k) => k.subId === 'subUnknown');
+    // Sin match en dim_sub_account → subName usa el subId como fallback.
+    expect(sub?.subName).toBe('subUnknown');
   });
 
   it('ignora subAccountId en mode per-sub', async () => {

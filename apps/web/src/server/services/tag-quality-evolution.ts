@@ -10,6 +10,7 @@ import {
   type Granularity,
   type Range,
 } from '@/lib/tag-quality/period-buckets';
+import { listSubAccounts } from '@/lib/fabric/queries/dimensions';
 
 export type Mode = 'agg' | 'per-sub';
 
@@ -46,6 +47,7 @@ export interface KpisAgg {
 
 export interface SubKpi {
   subId: string;
+  subName: string;
   current: number | null;
   vsPrevious: number | null;
   vsRangeStart: number | null;
@@ -237,6 +239,11 @@ export async function getCoverageEvolution(params: EvolutionParams): Promise<Evo
     rowsBySub.set(r.subId, list);
   }
 
+  // Resuelve nombres de sub para legend/tooltip/tabla. Fallback al ID si la sub
+  // no aparece en dim_sub_account (caso ráro: sub recién creada o eliminada).
+  const subRecords = await listSubAccounts();
+  const nameMap = new Map(subRecords.map((s) => [s.sub_account_id, s.sub_account_name]));
+
   const series: Series[] = [];
   const kpisPerSub: SubKpi[] = [];
 
@@ -249,9 +256,10 @@ export async function getCoverageEvolution(params: EvolutionParams): Promise<Evo
       params.granularity,
       keysToAverage,
     );
-    series.push({ subId, subName: subId, points });
+    const subName = nameMap.get(subId) ?? subId;
+    series.push({ subId, subName, points });
     const kpis = computeKpisFromPoints(points);
-    kpisPerSub.push({ subId, ...kpis });
+    kpisPerSub.push({ subId, subName, ...kpis });
   }
 
   return { series, kpisPerSub, clampedRange, warnings };

@@ -268,7 +268,7 @@ export function EvolutionView({
             <tbody>
               {result.kpisPerSub.map((k) => (
                 <tr key={k.subId} className="border-b last:border-0">
-                  <td className="px-4 py-2 font-mono text-xs">{k.subId}</td>
+                  <td className="px-4 py-2 text-xs">{k.subName}</td>
                   <td className="px-4 py-2 text-right">{fmtPct(k.current)}</td>
                   <td className="px-4 py-2 text-right">{fmtPp(k.vsPrevious)}</td>
                   <td className="px-4 py-2 text-right">{fmtPp(k.vsRangeStart)}</td>

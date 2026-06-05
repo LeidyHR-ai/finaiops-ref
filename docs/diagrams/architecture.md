@@ -1,6 +1,6 @@
 # Arquitectura — FinAiOps + FOCUS
 
-**Última actualización:** 2026-05-28
+**Última actualización:** 2026-06-05
 
 Documento vivo. Si cambia un componente, schedule, secret o flujo, actualizar acá en el mismo commit que el cambio.
 
@@ -24,11 +24,11 @@ Documento vivo. Si cambia un componente, schedule, secret o flujo, actualizar ac
 ```mermaid
 flowchart LR
     %% Layout horizontal: cliente → producto → datos
-    USER([👤 Cliente TI724<br/>browser])
+    USER([👤 Cliente TI724<br/>finance.ti724.com])
 
     subgraph FINAIOPS [" "]
         direction TB
-        WEB[<b>FinAiOps</b><br/>webapp comercial<br/><i>7 features:</i><br/>Overview · Spending · Trends<br/>Anomalies · Tag Quality<br/>Explorer · Chat AI]
+        WEB[<b>FinAiOps</b><br/>webapp comercial<br/><i>7 features:</i><br/>Resumen · Gasto · Tendencias<br/>Anomalías · Analítica de Tags<br/>Explorador · Chat IA]
     end
 
     subgraph PIPELINE [" "]
@@ -43,10 +43,10 @@ flowchart LR
 
     AI([🤖 Anthropic<br/>Claude API])
 
-    USER -->|HTTPS<br/>auth con Azure AD| WEB
+    USER -->|HTTPS<br/>auth con Entra ID| WEB
     WEB <-->|consulta SQL<br/>via Fabric| FOCUS
-    FOCUS <-->|exports diarios<br/>+ trigger on-demand| AZ
-    WEB <-.->|Chat AI<br/>tool-use| AI
+    FOCUS <-->|14 exports<br/>7 daily MTD + 7 monthly| AZ
+    WEB <-.->|Chat IA<br/>tool-use| AI
 
     style FINAIOPS fill:#e3f2fd,stroke:#1976d2,stroke-width:2px
     style PIPELINE fill:#fff3e0,stroke:#f57c00,stroke-width:2px
@@ -56,7 +56,7 @@ flowchart LR
     style AZ fill:#e1bee7
 ```
 
-**Lectura**: el cliente abre el browser → FinAiOps consulta el lago de datos FOCUS → el lago se hidrata de las subscriptions Azure del cliente vía Cost Management exports. El chat AI consulta los mismos datos vía tool-use.
+**Lectura**: el cliente abre el browser → FinAiOps consulta el lago de datos FOCUS → el lago se hidrata de las subscriptions Azure del cliente vía Cost Management exports. El chat IA consulta los mismos datos vía tool-use.
 
 ---
 
@@ -65,14 +65,14 @@ flowchart LR
 ```mermaid
 flowchart TB
     %% =========== EXTERNALS ===========
-    USER([👤 Cliente TI724<br/>browser])
-    ANT([🤖 Anthropic API<br/>Claude])
+    USER([👤 Cliente TI724<br/>finance.ti724.com<br/>canonical agreeablemoss-...])
+    ANT([🤖 Anthropic API<br/>Claude tool-use])
 
     %% =========== AZURE DEL CLIENTE ===========
     subgraph CLIENTE_AZURE ["Azure del cliente TI724 — 7 subscriptions"]
         direction TB
         SUBS[<b>7 Subscriptions</b><br/>FinOps · 12K · CLIENTES-PROD<br/>TI724-PROD · TI724-PRUEBAS<br/>TI724-AI-PROD · TI724-AI-PRUEBAS]
-        CM[<b>Azure Cost Management</b><br/>14 exports configurados:<br/>7 daily MTD + 7 monthly]
+        CM[<b>Azure Cost Management</b><br/>14 exports REQUERIDOS:<br/>7 daily MTD + 7 monthly TheLastMonth<br/><i>sin monthly, silver pierde fin de mes</i>]
         BLOB[<b>Blob Storage</b><br/>focusdevlanding/focus-test/<br/>7 prefixes per-sub<br/>manifests + parquets]
     end
 
@@ -80,15 +80,15 @@ flowchart TB
     subgraph PIPELINE_FOCUS ["Pipeline FOCUS — repo ~/FOCUS"]
         direction TB
         ORCH[<b>dp_focus_export_trigger</b><br/>id 18c5c4be-...<br/>schedules:<br/>• 8877fa46 → 06:00 UTC<br/>• bf9a406a → 10:00 UTC]
-        SP_TRIG[<b>SP sp_focus_export_trigger</b><br/>Cost Mgmt Contributor sobre 7 subs<br/>creds en kv-finaiops-prod]
-        POSTHUB[<b>dp_post_hub</b><br/>id 687115d7-...<br/>schedule legacy 01:00 disabled<br/><i>solo se ejecuta vía Execute Pipeline</i>]
+        SP_TRIG[<b>SP sp_focus_export_trigger</b><br/>Cost Mgmt Contributor sobre 7 subs<br/>creds en kv-finaiops-prod<br/>expira 2028-05-20]
+        POSTHUB[<b>dp_post_hub</b><br/>id 687115d7-...<br/>schedule legacy 01:00 disabled<br/><i>solo via Execute Pipeline</i>]
         NB[<b>Notebooks Spark</b><br/>00 trigger /run<br/>02 load_silver<br/>03 daily aggregates<br/>04 monthly aggregates<br/>05 export_archive]
     end
 
     %% =========== FABRIC WORKSPACE ===========
     subgraph FABRIC ["Fabric — workspace ws-finaiops-prod"]
         direction TB
-        SILVER[("<b>silver_focus_cost</b><br/>FOCUS dialecto Azure CM<br/>104 cols · ~195k rows<br/>partitioned by ChargePeriodStart")]
+        SILVER[("<b>silver_focus_cost</b><br/>FOCUS dialecto Azure CM<br/>104 cols · ~205k rows<br/>partitioned by ChargePeriodStart<br/><i>incluye Tags_json NVARCHAR(MAX)</i>")]
         subgraph GOLD_TABLES ["Tablas gold"]
             direction LR
             G1[(monthly_spend_fact)]
@@ -105,24 +105,30 @@ flowchart TB
     %% =========== APP FINAIOPS ===========
     subgraph FINAIOPS ["FinAiOps — repo ~/FinAiOps · Container App finaiops-web"]
         direction TB
-        FEATURES[<b>7 features</b><br/>Overview · Spending · Trends<br/>Anomalies · Tag Quality · 5 sub<br/>Explorer · Chat AI]
-        SERVICES[<b>server/services</b><br/>overview · spending · trends<br/>anomalies · explorer · tag-quality]
-        POOL[<b>lib/fabric/pool.ts</b><br/>fabricQuery<br/><i>retry-on-ELOGIN<br/>tras AAD token expiry</i>]
+        FEATURES[<b>7 features</b> · idioma A2 ES+EN técnico<br/>Resumen · Gasto · Tendencias<br/>Anomalías · Analítica de Tags · 3 sub<br/>Resumen · Cobertura · Contrato<br/>Explorador · Chat IA]
+        CHARTS[<b>Charts component</b><br/>area / bar / line / stacked-bar<br/>ToggleableLegend · preserveStartEnd<br/>paleta brand TI724 vía CSS vars]
+        OVERVIEW_C[<b>OverviewControls</b><br/>stack picker 5 dims<br/>DataFreshnessBadge]
+        SERVICES[<b>server/services</b><br/>overview · spending · trends<br/>anomalies events · explorer<br/>tag-quality-metrics<br/>tag-contract · tag-quality-evolution]
+        POOL[<b>lib/fabric/pool.ts</b><br/>fabricQuery<br/><i>retry-on-transient:</i><br/>ELOGIN · aborted · ETIMEOUT<br/>ECONNRESET · ECONNCLOSED · EPIPE]
         SP_READ[<b>SP sp_kpi_reader_test</b><br/>Viewer en workspace]
-        AUTH[<b>NextAuth + allowlist</b><br/>re-validación por request]
+        AUTH[<b>Auth.js v5</b><br/>microsoft-entra-id callback<br/>AUTH_URL + AUTH_TRUST_HOST<br/>allowlist re-validation por request]
         CHAT_TOOLS[<b>lib/anthropic/tools</b><br/>propose_chart<br/>run_focus_query]
-        UTIL[<b>lib/util/</b><br/>sql-dates · sql-strings · format]
-        SOURCE[<b>lib/data/source.ts</b><br/>isFakeMode<br/><i>guard: prod + fake = throw</i>]
+        UTIL[<b>lib/util/</b><br/>sql-dates · sql-strings · format<br/>tag-aggregation<br/>tenant-tz aware America/Bogota]
+        TAG_SAFE[<b>lib/tag-quality/</b><br/>tag-key-safe · resolve-selected-key<br/>guard único contra SQL injection]
+        SOURCE[<b>lib/data/source.ts</b><br/>isFakeMode<br/><i>HARD GUARD: prod + fake = throw</i>]
+        FILTERS[<b>lib/filters/parse.ts</b><br/>currentMonthRange con fallback<br/><i>día 1: from > to → mes anterior hasta D-2</i>]
     end
 
     %% =========== SOPORTE AZURE ===========
     subgraph SOPORTE ["Infra soporte — rg-finaiops-prod"]
         direction TB
-        KV[<b>kv-finaiops-prod</b><br/>fabric-creds-test<br/>postgres-conn<br/>anthropic-api-key<br/>nextauth-secret<br/>azure-ad-client-secret]
-        PG[<b>finaiops-pg</b><br/>NextAuth sessions<br/>audit_log<br/>allowed_emails]
-        AAD[<b>Azure AD App<br/>FinAiOps Web</b><br/>appId 726ad9cb-...]
+        KV[<b>kv-finaiops-prod</b><br/>fabric-creds-test<br/>postgres-conn<br/>anthropic-api-key<br/>auth-secret<br/>azure-ad-client-secret]
+        PG[<b>finaiops-pg</b><br/>NextAuth sessions · allowed_emails<br/>tag_contracts · contract_keys<br/>canonical_values · sub_overrides<br/>audit_log]
+        AAD[<b>Entra ID App</b><br/>FinAiOps Web<br/>appId 726ad9cb-...<br/>redirect URIs: canonical + alias]
+        DNS[<b>DNS zone ti724.com</b><br/>sub CLIENTES-PRODUCCION<br/>CNAME finance + TXT asuid<br/>managed cert auto-renew]
         ACR[<b>finaiopsacr</b><br/>Container Registry<br/>imagen web]
         APPINS[<b>finaiops-ai</b><br/>App Insights + LAW]
+        CONTRACTS_BLOB[<b>contracts blob storage</b><br/>Markdown rendered<br/>via managed identity]
     end
 
     %% =========== FLUJOS DE DATOS ===========
@@ -141,16 +147,22 @@ flowchart TB
     SQL_EP -.expone.-> GOLD_TABLES
 
     %% =========== FLUJOS DE APP ===========
-    USER -->|HTTPS| FEATURES
+    USER -->|HTTPS<br/>alias o canonical| FEATURES
+    FEATURES --> OVERVIEW_C
+    FEATURES --> CHARTS
     FEATURES --> SERVICES
     SERVICES --> POOL
+    SERVICES --> FILTERS
     SERVICES --> UTIL
+    SERVICES --> TAG_SAFE
     SERVICES --> SOURCE
-    POOL -->|SQL queries<br/>via mssql + AAD| SQL_EP
+    POOL -->|SQL queries<br/>via mssql + Entra ID| SQL_EP
     SP_READ -.->|auth| POOL
     FEATURES --> AUTH
     AUTH --> PG
     AUTH --> AAD
+    SERVICES --> PG
+    SERVICES -->|wizard de contrato<br/>persiste + uploadContractMd| CONTRACTS_BLOB
     FEATURES --> CHAT_TOOLS
     CHAT_TOOLS -->|HTTPS<br/>messages API + tool-use| ANT
     CHAT_TOOLS -->|run_focus_query| POOL
@@ -158,6 +170,7 @@ flowchart TB
     %% =========== INFRA ===========
     KV -.secrets.-> FINAIOPS
     KV -.secrets.-> PIPELINE_FOCUS
+    DNS -.alias resuelve a.-> FINAIOPS
     ACR -.deploy.-> FINAIOPS
     FINAIOPS -.logs + traces.-> APPINS
 
@@ -189,17 +202,28 @@ flowchart TB
 
 Azure Cost Management produce data D-1 **progresivamente durante 12h post-cierre**. Un solo trigger a las 04:00 UTC capturaba ~76%. Dos triggers (06:00 + 10:00) garantizan ~95% al momento que el cliente abre el sitio.
 
-### Servicios principales (SQL endpoint → service → page)
+### Por qué 14 exports y no 7 (decisión 2026-06-02)
 
-| Page        | Server service                           | Tablas Fabric consumidas                                       |
-| ----------- | ---------------------------------------- | -------------------------------------------------------------- |
-| Overview    | `services/overview.ts`                   | `monthly_spend_fact`, `daily_spend_fact`                       |
-| Spending    | `services/spending.ts`                   | `monthly_spend_fact`, `monthly_spend_by_tag`                   |
-| Trends      | `services/trends.ts`                     | `daily_spend_fact`, `dim_sub_account`                          |
-| Anomalies   | `services/anomalies.ts`                  | `daily_anomaly_baseline`                                       |
-| Tag Quality | `services/tag-quality.ts`                | `silver_focus_cost` (Tags_json), `monthly_spend_by_tag`        |
-| Explorer    | `services/explorer.ts`                   | `silver_focus_cost`, `monthly_spend_by_tag`, `dim_sub_account` |
-| Chat AI     | `lib/anthropic/tools/run-focus-query.ts` | Cualquiera (via tool-use con guardrails)                       |
+Por cada sub se requieren **2 exports** en Azure CM:
+
+1. **Daily MTD** — rolling para el mes en curso, se resetea al cambiar de mes.
+2. **Monthly TheLastMonth** — fuente autoritativa para meses cerrados, publicado ~día 5 del mes siguiente.
+
+**Sin monthly, silver pierde data del fin de mes** cuando el Daily MTD se reset al mes nuevo. Lección del incidente 2026-06-02 (3 monthly exports faltantes → 30-may con solo 2 de 7 subs visible). Ver `~/FOCUS/docs/operations/2026-06-02-monthly-exports-missing.md`.
+
+### Servicios principales (page → service → tablas Fabric)
+
+| Page                                      | Server service                                        | Tablas Fabric consumidas                                          |
+| ----------------------------------------- | ----------------------------------------------------- | ----------------------------------------------------------------- |
+| Resumen (`/overview`)                     | `overview.ts` + `trends.ts` (daily stack)             | `monthly_spend_fact`, `daily_spend_fact`                          |
+| Gasto (`/spending`)                       | `spending.ts`                                         | `monthly_spend_fact`, `monthly_spend_by_tag`                      |
+| Tendencias (`/trends`)                    | `trends.ts` con 5 stack dims                          | `daily_spend_fact`, `dim_sub_account`                             |
+| Anomalías (`/anomalies`)                  | `anomalies.ts` con `listAnomalyEvents`                | `daily_anomaly_baseline`                                          |
+| Analítica de Tags `/tag-quality/overview` | `tag-quality-metrics.ts`                              | `silver_focus_cost` (Tags_json), `monthly_spend_by_tag`           |
+| · `/tag-quality/coverage`                 | `tag-quality-metrics.ts` + `tag-quality-evolution.ts` | `silver_focus_cost`, `monthly_spend_by_tag` (con vista Evolution) |
+| · `/tag-quality/contract`                 | `tag-contract.ts`                                     | Postgres (tag_contracts + relacionadas) + blob (Markdown render)  |
+| Explorador (`/explorer`)                  | `explorer.ts`                                         | `silver_focus_cost`, `monthly_spend_by_tag`, `dim_sub_account`    |
+| Chat IA                                   | `lib/anthropic/tools/run-focus-query.ts`              | Cualquiera (via tool-use con guardrails)                          |
 
 ### Service Principals (2 distintos)
 
@@ -208,6 +232,18 @@ Azure Cost Management produce data D-1 **progresivamente durante 12h post-cierre
 | `sp_kpi_reader_test`      | Viewer en `ws-finaiops-prod`             | `fabricQuery` para SQL reads  | —             |
 | `sp_focus_export_trigger` | Cost Management Contributor sobre 7 subs | Orchestrator para POST `/run` | 2028-05-20    |
 
+### Lecciones técnicas embebidas (operación)
+
+| Concepto                           | Dónde vive                                                 | Por qué importa                                                               |
+| ---------------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `fabricQuery` retry-on-transient   | `lib/fabric/pool.ts`                                       | Recovery automático ante ELOGIN/aborted/ETIMEOUT/ECONNRESET/ECONNCLOSED/EPIPE |
+| `currentMonthRange` fallback día 1 | `lib/filters/parse.ts`                                     | Si `from > to` el día 1 del mes → cae al mes anterior recortado hasta D-2     |
+| Hard guard fake-data en prod       | `lib/data/source.ts`                                       | `NODE_ENV=production + USE_FAKE_DATA=true` → throw inmediato                  |
+| Tenant TZ aware                    | `lib/util/sql-dates.ts`                                    | "Hoy/ayer/N días" se calculan en America/Bogota, no UTC                       |
+| T-SQL booleanos                    | `lib/fabric/queries/tag-coverage.ts` + memoria persistente | Usar `1 = 1`, NO `TRUE` (Fabric SQL rechaza con error 4145)                   |
+| Tag key safe                       | `lib/tag-quality/tag-key-safe.ts`                          | Guard único contra SQL injection en interpolación de keys                     |
+| Idioma A2                          | toda la UI                                                 | Español genérico + términos técnicos FOCUS/Azure en inglés (NO i18n setup)    |
+
 ---
 
 ## Multi-tenant futuro (Fase 1)
@@ -215,10 +251,14 @@ Azure Cost Management produce data D-1 **progresivamente durante 12h post-cierre
 Hoy el diagrama es single-tenant (TI724). Para Fase 1 cada componente tiene un punto de extensión:
 
 - **Currency**: `lib/filters/global.ts` ya cableado end-to-end con `cur` (USD default). Ver comentario header del archivo.
-- **Tag canónico por tenant**: `lib/config/tags.ts` con `DEFAULT_TAG_KEY_CANONICAL` env-overridable.
+- **Tag canónico por tenant**: `lib/config/tags.ts` con `DEFAULT_TAG_KEY_CANONICAL` env-overridable. Hoy: `Application_Service`.
+- **Timezone por tenant**: `lib/util/sql-dates.ts` con `DEFAULT_TENANT_TIMEZONE = 'America/Bogota'`. Multi-tenant requiere parametrizar por tenant.
 - **Subscriptions**: hoy hardcoded en notebook `00_trigger_exports.py`. Multi-tenant requiere onboarding script o pipeline parameter.
 - **Service Principals**: hoy 1 set por workload. Multi-tenant requiere SP per-tenant o un SP central con role assignments dinámicos.
 - **Workspaces Fabric**: hoy 1 workspace. Multi-tenant podría ser 1 workspace per tenant o filtros por sub en el workspace compartido.
+- **Tag contract**: schema Postgres ya tenant-aware (campo `tenant_id`), pero el resolver actual usa `resolveTenantId()` hardcoded — listo para flipear cuando aparezca el segundo tenant.
+- **i18n real (bilingüe)**: hoy hardcoded español + términos técnicos EN (approach A2). Cuando aparezca un cliente inglés-hablante: instalar `next-intl`, mover strings a `messages/{es,en}.json`, locale switcher.
+- **Onboarding checklist Azure CM**: para cada sub nueva, configurar AMBOS exports (Daily MTD + Monthly). Sin monthly, el cierre de mes pierde data — ver lección 2026-06-02.
 
 ---
 

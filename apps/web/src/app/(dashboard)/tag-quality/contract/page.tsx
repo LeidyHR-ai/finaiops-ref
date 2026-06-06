@@ -85,7 +85,7 @@ export default async function TagQualityContractPage() {
           <ul className="space-y-2 text-sm">
             {contract.subOverrides.map((o, i) => (
               <li key={i}>
-                <strong>{o.subAccountId}</strong>: <code>{o.keyName}</code> aflojada
+                <strong>{o.subAccountId}</strong>: <code>{o.keyName}</code> exceptuada
                 {o.notes && ` — ${o.notes}`}
               </li>
             ))}

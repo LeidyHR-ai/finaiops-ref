@@ -15,8 +15,8 @@ export default async function TagQualityContractEditPage() {
         {existing ? 'Reabrir contrato' : 'Firmar contrato inicial'}
       </h2>
       <p className="text-muted-foreground text-sm">
-        Definí qué keys son canónicas, sus values aprobados y si son requeridas. Al firmar, se
-        genera una nueva versión del contrato y se sube como Markdown al storage.
+        Defina qué keys son canónicas, sus valores aprobados y si son requeridas. Al firmar, se
+        genera una nueva versión del contrato.
       </p>
       <ContractWizard initialKeys={existing?.keys} />
     </div>

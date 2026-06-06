@@ -22,6 +22,9 @@ const VOSEO_PATTERNS: Array<{ pattern: RegExp; label: string }> = [
   { pattern: /(?<!\w)tenés(?!\w)/g, label: 'tenés → tiene' },
   { pattern: /(?<!\w)necesitás(?!\w)/g, label: 'necesitás → necesita' },
   { pattern: /(?<!\w)Seleccioná(?!\w)/g, label: 'Seleccioná → Seleccione' },
+  { pattern: /(?<!\w)Definí(?!\w)/g, label: 'Definí → Defina' },
+  { pattern: /(?<!\w)Redefiní(?!\w)/g, label: 'Redefiní → Redefina' },
+  { pattern: /(?<!\w)Aflojá(?!\w)/g, label: 'Aflojá → use "Crear excepción"' },
   // Posesivos informales tu/tus: solo cuando preceden términos del producto que
   // se pueden impersonalizar.
   { pattern: /(?<!\w)tu contrato(?!\w)/gi, label: '"tu contrato" → "el contrato"' },

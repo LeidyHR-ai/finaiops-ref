@@ -48,7 +48,7 @@ export function SubOverrideForm({ contract, subs }: Props) {
   if (requiredKeys.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
-        El contrato vigente no tiene keys requeridas — no hay nada que aflojar.
+        El contrato vigente no tiene keys requeridas — no hay nada que exceptuar.
       </p>
     );
   }
@@ -90,7 +90,7 @@ export function SubOverrideForm({ contract, subs }: Props) {
         disabled={!subAccountId || !keyName || submitting}
         onClick={submit}
       >
-        {submitting ? 'Aflojando...' : 'Aflojar'}
+        {submitting ? 'Creando excepción...' : 'Crear excepción'}
       </button>
     </div>
   );

@@ -33,9 +33,9 @@ export default async function TagQualitySubOverridesPage() {
   return (
     <div className="space-y-6">
       <Card className="p-4">
-        <h3 className="mb-2 text-sm font-medium">Aflojar requerida por subscripción</h3>
+        <h3 className="mb-2 text-sm font-medium">Crear excepción por suscripción</h3>
         <p className="text-muted-foreground mb-3 text-xs">
-          Solo se permiten aflojadas — la sub habla el idioma del contrato global, no puede inventar
+          Solo se permiten excepciones sobre keys del contrato global — la sub no puede inventar
           keys distintas.
         </p>
         <SubOverrideForm contract={contract} subs={subs} />
@@ -47,7 +47,8 @@ export default async function TagQualitySubOverridesPage() {
           <ul className="space-y-1 text-sm">
             {contract.subOverrides.map((o, i) => (
               <li key={i}>
-                <strong>{subAccountName(o.subAccountId)}</strong>: <code>{o.keyName}</code> aflojada
+                <strong>{subAccountName(o.subAccountId)}</strong>: <code>{o.keyName}</code>{' '}
+                exceptuada
                 {o.notes && ` — ${o.notes}`}
               </li>
             ))}

@@ -1,89 +1,177 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { getActiveContract } from '@/server/services/tag-contract';
+import { getTagQualityMetrics } from '@/server/services/tag-quality-metrics';
 import { auth } from '@/lib/auth/config';
 import { getSessionTenantId } from '@/lib/config/tenant';
+import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
+import { listSubAccounts } from '@/lib/fabric/queries/dimensions';
 import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { HeroStrip } from '@/components/tag-quality/hero-strip';
+import { ContractWarningBanner } from '@/components/tag-quality/contract-warning-banner';
 
-export default async function TagQualityContractPage() {
+interface PageProps {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}
+
+function pickStr(v: string | string[] | undefined): string | null {
+  if (!v) return null;
+  return Array.isArray(v) ? (v[0] ?? null) : v;
+}
+
+function fmtCurrency(n: number, currency: string): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency,
+    maximumFractionDigits: 0,
+  }).format(n);
+}
+
+export default async function TagQualityContractPage({ searchParams }: PageProps) {
   const session = await auth();
   if (!session?.user) redirect('/sign-in');
-  const contract = await getActiveContract(getSessionTenantId(session));
+  const tenantId = getSessionTenantId(session);
+  const sp = await searchParams;
+  const filters = parseGlobalFiltersFromSearchParams(sp);
+  const subId = pickStr(sp.sub);
+
+  const [contract, metrics, rawSubs] = await Promise.all([
+    getActiveContract(tenantId),
+    getTagQualityMetrics(tenantId, { subAccountId: subId ?? undefined }),
+    listSubAccounts(),
+  ]);
+
+  const currency = filters.cur || 'USD';
+  const subName = subId && rawSubs.find((s) => s.sub_account_id === subId)?.sub_account_name;
 
   if (!contract) {
+    const gov = metrics.governance;
+    const eyebrowBase = 'SIN CONTRATO FIRMADO';
+    const eyebrow = subName ? `${eyebrowBase} — ${subName}` : eyebrowBase;
     return (
       <div className="space-y-6">
-        <Card className="p-4">
-          <h3 className="mb-2 text-sm font-medium">Sin contrato firmado todavía</h3>
-          <p className="text-muted-foreground text-sm">
-            El tenant aún no tiene un contrato de Analítica de Tags firmado. Inicie el proceso para
-            activar las métricas de Cobertura y Calidad.
-          </p>
-          <Link
-            href="/tag-quality/contract/edit"
-            className="mt-3 inline-block rounded border px-3 py-1 text-sm"
-          >
-            Firmar contrato
-          </Link>
-        </Card>
+        <header>
+          <h1 className="text-2xl font-semibold tracking-tight">Contrato</h1>
+        </header>
+        <HeroStrip
+          variant="contract"
+          eyebrow={eyebrow}
+          primaryValue={fmtCurrency(gov.total, currency)}
+          subLine={
+            <>
+              del mes escapan al gobierno · Sin contrato, ninguna categoría es medible por unit
+              cost.
+            </>
+          }
+          cta={{ label: 'Firmar contrato →', href: '/tag-quality/contract/edit' }}
+        />
       </div>
     );
   }
 
-  const fmtDate = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long' });
+  const fmtDateLong = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long' });
+  const gov = metrics.governance;
+  const pct = gov.total === 0 ? 0 : Math.round((gov.governed / gov.total) * 100);
+  const excluded = gov.excludedRequiredKeys;
+  const footnote =
+    excluded.length > 0
+      ? `✱ excluyendo ${excluded.join(', ')} (defecto detectado abajo)`
+      : undefined;
+
+  const eyebrowBase = 'GOBIERNO DEL CONTRATO';
+  const eyebrow = subName ? `${eyebrowBase} — ${subName}` : eyebrowBase;
+
+  // Mapa key → costMonth para la columna "$ del mes con tag presente"
+  const costByKey = new Map(metrics.byKey.map((k) => [k.key, k.costMonth]));
 
   return (
     <div className="space-y-6">
-      <Card className="p-4">
-        <div className="flex items-baseline justify-between">
-          <h3 className="text-sm font-medium">Contrato vigente — Versión {contract.version}</h3>
-          <Link href="/tag-quality/contract/edit" className="text-sm underline">
+      <header className="space-y-2">
+        <div className="flex items-baseline justify-between gap-4">
+          <h1 className="text-2xl font-semibold tracking-tight">Contrato</h1>
+          <Link
+            href="/tag-quality/contract/edit"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
             Reabrir contrato
           </Link>
         </div>
-        <p className="text-muted-foreground mt-2 text-xs">
-          Firmado: {fmtDate.format(contract.signedAt)}
-        </p>
-      </Card>
+        <div className="flex items-center gap-2">
+          <Badge variant="outline">Anclado v{contract.version}</Badge>
+          <span className="text-muted-foreground text-sm">
+            desde {fmtDateLong.format(contract.signedAt)}
+          </span>
+        </div>
+      </header>
 
-      <Card className="p-4">
-        <h4 className="mb-3 text-sm font-medium">Keys canónicas</h4>
-        <table className="w-full text-sm">
+      <HeroStrip
+        variant="contract"
+        eyebrow={eyebrow}
+        primaryValue={fmtCurrency(gov.governed, currency)}
+        subLine={
+          <>
+            Esta versión gobierna {pct}% de {fmtCurrency(gov.total, currency)} del mes.{' '}
+            {fmtCurrency(gov.escaping, currency)} escapan al gobierno.
+          </>
+        }
+        footnote={footnote}
+      />
+
+      <ContractWarningBanner
+        warnings={metrics.warnings}
+        magnitudes={metrics.warningMagnitudes}
+        currency={currency}
+      />
+
+      <Card className="px-4">
+        <h2 className="text-sm font-medium">Keys canónicas — qué pide el contrato</h2>
+        <table className="mt-3 w-full text-sm">
           <thead>
-            <tr className="text-muted-foreground text-left">
-              <th className="py-1">Key</th>
-              <th>Requerida</th>
-              <th>Values</th>
+            <tr className="border-foreground/10 text-muted-foreground border-b text-xs tracking-wide uppercase">
+              <th className="py-2 text-left font-medium">Key</th>
+              <th className="py-2 text-left font-medium">Requerida</th>
+              <th className="py-2 text-left font-medium">Values aceptados</th>
+              <th className="py-2 text-right font-medium">$ del mes con tag presente</th>
             </tr>
           </thead>
           <tbody>
-            {contract.keys.map((k) => (
-              <tr key={k.name} className="border-t">
-                <td className="py-2 font-mono text-xs">{k.name}</td>
-                <td>{k.isRequired ? 'Sí' : 'No'}</td>
-                <td className="text-xs">
-                  {(() => {
-                    const labels = k.values
-                      .map((v) => (v.isOpenSet ? 'libre' : v.name))
-                      .filter((s): s is string => Boolean(s && s.trim() !== ''));
-                    return labels.length === 0 ? (
-                      <span className="text-amber-600">(sin values — reabrir contrato)</span>
+            {contract.keys.map((k) => {
+              const cost = costByKey.get(k.name) ?? 0;
+              const labels = k.values
+                .map((v) => (v.isOpenSet ? 'libre' : v.name))
+                .filter((s): s is string => Boolean(s && s.trim() !== ''));
+              return (
+                <tr key={k.name} className="border-foreground/10 border-b">
+                  <td className="py-2 font-mono text-xs">{k.name}</td>
+                  <td className="py-2 text-xs">{k.isRequired ? 'Sí' : 'No'}</td>
+                  <td className="py-2 text-xs">
+                    {labels.length === 0 ? (
+                      <span className="text-amber-700 dark:text-amber-300">
+                        (sin values — reabrir contrato)
+                      </span>
                     ) : (
                       labels.join(', ')
-                    );
-                  })()}
-                </td>
-              </tr>
-            ))}
+                    )}
+                  </td>
+                  <td className="py-2 text-right font-mono tabular-nums">
+                    {labels.length === 0 ? '—' : fmtCurrency(cost, currency)}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </Card>
 
       {contract.subOverrides.length > 0 && (
-        <Card className="p-4">
-          <h4 className="mb-3 text-sm font-medium">Excepciones por subscripción</h4>
-          <ul className="space-y-2 text-sm">
+        <Card className="px-4">
+          <h2 className="text-sm font-medium">Excepciones por subscripción</h2>
+          <ul className="mt-3 space-y-2 text-sm">
             {contract.subOverrides.map((o, i) => (
+              // M48 (GUID raw) y M49 (prosa → tabla densa) quedan en backlog
+              // Sprint 4 per spec anti-goals. NO se resuelven en Wave 2.
               <li key={i}>
                 <strong>{o.subAccountId}</strong>: <code>{o.keyName}</code> exceptuada
                 {o.notes && ` — ${o.notes}`}

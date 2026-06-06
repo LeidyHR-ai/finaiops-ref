@@ -2,6 +2,14 @@ import { describe, it, expect, vi } from 'vitest';
 import { aggregateMetrics } from '../../src/server/services/tag-quality-metrics';
 import type { Contract } from '@/lib/tag-quality/contract-types';
 
+// Wave 2: getTagQualityMetrics ahora invoca getGovernanceTotals + getKeyPresenceAmount
+// que tocan el Fabric pool (KV-dependent). Mock module-level (vi.mock se hoistea)
+// para que los tests de getTagQualityMetrics no necesiten KV_FINAIOPS_URI.
+vi.mock('../../src/lib/fabric/queries/tag-governance', () => ({
+  getGovernanceTotals: vi.fn().mockResolvedValue({ total: 0, governed: 0 }),
+  getKeyPresenceAmount: vi.fn().mockResolvedValue(0),
+}));
+
 const baseContract: Contract = {
   id: 'c1',
   tenantId: 'ti724',

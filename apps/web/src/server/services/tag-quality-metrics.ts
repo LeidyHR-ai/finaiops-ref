@@ -1,6 +1,7 @@
 // apps/web/src/server/services/tag-quality-metrics.ts
 import type { Contract } from '@/lib/tag-quality/contract-types';
 import { sanitize, runTagCoverage, type TagCoverageRow } from '@/lib/fabric/queries/tag-coverage';
+import { getGovernanceTotals, getKeyPresenceAmount } from '@/lib/fabric/queries/tag-governance';
 import { getActiveContract } from '@/server/services/tag-contract';
 import { listSubAccounts } from '@/lib/fabric/queries/dimensions';
 import { getDetectedTagKeys } from '@/lib/fabric/queries/tags';
@@ -25,6 +26,20 @@ export interface MetricsBySub {
   costMonth: number;
 }
 
+export interface GovernanceTotals {
+  /** $Y — Total mes (BilledCost MTD del tenant, filtrado por sub si aplica). */
+  total: number;
+  /** $X — bajo gobierno: cost donde TODAS las required keys VÁLIDAS están presentes
+   *  con value no-vacío. "Válidas" = required + hasUsableValues. Si una required tiene
+   *  defecto (no-values), se EXCLUYE del intersection y aparece en excludedRequiredKeys. */
+  governed: number;
+  /** $Z — escapa al gobierno: total - governed. Cuando no hay contrato, escaping = total. */
+  escaping: number;
+  /** Keys required que el contrato declara pero quedaron fuera del cálculo porque
+   *  no tienen values usables. La UI usa esto para la footnote "✱ excluyendo {key}". */
+  excludedRequiredKeys: string[];
+}
+
 export interface TagQualityMetrics {
   calidad: number | null;
   cobertura: number | null;
@@ -34,6 +49,12 @@ export interface TagQualityMetrics {
   /** Key sugerida para pre-seleccionar en el explorador cuando no hay contrato firmado.
    *  Es la key con mayor costo detectada en silver. Null si hay contrato o no hay tags. */
   defaultExplorerKey: string | null;
+  /** Wave 2: cifras de gobernanza en $ del mes. Siempre presente (sin contrato:
+   *  governed=0, escaping=total). */
+  governance: GovernanceTotals;
+  /** Wave 2: por cada warning, $ del mes donde esa key tiene PRESENCIA (cualquier value).
+   *  Se usa en el banner para cuantificar el costo del defecto. Key del map = w.key. */
+  warningMagnitudes: Record<string, number>;
 }
 
 interface SubMeta {
@@ -61,6 +82,9 @@ export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
       byKey: [],
       warnings: [],
       defaultExplorerKey: null,
+      // Stubs: getTagQualityMetrics() overrides estos con datos reales.
+      governance: { total: 0, governed: 0, escaping: 0, excludedRequiredKeys: [] },
+      warningMagnitudes: {},
     };
   }
   const { contract, subs, rows } = args;
@@ -175,7 +199,17 @@ export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
     };
   });
 
-  return { calidad, cobertura, bySub, byKey, warnings, defaultExplorerKey: null };
+  return {
+    calidad,
+    cobertura,
+    bySub,
+    byKey,
+    warnings,
+    defaultExplorerKey: null,
+    // Stubs: getTagQualityMetrics() overrides estos con datos reales.
+    governance: { total: 0, governed: 0, escaping: 0, excludedRequiredKeys: [] },
+    warningMagnitudes: {},
+  };
 }
 
 export interface GetTagQualityMetricsOpts {
@@ -193,8 +227,16 @@ export async function getTagQualityMetrics(
     subAccountId: r.sub_account_id,
     subAccountName: r.sub_account_name,
   }));
+  const monthStartISO = dateLit(firstOfMonth());
+  const monthEndISO = dateLit(firstOfNextMonthInTenantTz());
+
   if (!contract) {
-    const detected = await getDetectedTagKeys({ limit: 1, lookbackDays: 90 });
+    // Sin contrato: necesitamos el total del mes para que la pantalla "sin contrato"
+    // pueda decir "$Y escapan al gobierno". governed = 0 por definición.
+    const [detected, govNoContract] = await Promise.all([
+      getDetectedTagKeys({ limit: 1, lookbackDays: 90 }),
+      getGovernanceTotals({ requiredKeys: [], monthStartISO, monthEndISO, subAccountId }),
+    ]);
     return {
       calidad: null,
       cobertura: null,
@@ -202,23 +244,73 @@ export async function getTagQualityMetrics(
       byKey: [],
       warnings: [],
       defaultExplorerKey: detected[0]?.tag_key ?? null,
+      governance: {
+        total: govNoContract.total,
+        governed: 0,
+        escaping: govNoContract.total,
+        excludedRequiredKeys: [],
+      },
+      warningMagnitudes: {},
     };
   }
-  const rows = await runTagCoverage({
-    contractKeys: contract.keys.map((k) => ({ name: k.name, isRequired: k.isRequired })),
-    canonicalValues: contract.keys.flatMap((k) =>
-      k.values
-        .filter((v) => v.name !== null && v.name.trim() !== '')
-        .map((v) => ({ keyName: k.name, valueName: v.name as string })),
+
+  // Con contrato: determinamos las required keys VÁLIDAS (con values usables)
+  // ANTES de la query — el intersection del Hero excluye keys con defecto.
+  const validRequiredKeys = contract.keys
+    .filter((k) => k.isRequired && hasUsableValues(k.values))
+    .map((k) => k.name);
+  const excludedRequiredKeys = contract.keys
+    .filter((k) => k.isRequired && !hasUsableValues(k.values))
+    .map((k) => k.name);
+
+  const [rows, govWithContract] = await Promise.all([
+    runTagCoverage({
+      contractKeys: contract.keys.map((k) => ({ name: k.name, isRequired: k.isRequired })),
+      canonicalValues: contract.keys.flatMap((k) =>
+        k.values
+          .filter((v) => v.name !== null && v.name.trim() !== '')
+          .map((v) => ({ keyName: k.name, valueName: v.name as string })),
+      ),
+      subOverrides: contract.subOverrides.map((o) => ({
+        subAccountId: o.subAccountId,
+        keyName: o.keyName,
+        aflojaRequerida: o.aflojaRequerida,
+      })),
+      monthStartISO,
+      monthEndISO,
+      subAccountId,
+    }),
+    getGovernanceTotals({
+      requiredKeys: validRequiredKeys,
+      monthStartISO,
+      monthEndISO,
+      subAccountId,
+    }),
+  ]);
+
+  const aggregated = aggregateMetrics({ contract, subs, rows });
+
+  // Por cada warning, fetch del costo donde ESA key tiene presencia (cualquier value).
+  // En paralelo para no acumular RTT.
+  const warningKeys = aggregated.warnings.map((w) => w.key);
+  const magnitudes = await Promise.all(
+    warningKeys.map((key) =>
+      getKeyPresenceAmount({ key, monthStartISO, monthEndISO, subAccountId }),
     ),
-    subOverrides: contract.subOverrides.map((o) => ({
-      subAccountId: o.subAccountId,
-      keyName: o.keyName,
-      aflojaRequerida: o.aflojaRequerida,
-    })),
-    monthStartISO: dateLit(firstOfMonth()),
-    monthEndISO: dateLit(firstOfNextMonthInTenantTz()),
-    subAccountId,
+  );
+  const warningMagnitudes: Record<string, number> = {};
+  warningKeys.forEach((key, idx) => {
+    warningMagnitudes[key] = magnitudes[idx] ?? 0;
   });
-  return aggregateMetrics({ contract, subs, rows });
+
+  return {
+    ...aggregated,
+    governance: {
+      total: govWithContract.total,
+      governed: govWithContract.governed,
+      escaping: govWithContract.total - govWithContract.governed,
+      excludedRequiredKeys,
+    },
+    warningMagnitudes,
+  };
 }

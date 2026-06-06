@@ -22,7 +22,9 @@ function fmtCurrency(n: number, currency: string): string {
 export function QuickWinsTable({ rows, currency = 'USD' }: Props) {
   return (
     <Card className="ring-foreground/10 p-4 ring-1">
-      <h3 className="text-sm font-medium">Quick wins — categorías sin tag canónico</h3>
+      <h3 className="text-sm font-medium">
+        Categorías para mejorar — top 5 sin las keys requeridas
+      </h3>
       <p className="text-muted-foreground mt-1 text-xs">
         Top 5 categorías Azure con más costo sin las keys requeridas del contrato.
       </p>

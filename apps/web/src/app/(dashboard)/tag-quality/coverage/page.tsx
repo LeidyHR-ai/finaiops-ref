@@ -1,4 +1,6 @@
-import { resolveTenantId } from '@/lib/config/tenant';
+import { redirect } from 'next/navigation';
+import { auth } from '@/lib/auth/config';
+import { getSessionTenantId } from '@/lib/config/tenant';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { getTagQualityMetrics } from '@/server/services/tag-quality-metrics';
 import { getActiveContract } from '@/server/services/tag-contract';
@@ -37,9 +39,11 @@ function pickEnum<T extends string>(
 }
 
 export default async function TagQualityCoveragePage({ searchParams }: PageProps) {
+  const session = await auth();
+  if (!session?.user) redirect('/sign-in');
+  const tenantId = getSessionTenantId(session);
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
-  const tenantId = resolveTenantId();
   const subFilter = pickStr(sp.sub);
   const view = pickStr(sp.view) === 'evolution' ? 'evolution' : 'explorer';
 

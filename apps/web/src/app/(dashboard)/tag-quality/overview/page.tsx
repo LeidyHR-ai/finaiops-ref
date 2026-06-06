@@ -1,4 +1,6 @@
-import { resolveTenantId } from '@/lib/config/tenant';
+import { redirect } from 'next/navigation';
+import { auth } from '@/lib/auth/config';
+import { getSessionTenantId } from '@/lib/config/tenant';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { getTagQualityMetrics } from '@/server/services/tag-quality-metrics';
 import { runQuickWins } from '@/lib/fabric/queries/tag-quick-wins';
@@ -19,9 +21,11 @@ function pickStr(v: string | string[] | undefined): string | null {
 }
 
 export default async function TagQualityOverviewPage({ searchParams }: PageProps) {
+  const session = await auth();
+  if (!session?.user) redirect('/sign-in');
+  const tenantId = getSessionTenantId(session);
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
-  const tenantId = resolveTenantId();
   const [metrics, contract] = await Promise.all([
     getTagQualityMetrics(tenantId, { subAccountId: pickStr(sp.sub) ?? undefined }),
     getActiveContract(tenantId),

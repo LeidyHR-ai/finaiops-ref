@@ -1,10 +1,14 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getActiveContract } from '@/server/services/tag-contract';
-import { resolveTenantId } from '@/lib/config/tenant';
+import { auth } from '@/lib/auth/config';
+import { getSessionTenantId } from '@/lib/config/tenant';
 import { Card } from '@/components/ui/card';
 
 export default async function TagQualityContractPage() {
-  const contract = await getActiveContract(resolveTenantId());
+  const session = await auth();
+  if (!session?.user) redirect('/sign-in');
+  const contract = await getActiveContract(getSessionTenantId(session));
 
   if (!contract) {
     return (

@@ -1,5 +1,6 @@
 export interface ToolContext {
   userId: string;
+  userEmail: string;
   conversationId: string;
   activeDashboardId?: string | null;
 }

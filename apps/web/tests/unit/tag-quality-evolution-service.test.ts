@@ -408,6 +408,98 @@ describe('getCoverageEvolution — year granularity', () => {
   });
 });
 
+describe('getCoverageEvolution — C7 per-key denominator (adversarial 2026-06-05)', () => {
+  it('worked example master report: 2 keys + untagged 100/80/20 → 81.7%, no 45%', async () => {
+    // Mismo escenario que docs/audits/2026-06-05-adversarial-master.md:
+    //   Environment           costTotal 100, costWithValue 100
+    //   Application_Service   costTotal  80, costWithValue  80
+    //   _untagged_            costTotal  20
+    //
+    // Esperado per-key (spec):
+    //   cov(Environment) = 100 / (100 + 20) = 0.833
+    //   cov(App_Service) =  80 / ( 80 + 20) = 0.800
+    //   avg = 0.8167 ≈ 81.7%
+    //
+    // Bug previo (bucket-wide denom 200):
+    //   cov(Environment) = 100/200 = 0.500
+    //   cov(App_Service) =  80/200 = 0.400
+    //   avg = 0.450 = 45%
+    vi.mocked(getMonthlyTagSpend).mockResolvedValue([
+      {
+        periodStart: '2026-05-01',
+        subId: 'subA',
+        tagKey: 'Environment',
+        costWithValue: 100,
+        costTotal: 100,
+      },
+      {
+        periodStart: '2026-05-01',
+        subId: 'subA',
+        tagKey: 'Application_Service',
+        costWithValue: 80,
+        costTotal: 80,
+      },
+      {
+        periodStart: '2026-05-01',
+        subId: 'subA',
+        tagKey: '_untagged_',
+        costWithValue: 0,
+        costTotal: 20,
+      },
+    ]);
+
+    const result = await getCoverageEvolution({
+      tenantId: 'TI724',
+      granularity: 'month',
+      range: '3m',
+      selectedKey: null,
+      mode: 'agg',
+      contractRequiredKeys: ['Environment', 'Application_Service'],
+      hasContract: true,
+      today: TODAY,
+    });
+
+    const may = result.series[0]!.points.find((p) => p.periodStart === '2026-05-01');
+    expect(may?.cobertura).toBeCloseTo(0.8167, 3);
+    expect(may?.cobertura).not.toBeCloseTo(0.45, 2);
+  });
+
+  it('una key sin denom queda excluida del promedio (no arrastra 0)', async () => {
+    // Application_Service no aparece en datos y _untagged_ es 0 → denom 0 →
+    // se DROPEA (antes del fix, M8 también: push(0) bajaba el promedio).
+    vi.mocked(getMonthlyTagSpend).mockResolvedValue([
+      {
+        periodStart: '2026-05-01',
+        subId: 'subA',
+        tagKey: 'Environment',
+        costWithValue: 80,
+        costTotal: 100,
+      },
+      {
+        periodStart: '2026-05-01',
+        subId: 'subA',
+        tagKey: '_untagged_',
+        costWithValue: 0,
+        costTotal: 0,
+      },
+    ]);
+
+    const result = await getCoverageEvolution({
+      tenantId: 'TI724',
+      granularity: 'month',
+      range: '3m',
+      selectedKey: null,
+      mode: 'agg',
+      contractRequiredKeys: ['Environment', 'Application_Service'],
+      hasContract: true,
+      today: TODAY,
+    });
+
+    const may = result.series[0]!.points.find((p) => p.periodStart === '2026-05-01');
+    expect(may?.cobertura).toBeCloseTo(0.8, 2);
+  });
+});
+
 describe('getCoverageEvolution — clamp warning', () => {
   it('day + 12m → warning de auto-clamp', async () => {
     vi.mocked(getMonthlyTagSpend).mockResolvedValue([]);

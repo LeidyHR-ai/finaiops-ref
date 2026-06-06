@@ -70,6 +70,7 @@ export async function* runChatTurn(opts: RunChatOptions): AsyncGenerator<ChatChu
   const system = buildSystemPrompt({ userEmail: opts.userEmail });
   const ctx: ToolContext = {
     userId: opts.userId,
+    userEmail: opts.userEmail,
     conversationId: opts.conversationId,
     activeDashboardId: conv.activeDashboardId,
   };

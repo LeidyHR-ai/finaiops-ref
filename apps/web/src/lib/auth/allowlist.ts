@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { getDb } from '@/lib/postgres/client';
 import { allowedUsers } from '@/lib/postgres/schema';
+import { DEFAULT_TENANT_ID } from '@/lib/config/tenant';
 
 const envAllowed = (process.env.AUTH_ALLOWED_EMAILS ?? '')
   .split(',')
@@ -24,6 +25,7 @@ async function bootstrapIfEmpty(): Promise<void> {
         .values(
           envAllowed.map((email) => ({
             email,
+            tenantId: DEFAULT_TENANT_ID,
             status: 'approved' as const,
             invitedBy: 'bootstrap:AUTH_ALLOWED_EMAILS',
             notes: 'Seeded from env var on first run',

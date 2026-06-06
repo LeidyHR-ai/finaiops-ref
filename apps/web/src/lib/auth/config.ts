@@ -32,7 +32,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth(async () => {
       },
       async session({ session, user }) {
         if (session.user && user) {
-          (session.user as { id?: string }).id = user.id;
+          session.user.id = user.id;
+          // tenantId comes from the DB row (users.tenant_id). DrizzleAdapter
+          // returns the full users row in `user`. Issue 1/7 (C1).
+          const tenantId = (user as { tenantId?: unknown }).tenantId;
+          if (typeof tenantId === 'string' && tenantId.length > 0) {
+            session.user.tenantId = tenantId;
+          }
         }
         return session;
       },

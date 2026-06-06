@@ -12,6 +12,7 @@ export const users = pgTable('users', {
   image: text('image'),
   // App-specific
   azureOid: text('azure_oid').unique(),
+  tenantId: text('tenant_id').notNull(),
   preferences: jsonb('preferences').default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

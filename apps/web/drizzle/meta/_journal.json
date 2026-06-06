@@ -50,6 +50,13 @@
       "when": 1780198594869,
       "tag": "0006_refactor_tag_validation_rules_to_tenant_id",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1780709879388,
+      "tag": "0007_freezing_red_hulk",
+      "breakpoints": true
     }
   ]
 }

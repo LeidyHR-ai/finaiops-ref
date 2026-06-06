@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/config';
 import { signContract } from '@/server/services/tag-contract';
-import { resolveTenantId } from '@/lib/config/tenant';
+import { getSessionTenantId, isValidTenantId } from '@/lib/config/tenant';
 import type { ContractDraft } from '@/lib/tag-quality/contract-types';
 
 export const runtime = 'nodejs';
@@ -9,12 +9,15 @@ export const runtime = 'nodejs';
 /**
  * POST /api/tag-contract/sign — firma un contrato nuevo.
  *
- * Body: ContractDraft (tenantId opcional; se resuelve via resolveTenantId() si no viene).
+ * Body: ContractDraft. tenantId siempre se resuelve desde la sesión. Si el
+ * body trae un `tenantId`, debe coincidir con el de la sesión y respetar el
+ * shape `/^[A-Z0-9_-]{1,32}$/`; cualquier divergencia es 403/400. C4 + C5.
  * Auth: requiere sesión NextAuth válida con user.id.
  * Respuestas:
  *  - 200 { contract, mdPath } en éxito
- *  - 400 JSON inválido o keys vacías
+ *  - 400 JSON inválido, keys vacías o tenantId con shape inválido
  *  - 401 sin sesión
+ *  - 403 body.tenantId no coincide con la sesión (cross-tenant attempt)
  *  - 500 error inesperado del servicio (incluye fallos de blob)
  */
 export async function POST(req: Request) {
@@ -29,6 +32,20 @@ export async function POST(req: Request) {
     body = (await req.json()) as Partial<ContractDraft>;
   } catch {
     return NextResponse.json({ error: 'invalid JSON' }, { status: 400 });
+  }
+
+  const sessionTenantId = getSessionTenantId(session);
+
+  // C4 + C5: defense-in-depth. El body NUNCA decide el tenant. Si lo manda,
+  // debe coincidir con la sesión; un mismatch es un intento cross-tenant
+  // (o un caller mal configurado).
+  if (body.tenantId !== undefined) {
+    if (!isValidTenantId(body.tenantId)) {
+      return NextResponse.json({ error: 'tenantId con shape inválido' }, { status: 400 });
+    }
+    if (body.tenantId !== sessionTenantId) {
+      return NextResponse.json({ error: 'tenantId no coincide con la sesión' }, { status: 403 });
+    }
   }
 
   if (!body.keys || body.keys.length === 0) {
@@ -63,7 +80,7 @@ export async function POST(req: Request) {
   }
 
   const draft: ContractDraft = {
-    tenantId: body.tenantId ?? resolveTenantId(),
+    tenantId: sessionTenantId,
     keys: body.keys,
     subOverrides: body.subOverrides,
     notes: body.notes,

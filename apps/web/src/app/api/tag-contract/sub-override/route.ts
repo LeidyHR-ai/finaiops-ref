@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth/config';
 import { addSubOverride } from '@/server/services/tag-contract';
-import { resolveTenantId } from '@/lib/config/tenant';
+import { getSessionTenantId } from '@/lib/config/tenant';
 
 export const runtime = 'nodejs';
 
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
 
   try {
     const result = await addSubOverride(
-      resolveTenantId(),
+      getSessionTenantId(session),
       body.subAccountId,
       body.keyName,
       body.notes,

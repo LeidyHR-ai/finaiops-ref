@@ -1,9 +1,13 @@
+import { redirect } from 'next/navigation';
 import { getActiveContract } from '@/server/services/tag-contract';
-import { resolveTenantId } from '@/lib/config/tenant';
+import { auth } from '@/lib/auth/config';
+import { getSessionTenantId } from '@/lib/config/tenant';
 import { ContractWizard } from '@/components/tag-quality/contract-wizard';
 
 export default async function TagQualityContractEditPage() {
-  const existing = await getActiveContract(resolveTenantId());
+  const session = await auth();
+  if (!session?.user) redirect('/sign-in');
+  const existing = await getActiveContract(getSessionTenantId(session));
 
   return (
     <div className="space-y-6">

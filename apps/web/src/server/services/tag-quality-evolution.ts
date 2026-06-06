@@ -97,26 +97,43 @@ function computeCoberturaForBucket(
   rowsForBucket: TagSpendRow[],
   keysToAverage: string[],
 ): { cobertura: number | null; costTotal: number } {
-  // Denominador del bucket = costo de filas en `keysToAverage` o en bucket `_untagged_`.
-  // Se incluye `_untagged_` siempre porque representa el costo "taggable" del período:
-  // cobertura mide qué fracción del costo elegible quedó cubierta. Aplica tanto a
-  // keys del contrato como a keys ad-hoc cuando el usuario hace drill-down.
-  const totalForBucket = rowsForBucket
+  // Per-key denominator (spec `2026-06-02-tag-quality-plan-2-8-evolution-design.md:43-44`):
+  //
+  //   cobertura(k)   = costWithValue(k) / SUM(costTotal where tagKey=k OR tagKey='_untagged_')
+  //   coberturaBucket = avg(cobertura(k) for k in keysToAverage where denom(k) > 0)
+  //
+  // _untagged_ se suma al denominador de cada key (no se cuenta como key
+  // propia) porque representa costo elegible para esa key pero sin tag.
+  //
+  // Bug histórico (C7 adversarial review 2026-06-05): usábamos un denominador
+  // único bucket-wide = SUM(keysToAverage ∪ _untagged_); cuando 2+ keys
+  // contribuían, el denom inflaba y las coberturas reportadas eran ~½ de las
+  // reales (45% vs 82% en el worked example del master report).
+
+  const untaggedCost = rowsForBucket
+    .filter((r) => r.tagKey === '_untagged_')
+    .reduce((s, r) => s + r.costTotal, 0);
+
+  const costTotalForVisible = rowsForBucket
     .filter((r) => keysToAverage.includes(r.tagKey) || r.tagKey === '_untagged_')
     .reduce((s, r) => s + r.costTotal, 0);
 
-  if (totalForBucket === 0) return { cobertura: null, costTotal: 0 };
+  const perKey: number[] = [];
+  for (const k of keysToAverage) {
+    const keyRows = rowsForBucket.filter((r) => r.tagKey === k);
+    const costTotalK = keyRows.reduce((s, r) => s + r.costTotal, 0);
+    const costWithK = keyRows.reduce((s, r) => s + r.costWithValue, 0);
+    const denom = costTotalK + untaggedCost;
+    if (denom === 0) continue;
+    perKey.push(costWithK / denom);
+  }
 
-  const perKey = keysToAverage.map((k) => {
-    const costWith = rowsForBucket
-      .filter((r) => r.tagKey === k)
-      .reduce((s, r) => s + r.costWithValue, 0);
-    return costWith / totalForBucket;
-  });
+  if (perKey.length === 0) {
+    return { cobertura: null, costTotal: costTotalForVisible };
+  }
 
-  if (perKey.length === 0) return { cobertura: null, costTotal: totalForBucket };
   const avg = perKey.reduce((s, v) => s + v, 0) / perKey.length;
-  return { cobertura: avg, costTotal: totalForBucket };
+  return { cobertura: avg, costTotal: costTotalForVisible };
 }
 
 function buildSeriesForGroup(

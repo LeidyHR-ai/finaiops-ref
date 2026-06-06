@@ -2,17 +2,9 @@
 
 import { revalidatePath } from 'next/cache';
 import { eq } from 'drizzle-orm';
-import { auth } from '@/lib/auth/config';
-import { isAdminEmail } from '@/lib/auth/is-admin';
 import { getDb } from '@/lib/postgres/client';
 import { allowedUsers } from '@/lib/postgres/schema';
-
-async function requireAdmin(): Promise<string> {
-  const session = await auth();
-  const email = session?.user?.email;
-  if (!isAdminEmail(email)) throw new Error('Forbidden');
-  return email!;
-}
+import { requireAdminAllowed } from '@/lib/auth/require-admin';
 
 export interface AllowedUserRow {
   email: string;
@@ -24,13 +16,13 @@ export interface AllowedUserRow {
 }
 
 export async function listAllowedUsers(): Promise<AllowedUserRow[]> {
-  await requireAdmin();
+  await requireAdminAllowed();
   const db = await getDb();
   return (await db.select().from(allowedUsers).orderBy(allowedUsers.invitedAt)) as AllowedUserRow[];
 }
 
 export async function inviteAllowedUser(formData: FormData): Promise<void> {
-  const adminEmail = await requireAdmin();
+  const { email: adminEmail, tenantId } = await requireAdminAllowed();
   const rawEmail = String(formData.get('email') ?? '');
   const notes = String(formData.get('notes') ?? '').trim() || null;
   const email = rawEmail.trim().toLowerCase();
@@ -42,6 +34,7 @@ export async function inviteAllowedUser(formData: FormData): Promise<void> {
     .insert(allowedUsers)
     .values({
       email,
+      tenantId,
       status: 'approved',
       invitedBy: adminEmail,
       notes,
@@ -59,7 +52,7 @@ export async function inviteAllowedUser(formData: FormData): Promise<void> {
 }
 
 export async function revokeAllowedUser(formData: FormData): Promise<void> {
-  await requireAdmin();
+  await requireAdminAllowed();
   const email = String(formData.get('email') ?? '')
     .trim()
     .toLowerCase();
@@ -73,7 +66,7 @@ export async function revokeAllowedUser(formData: FormData): Promise<void> {
 }
 
 export async function reactivateAllowedUser(formData: FormData): Promise<void> {
-  const adminEmail = await requireAdmin();
+  const { email: adminEmail } = await requireAdminAllowed();
   const email = String(formData.get('email') ?? '')
     .trim()
     .toLowerCase();

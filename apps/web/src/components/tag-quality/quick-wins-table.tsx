@@ -36,7 +36,10 @@ export function QuickWinsTable({ rows, currency = 'USD' }: Props) {
             <tr className="border-foreground/10 text-muted-foreground border-b text-xs tracking-wide uppercase">
               <th className="py-2 text-left font-medium">Categoría</th>
               <th className="py-2 text-right font-medium">$ Mes</th>
-              <th className="py-2 text-right font-medium">% sin requeridas</th>
+              <th className="py-2 text-right font-medium">$ Desbloqueable</th>
+              <th className="text-muted-foreground py-2 text-right font-medium">
+                % sin requeridas
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -48,7 +51,12 @@ export function QuickWinsTable({ rows, currency = 'USD' }: Props) {
                   <td className="py-2 text-right font-mono tabular-nums">
                     {fmtCurrency(r.cost_total, currency)}
                   </td>
-                  <td className="py-2 text-right font-mono tabular-nums">{pct.toFixed(0)}%</td>
+                  <td className="py-2 text-right font-mono tabular-nums">
+                    {fmtCurrency(r.cost_missing, currency)}
+                  </td>
+                  <td className="text-muted-foreground py-2 text-right font-mono tabular-nums">
+                    {pct.toFixed(0)}%
+                  </td>
                 </tr>
               );
             })}

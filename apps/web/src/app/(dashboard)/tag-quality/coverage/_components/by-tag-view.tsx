@@ -1,5 +1,10 @@
-import type { MetricsByKey } from '@/server/services/tag-quality-metrics';
+import type {
+  MetricsByKey,
+  GovernanceTotals,
+} from '@/server/services/tag-quality-metrics';
+import { Card } from '@/components/ui/card';
 import { CoverageKeyDropdown } from '@/components/tag-quality/coverage-key-dropdown';
+import { CoverageNumber } from '@/components/tag-quality/coverage-number';
 
 export interface NonContractMetric {
   key: string;
@@ -13,22 +18,12 @@ interface Props {
   selectedKey: string | null;
   currency: string;
   nonContractMetric: NonContractMetric | null;
-  coberturaContrato: number | null;
+  /** Wave 2: gobernanza del tenant ya filtrada por sub (si aplica). Sprint 2 la
+   *  consume para mostrar $ cubierto / $ sin cubrir en la pill grande y para
+   *  computar "$ que escaparía si se anclara" en NonContractCard. */
+  governance: GovernanceTotals;
   hasContract: boolean;
   defaultExplorerKey: string | null;
-}
-
-function fmtPct(n: number | null): string {
-  if (n === null) return '—';
-  return `${Math.round(n * 100)}%`;
-}
-
-function fmtCurrency(n: number, currency: string): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(n);
 }
 
 export function ByTagView({
@@ -37,53 +32,71 @@ export function ByTagView({
   selectedKey,
   currency,
   nonContractMetric,
-  coberturaContrato,
+  governance,
   hasContract,
   defaultExplorerKey,
 }: Props) {
   const contractFound = selectedKey ? byKey.find((k) => k.key === selectedKey) : null;
   const showNonContract = !!(selectedKey && !contractFound && nonContractMetric);
 
-  // Pill grande: SIEMPRE muestra el agregado del contrato (cuando hay contrato).
-  // El drill-down se ve en la card de abajo, no reemplaza esta pill. Versión
-  // anterior reemplazaba la pill al seleccionar — confundía al usuario que
-  // quería ver el agregado siempre disponible como ancla del contrato.
-  // Cuando no hay contrato (estado exploratorio), la pill muestra la key
-  // elegida (o la defaultExplorerKey por defecto) — ahí sí es la única
-  // métrica que tiene sentido mostrar.
-  const displayedCobertura: number | null = hasContract
-    ? coberturaContrato
-    : contractFound
-      ? contractFound.cobertura
-      : (nonContractMetric?.cobertura ?? null);
-
-  const displayedLabel = hasContract
+  // Pill grande:
+  // - Con contrato: SIEMPRE el agregado del contrato (gobernance), ignora selectedKey.
+  //   El drill-down se ve abajo, no reemplaza la pill (hotfix 2.7.1 + Wave 2).
+  // - Sin contrato: la key explorada (contractFound o nonContractMetric) es lo
+  //   único que tiene sentido — no hay agregado.
+  const pillLabel = hasContract
     ? 'Cobertura del contrato'
     : selectedKey
       ? `Cobertura de ${selectedKey}`
       : 'Cobertura';
 
-  const displayedHelp = hasContract
-    ? 'Promedio simple sobre las keys requeridas con values declarados.'
+  const pillCovered = hasContract
+    ? governance.governed
+    : contractFound
+      ? contractFound.costMonth
+      : (nonContractMetric?.costMonth ?? 0);
+
+  const pillNotCovered = hasContract
+    ? governance.escaping
+    : contractFound
+      ? Math.max(0, governance.total - contractFound.costMonth)
+      : nonContractMetric
+        ? Math.max(0, governance.total - nonContractMetric.costMonth)
+        : 0;
+
+  const pillPct = hasContract
+    ? governance.total === 0
+      ? null
+      : (governance.governed / governance.total) * 100
+    : contractFound
+      ? contractFound.cobertura * 100
+      : nonContractMetric
+        ? nonContractMetric.cobertura * 100
+        : null;
+
+  const pillHelp = hasContract
+    ? 'Cifras del mes vigente bajo gobierno del contrato firmado.'
     : selectedKey
-      ? `% del costo del mes con value no vacío en ${selectedKey}.`
+      ? `Si se ancla ${selectedKey} en el contrato, así quedaría la cobertura este mes.`
       : 'Seleccione una key para ver su cobertura.';
 
   return (
     <div className="space-y-4">
-      <div className="rounded-xl border bg-card p-6">
-        <div className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-          {displayedLabel}
-        </div>
-        <div className="mt-2 text-4xl font-semibold tabular-nums">
-          {fmtPct(displayedCobertura)}
-        </div>
-        <div className="text-muted-foreground mt-2 text-xs">{displayedHelp}</div>
-      </div>
+      <Card className="px-6">
+        <CoverageNumber
+          covered={pillCovered}
+          notCovered={pillNotCovered}
+          pct={pillPct}
+          currency={currency}
+          size="xl"
+          label={pillLabel}
+          helpText={pillHelp}
+        />
+      </Card>
 
       <div>
         <div className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
-          Drill-down por tag
+          Detalle por tag
         </div>
         <CoverageKeyDropdown
           contractKeys={contractKeyNames}
@@ -98,7 +111,12 @@ export function ByTagView({
       )}
       {contractFound && <ContractCard m={contractFound} currency={currency} />}
       {showNonContract && nonContractMetric && (
-        <NonContractCard m={nonContractMetric} currency={currency} hasContract={hasContract} />
+        <NonContractCard
+          m={nonContractMetric}
+          currency={currency}
+          governance={governance}
+          hasContract={hasContract}
+        />
       )}
     </div>
   );
@@ -106,44 +124,61 @@ export function ByTagView({
 
 function ContractCard({ m, currency }: { m: MetricsByKey; currency: string }) {
   return (
-    <div className="rounded-xl border p-4">
-      <h3 className="font-mono text-base">{m.key}</h3>
-      <div className="text-muted-foreground mt-1 text-xs">
-        {m.isRequired ? 'Requerida en contrato' : 'Opcional en contrato'} ·{' '}
-        {fmtCurrency(m.costMonth, currency)} este mes con value no vacío
+    <Card className="px-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="font-mono text-base">{m.key}</h3>
+        <span className="text-muted-foreground text-xs">
+          {m.isRequired ? 'Requerida en contrato' : 'Opcional en contrato'}
+        </span>
       </div>
-      <dl className="mt-3 grid grid-cols-1 gap-4 text-sm">
-        <div>
-          <dt className="text-muted-foreground text-xs uppercase tracking-wide">Cobertura-key</dt>
-          <dd className="mt-1 text-xl font-semibold tabular-nums">{fmtPct(m.cobertura)}</dd>
-        </div>
-      </dl>
-    </div>
+      <div className="mt-3">
+        <CoverageNumber
+          covered={m.costMonth}
+          notCovered={m.isRequired ? m.costNoPresent : 0}
+          pct={m.cobertura * 100}
+          currency={currency}
+          size="lg"
+          helpText={
+            m.isRequired
+              ? 'Cobertura-key: $ del mes con tag presente vs $ sin tag presente.'
+              : 'Key opcional — no contabiliza contra el gobierno del contrato.'
+          }
+        />
+      </div>
+    </Card>
   );
 }
 
 function NonContractCard({
   m,
   currency,
+  governance,
   hasContract,
 }: {
   m: NonContractMetric;
   currency: string;
+  governance: GovernanceTotals;
   hasContract: boolean;
 }) {
+  const notCovered = Math.max(0, governance.total - m.costMonth);
   return (
-    <div className="rounded-xl border p-4">
-      <h3 className="font-mono text-base">{m.key}</h3>
-      <div className="text-muted-foreground mt-1 text-xs">
-        {hasContract ? 'No canónica · ' : ''}
-        {fmtCurrency(m.costMonth, currency)} este mes con value no vacío
+    <Card className="px-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <h3 className="font-mono text-base">{m.key}</h3>
+        <span className="text-muted-foreground text-xs">
+          {hasContract ? 'No canónica · exploratoria' : 'Exploratoria'}
+        </span>
       </div>
-      <dl className="mt-3 grid grid-cols-1 gap-4 text-sm">
-        <div>
-          <dt className="text-muted-foreground text-xs uppercase tracking-wide">Cobertura-key</dt>
-          <dd className="mt-1 text-xl font-semibold tabular-nums">{fmtPct(m.cobertura)}</dd>
-        </div>
-      </dl>
-    </div>
+      <div className="mt-3">
+        <CoverageNumber
+          covered={m.costMonth}
+          notCovered={notCovered}
+          pct={m.cobertura * 100}
+          currency={currency}
+          size="lg"
+          helpText={`Cobertura-key: $ con tag ${m.key} presente vs $ sin esa tag.`}
+        />
+      </div>
+    </Card>
   );
 }

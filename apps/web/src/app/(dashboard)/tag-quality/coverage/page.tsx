@@ -236,7 +236,7 @@ async function ExplorerEntry({
       selectedKey={selectedKey}
       currency={currency}
       nonContractMetric={nonContractMetric}
-      coberturaContrato={metrics.cobertura}
+      governance={metrics.governance}
       hasContract={hasContract}
       defaultExplorerKey={metrics.defaultExplorerKey}
     />

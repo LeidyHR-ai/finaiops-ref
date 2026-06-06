@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import type { MetricsByKey } from '@/server/services/tag-quality-metrics';
+import type { GovernanceTotals, MetricsByKey } from '@/server/services/tag-quality-metrics';
 import {
   ByTagView,
   type NonContractMetric,
@@ -26,18 +26,41 @@ function makeContractMetric(overrides: Partial<MetricsByKey> & { key: string }):
   };
 }
 
+function makeGovernance(overrides: Partial<GovernanceTotals> = {}): GovernanceTotals {
+  return {
+    total: overrides.total ?? 0,
+    governed: overrides.governed ?? 0,
+    escaping: overrides.escaping ?? 0,
+    excludedRequiredKeys: overrides.excludedRequiredKeys ?? [],
+  };
+}
+
 /**
- * Returns the big pill block as a tuple of `[label, percent]` by anchoring on
- * the uppercase label, which is the unique semantic marker for the pill
- * (the cards below use lowercase "Cobertura-key").
+ * Returns the big pill block as `{ label, primary, secondary }` by anchoring
+ * on the uppercase label (semantic marker — the cards below also use cifras
+ * pero su label es el nombre de la key, no "Cobertura").
+ *
+ * Sprint 2: la pill grande ahora muestra $ cubierto como primario y
+ * "$ sin cubrir · Z%" como secundario. La cifra primaria se ancla con
+ * data-slot="coverage-number-primary".
  */
-function readBigPill(labelText: string | RegExp): { label: string; percent: string } {
+function readBigPill(labelText: string | RegExp): {
+  label: string;
+  primary: string;
+  secondary: string;
+} {
   const label = screen.getByText(labelText);
-  const pill = label.parentElement;
-  if (!pill) throw new Error('Big pill container not found');
-  const percentNode = pill.querySelector('.text-4xl');
-  if (!percentNode) throw new Error('Big pill percent node (.text-4xl) not found');
-  return { label: label.textContent ?? '', percent: percentNode.textContent ?? '' };
+  const block = label.parentElement;
+  if (!block) throw new Error('Big pill container not found');
+  const primary = block.querySelector('[data-slot="coverage-number-primary"]');
+  if (!primary) throw new Error('Big pill primary node not found');
+  const secondary = primary.nextElementSibling;
+  if (!secondary) throw new Error('Big pill secondary node not found');
+  return {
+    label: label.textContent ?? '',
+    primary: primary.textContent ?? '',
+    secondary: secondary.textContent ?? '',
+  };
 }
 
 describe('ByTagView — pill grande siempre es el agregado del contrato cuando hay contrato', () => {
@@ -49,15 +72,17 @@ describe('ByTagView — pill grande siempre es el agregado del contrato cuando h
         selectedKey={null}
         currency="USD"
         nonContractMetric={null}
-        coberturaContrato={0.42}
+        governance={makeGovernance({ total: 1000, governed: 420, escaping: 580 })}
         hasContract={true}
         defaultExplorerKey={null}
       />,
     );
 
     const pill = readBigPill('Cobertura del contrato');
-    expect(pill.percent).toBe('42%');
     expect(pill.label).toBe('Cobertura del contrato');
+    expect(pill.primary).toBe('$420');
+    expect(pill.secondary).toContain('$580');
+    expect(pill.secondary).toContain('42%');
   });
 
   it('selección de key del contrato → pill SIGUE siendo el agregado del contrato (el drill-down va a la card de abajo)', () => {
@@ -68,7 +93,7 @@ describe('ByTagView — pill grande siempre es el agregado del contrato cuando h
         selectedKey="Owner"
         currency="USD"
         nonContractMetric={null}
-        coberturaContrato={0.42}
+        governance={makeGovernance({ total: 1000, governed: 420, escaping: 580 })}
         hasContract={true}
         defaultExplorerKey={null}
       />,
@@ -76,8 +101,8 @@ describe('ByTagView — pill grande siempre es el agregado del contrato cuando h
 
     // Pill grande sigue siendo el agregado del contrato (42%), NO el 75% de Owner.
     const pill = readBigPill('Cobertura del contrato');
-    expect(pill.percent).toBe('42%');
-    expect(pill.label).toBe('Cobertura del contrato');
+    expect(pill.primary).toBe('$420');
+    expect(pill.secondary).toContain('42%');
     // El drill-down con el % de Owner (75%) está abajo en la ContractCard, no en la pill grande.
     expect(screen.queryByText('Cobertura de Owner')).not.toBeInTheDocument();
   });
@@ -91,7 +116,7 @@ describe('ByTagView — pill grande siempre es el agregado del contrato cuando h
         selectedKey="env"
         currency="USD"
         nonContractMetric={nonContractMetric}
-        coberturaContrato={0.42}
+        governance={makeGovernance({ total: 1000, governed: 420, escaping: 580 })}
         hasContract={true}
         defaultExplorerKey={null}
       />,
@@ -99,8 +124,8 @@ describe('ByTagView — pill grande siempre es el agregado del contrato cuando h
 
     // La pill grande es el agregado del contrato (42%), NO el 90% de la key non-contract.
     const pill = readBigPill('Cobertura del contrato');
-    expect(pill.percent).toBe('42%');
-    expect(pill.label).toBe('Cobertura del contrato');
+    expect(pill.primary).toBe('$420');
+    expect(pill.secondary).toContain('42%');
     expect(screen.queryByText('Cobertura de env')).not.toBeInTheDocument();
   });
 
@@ -113,13 +138,15 @@ describe('ByTagView — pill grande siempre es el agregado del contrato cuando h
         selectedKey="env"
         currency="USD"
         nonContractMetric={nonContractMetric}
-        coberturaContrato={null}
+        governance={makeGovernance({ total: 2000, governed: 0, escaping: 2000 })}
         hasContract={false}
         defaultExplorerKey="env"
       />,
     );
 
     const pill = readBigPill('Cobertura de env');
-    expect(pill.percent).toBe('50%');
+    expect(pill.primary).toBe('$1,000');
+    expect(pill.secondary).toContain('$1,000');
+    expect(pill.secondary).toContain('50%');
   });
 });

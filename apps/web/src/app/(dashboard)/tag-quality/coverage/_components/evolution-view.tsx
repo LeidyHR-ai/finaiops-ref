@@ -39,7 +39,11 @@ const RANGES: Array<{ value: '1m' | '3m' | '6m' | '12m' | 'all'; label: string }
 ];
 
 const LINE_COLORS = [
-  '#2563eb', '#16a34a', '#dc2626', '#9333ea', '#ea580c', '#0891b2', '#ca8a04', '#be185d',
+  'var(--chart-1)',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
 ];
 
 function fmtPct(n: number | null): string {

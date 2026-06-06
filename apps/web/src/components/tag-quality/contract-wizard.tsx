@@ -2,7 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { XIcon } from 'lucide-react';
 import type { ContractKey } from '@/lib/tag-quality/contract-types';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 interface Props {
   initialKeys?: ContractKey[];
@@ -131,7 +137,7 @@ export function ContractWizard({ initialKeys = [] }: Props) {
         if (realValues.length === 0) {
           return {
             ok: false,
-            error: `La key "${name}" no tiene values: marca "Values libres" o escribe al menos un value canónico.`,
+            error: `La key "${name}" no tiene valores: marque "Valores libres" o escriba al menos un valor canónico.`,
           };
         }
         cleaned.push({ name, isRequired: k.isRequired, values: realValues });
@@ -157,7 +163,7 @@ export function ContractWizard({ initialKeys = [] }: Props) {
       });
       if (!res.ok) {
         const j = (await res.json()) as { error?: string };
-        throw new Error(j.error ?? 'error');
+        throw new Error(j.error ?? 'No pudimos firmar el contrato. Reintente.');
       }
       router.push('/tag-quality/contract');
       router.refresh();
@@ -176,12 +182,12 @@ export function ContractWizard({ initialKeys = [] }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="rounded border bg-slate-50 p-3 dark:bg-slate-900/30">
+      <Card size="sm" className="bg-muted/40 px-3">
         <h4 className="text-sm font-medium">Tags detectados en los datos del tenant</h4>
         <p className="text-muted-foreground mt-1 text-xs">
           Estas tag keys ya aparecen en el workspace de Fabric (últimos 90 días). Haga clic en una
-          para agregarla al contrato. Por defecto queda como &quot;Values libres&quot; — ajuste si
-          requiere values cerrados.
+          para agregarla al contrato. Por defecto queda como &quot;Valores libres&quot; — ajuste si
+          requiere valores cerrados.
         </p>
         {loadingDetected ? (
           <p className="text-muted-foreground mt-2 text-xs">Cargando…</p>
@@ -191,95 +197,105 @@ export function ContractWizard({ initialKeys = [] }: Props) {
             key&quot;.
           </p>
         ) : (
-          <ul className="mt-2 space-y-1 text-xs">
+          <ul className="mt-3 space-y-1.5 text-xs">
             {detected.map((d) => {
               const alreadyAdded = usedKeyNames.has(d.tag_key.toLowerCase());
               return (
-                <li key={d.tag_key} className="flex items-center justify-between">
+                <li key={d.tag_key} className="flex items-center justify-between gap-3">
                   <span className="font-mono">{d.tag_key}</span>
                   <span className="text-muted-foreground flex items-center gap-3">
-                    <span>{fmtMoney.format(d.total_cost)}/90d</span>
-                    <span>· {d.values_count} values</span>
-                    <button
+                    <span className="tabular-nums">{fmtMoney.format(d.total_cost)}/90d</span>
+                    <span>· {d.values_count} valores</span>
+                    <Button
                       type="button"
-                      className="rounded border px-2 py-0.5 text-xs disabled:opacity-40"
+                      variant="outline"
+                      size="xs"
                       disabled={alreadyAdded}
                       onClick={() => addDetectedKey(d.tag_key)}
                     >
                       {alreadyAdded ? 'agregada' : '+ agregar'}
-                    </button>
+                    </Button>
                   </span>
                 </li>
               );
             })}
           </ul>
         )}
-      </div>
+      </Card>
 
       {keys.map((k, idx) => (
-        <div key={idx} className="rounded border p-3">
-          <div className="flex items-center justify-between">
-            <input
-              className="border-b px-1 font-mono text-sm"
+        <Card key={idx} size="sm" className="px-3">
+          <div className="flex items-center gap-3">
+            <Input
+              className="flex-1 font-mono"
               placeholder="Nombre de la key (ej. Application_Service)"
               value={k.name}
               onChange={(e) => updateKeyName(idx, e.target.value)}
+              aria-label={`Nombre de la key ${idx + 1}`}
             />
-            <label className="text-xs">
-              <input type="checkbox" checked={k.isRequired} onChange={() => toggleRequired(idx)} />{' '}
-              Requerida
-            </label>
-            <button type="button" className="text-xs text-red-600" onClick={() => removeKey(idx)}>
-              ✕
-            </button>
+            <Label className="cursor-pointer text-xs whitespace-nowrap">
+              <Checkbox checked={k.isRequired} onCheckedChange={() => toggleRequired(idx)} />
+              <span>Requerida</span>
+            </Label>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Quitar la key ${k.name || idx + 1}`}
+              onClick={() => removeKey(idx)}
+            >
+              <XIcon />
+            </Button>
           </div>
-          <div className="mt-2">
-            <label className="text-xs">
-              <input
-                type="checkbox"
+          <div className="mt-3">
+            <Label className="cursor-pointer text-xs">
+              <Checkbox
                 checked={k.values[0]?.isOpenSet ?? false}
-                onChange={() => toggleOpenSet(idx)}
-              />{' '}
-              Values libres (cualquier value vale)
-            </label>
+                onCheckedChange={() => toggleOpenSet(idx)}
+              />
+              <span>Valores libres (cualquier valor es aceptado)</span>
+            </Label>
             {!k.values[0]?.isOpenSet && (
-              <div className="mt-2 space-y-1">
+              <div className="mt-3 space-y-2">
                 {k.values.map((v, vIdx) => (
-                  <input
+                  <Input
                     key={vIdx}
-                    className="block w-full border-b px-1 text-xs"
-                    placeholder="value canónico"
+                    placeholder="valor canónico"
                     value={v.name ?? ''}
                     onChange={(e) => updateValueAt(idx, vIdx, e.target.value)}
+                    aria-label={`Valor canónico ${vIdx + 1} de ${k.name || `key ${idx + 1}`}`}
                   />
                 ))}
-                <button
+                <Button
                   type="button"
-                  className="text-xs underline"
+                  variant="link"
+                  size="xs"
+                  className="px-0"
                   onClick={() => addValueToKey(idx)}
                 >
-                  + value
-                </button>
+                  + valor
+                </Button>
               </div>
             )}
           </div>
-        </div>
+        </Card>
       ))}
 
-      <button type="button" className="rounded border px-3 py-1 text-sm" onClick={addKey}>
+      <Button type="button" variant="outline" size="sm" onClick={addKey}>
         + Agregar key
-      </button>
+      </Button>
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && (
+        <p className="text-destructive text-sm" role="alert">
+          {error}
+        </p>
+      )}
 
-      <button
-        type="button"
-        className="rounded bg-blue-600 px-4 py-2 text-sm text-white disabled:opacity-50"
-        disabled={keys.length === 0 || submitting}
-        onClick={submit}
-      >
-        {submitting ? 'Firmando...' : 'Firmar contrato'}
-      </button>
+      <div>
+        <Button type="button" disabled={keys.length === 0 || submitting} onClick={submit}>
+          {submitting ? 'Firmando…' : 'Firmar contrato'}
+        </Button>
+      </div>
     </div>
   );
 }

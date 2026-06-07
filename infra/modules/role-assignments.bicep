@@ -1,6 +1,9 @@
 @description('Container App managed identity principal id')
 param containerAppPrincipalId string
 
+@description('Inventory-sync Container Apps Job managed identity principal id')
+param inventorySyncJobPrincipalId string
+
 @description('kv-finaiops resource id')
 param finaiopsKeyVaultId string
 
@@ -40,6 +43,27 @@ resource acrPullAssignment 'Microsoft.Authorization/roleAssignments@2022-04-01' 
   name: guid(acrId, containerAppPrincipalId, 'acr-pull')
   properties: {
     principalId: containerAppPrincipalId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPullRole)
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// kv-finaiops Secrets User for inventory-sync job
+resource kvFinaiopsRoleJob 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(finaiopsKeyVaultId, inventorySyncJobPrincipalId, 'kv-secrets-user-job')
+  scope: resourceGroup()
+  properties: {
+    principalId: inventorySyncJobPrincipalId
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', keyVaultSecretsUserRole)
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// AcrPull on ACR for inventory-sync job
+resource acrPullJob 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
+  name: guid(acrId, inventorySyncJobPrincipalId, 'acr-pull-job')
+  properties: {
+    principalId: inventorySyncJobPrincipalId
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPullRole)
     principalType: 'ServicePrincipal'
   }

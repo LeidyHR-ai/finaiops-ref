@@ -59,3 +59,4 @@ resource ca 'Microsoft.App/containerApps@2024-03-01' = {
 
 output principalId string = ca.identity.principalId
 output fqdn string = ca.properties.configuration.ingress.fqdn
+output managedEnvironmentId string = cae.id

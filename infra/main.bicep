@@ -20,6 +20,9 @@ param postgresAdminEmail string
 @description('Container image (full ACR path with tag)')
 param containerImage string
 
+@description('Container image for the inventory-sync Container Apps Job (full ACR path with tag)')
+param containerImageInventorySync string
+
 resource rg 'Microsoft.Resources/resourceGroups@2024-03-01' = {
   name: resourceGroupName
   location: location
@@ -63,11 +66,26 @@ module ca 'modules/container-app.bicep' = {
   }
 }
 
+module js 'modules/inventory-sync-job.bicep' = {
+  scope: rg
+  name: 'inventorySyncJob'
+  params: {
+    namePrefix: namePrefix
+    location: location
+    managedEnvironmentId: ca.outputs.managedEnvironmentId
+    acrLoginServer: acr.outputs.loginServer
+    containerImage: containerImageInventorySync
+    keyVaultUri: kv.outputs.vaultUri
+    postgresFqdn: pg.outputs.fqdn
+  }
+}
+
 module roles 'modules/role-assignments.bicep' = {
   scope: rg
   name: 'roles'
   params: {
     containerAppPrincipalId: ca.outputs.principalId
+    inventorySyncJobPrincipalId: js.outputs.principalId
     finaiopsKeyVaultId: kv.outputs.vaultId
     fabricKeyVaultId: existingFabricKeyVaultId
     acrId: acr.outputs.acrId
@@ -76,3 +94,5 @@ module roles 'modules/role-assignments.bicep' = {
 
 output containerAppFqdn string = ca.outputs.fqdn
 output acrLoginServer string = acr.outputs.loginServer
+output inventorySyncJobPrincipalId string = js.outputs.principalId
+output inventorySyncJobName string = js.outputs.jobName

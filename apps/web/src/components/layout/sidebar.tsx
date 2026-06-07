@@ -9,6 +9,7 @@ import {
   AlertTriangle,
   Tags,
   Users,
+  Boxes,
   Plus,
   Shield,
   type LucideIcon,
@@ -18,7 +19,7 @@ import { cn } from '@/lib/utils';
 type NavItem = {
   href: string;
   label: string;
-  icon?: LucideIcon;
+  icon: LucideIcon;
   prefix: string;
 };
 
@@ -29,7 +30,7 @@ const items: NavItem[] = [
   { href: '/anomalies', label: 'Anomalías', icon: AlertTriangle, prefix: '/anomalies' },
   { href: '/tag-quality/overview', label: 'Analítica de Tags', icon: Tags, prefix: '/tag-quality' },
   { href: '/spending', label: 'Gasto por App', icon: Users, prefix: '/spending' },
-  { href: '/inventario', label: 'Inventario', prefix: '/inventario' },
+  { href: '/inventario', label: 'Inventario', icon: Boxes, prefix: '/inventario' },
 ];
 
 export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
@@ -49,11 +50,7 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
                 active && 'bg-accent font-medium',
               )}
             >
-              {Icon ? (
-                <Icon className="h-4 w-4" />
-              ) : (
-                <span className="inline-block h-4 w-4 shrink-0" aria-hidden="true" />
-              )}
+              <Icon className="h-4 w-4" />
               <span>{it.label}</span>
             </Link>
           );

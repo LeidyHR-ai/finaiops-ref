@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { XIcon } from 'lucide-react';
 import type { ContractKey } from '@/lib/tag-quality/contract-types';
@@ -20,32 +20,52 @@ interface DetectedTag {
   values_count: number;
 }
 
+type DetectedStatus = 'loading' | 'error' | 'ready';
+
 export function ContractWizard({ initialKeys = [] }: Props) {
   const router = useRouter();
   const [keys, setKeys] = useState<ContractKey[]>(initialKeys);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [detected, setDetected] = useState<DetectedTag[]>([]);
-  const [loadingDetected, setLoadingDetected] = useState(true);
+  // Sprint 6 (M25): state machine explícita reemplazando el boolean
+  // `loadingDetected`. Antes el `.catch` reseteaba a vacío y la UI mentía
+  // diciendo "No se detectaron etiquetas" cuando en realidad el fetch falló.
+  const [detectedStatus, setDetectedStatus] = useState<DetectedStatus>('loading');
+  const cancelledRef = useRef(false);
 
-  useEffect(() => {
-    let cancelled = false;
+  // `fetchDetected` no toca setDetectedStatus('loading') porque la sync
+  // setState dentro de un effect dispara react-hooks/set-state-in-effect.
+  // El initial state ya es 'loading'; el retry handler dispara setStatus
+  // desde un event handler, donde sí es válido.
+  const fetchDetected = useCallback(() => {
     fetch('/api/tag-contract/detected-tags')
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error(`HTTP ${res.status}`))))
       .then((data: { detected: DetectedTag[] }) => {
-        if (!cancelled) setDetected(data.detected ?? []);
+        if (cancelledRef.current) return;
+        setDetected(data.detected ?? []);
+        setDetectedStatus('ready');
       })
       .catch(() => {
-        // Silent fail: la lista es enriquecimiento, no bloquea el wizard.
-        if (!cancelled) setDetected([]);
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingDetected(false);
+        // La lista es enriquecimiento (el path manual sigue habilitado),
+        // pero ya NO es silent: el usuario ve "error" + Reintentar.
+        if (cancelledRef.current) return;
+        setDetectedStatus('error');
       });
-    return () => {
-      cancelled = true;
-    };
   }, []);
+
+  const retryDetected = useCallback(() => {
+    setDetectedStatus('loading');
+    fetchDetected();
+  }, [fetchDetected]);
+
+  useEffect(() => {
+    cancelledRef.current = false;
+    fetchDetected();
+    return () => {
+      cancelledRef.current = true;
+    };
+  }, [fetchDetected]);
 
   const usedKeyNames = new Set(keys.map((k) => k.name.trim().toLowerCase()).filter(Boolean));
 
@@ -192,8 +212,16 @@ export function ContractWizard({ initialKeys = [] }: Props) {
           para agregarla al contrato. Por defecto queda como &quot;Valores libres&quot; — ajuste si
           requiere valores cerrados.
         </p>
-        {loadingDetected ? (
-          <p className="text-muted-foreground mt-2 text-xs">Cargando…</p>
+        {detectedStatus === 'loading' ? (
+          <p className="text-muted-foreground mt-2 text-xs">Detectando etiquetas…</p>
+        ) : detectedStatus === 'error' ? (
+          <p className="text-muted-foreground mt-2 text-xs">
+            No pudimos detectar etiquetas.{' '}
+            <Button type="button" variant="link" size="xs" className="px-0" onClick={retryDetected}>
+              Reintentar
+            </Button>{' '}
+            o agregue etiquetas manualmente con <strong>+ Agregar etiqueta</strong>.
+          </p>
         ) : detected.length === 0 ? (
           <p className="text-muted-foreground mt-2 text-xs">
             No se detectaron etiquetas en los datos. Empiece desde cero con &quot;+ Agregar

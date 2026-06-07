@@ -1,7 +1,7 @@
 // apps/web/src/app/(dashboard)/tag-quality/coverage/_components/evolution-view.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { useQueryStates, parseAsString } from 'nuqs';
 import {
   LineChart,
@@ -79,6 +79,7 @@ export function EvolutionView({
     { shallow: false },
   );
 
+  // Sprint 3.3: hidden state para ToggleableLegend (click oculta/muestra serie).
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const toggle = (key: string) =>
     setHidden((prev) => {
@@ -87,6 +88,16 @@ export function EvolutionView({
       else next.add(key);
       return next;
     });
+
+  // Sprint 6 (M29): useTransition para que los toggles granularidad/rango/modo
+  // mantengan el render anterior visible y deshabiliten interacciones mientras
+  // el RSC roundtrip resuelve la nueva data.
+  const [isPending, startTransition] = useTransition();
+  const updateParams = (patch: Partial<typeof params>) => {
+    startTransition(() => {
+      void setParams(patch);
+    });
+  };
 
   const isPerSub = params.mode === 'per-sub';
 
@@ -120,7 +131,10 @@ export function EvolutionView({
 
   return (
     <div className="space-y-6">
-      <Card className="px-4">
+      <Card
+        className={`px-4 ${isPending ? 'pointer-events-none opacity-60' : ''}`}
+        aria-busy={isPending}
+      >
        <div className="flex flex-wrap gap-4">
         <div className="flex flex-col gap-1">
           <label className="text-muted-foreground text-xs font-medium">Granularidad</label>
@@ -137,7 +151,7 @@ export function EvolutionView({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setParams({ gran: g.value })}
+                  onClick={() => updateParams({ gran: g.value })}
                   className={`rounded px-2 py-1 text-xs ${isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
                 >
                   {g.label}
@@ -162,7 +176,7 @@ export function EvolutionView({
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  onClick={() => setParams({ range: r.value })}
+                  onClick={() => updateParams({ range: r.value })}
                   className={`rounded px-2 py-1 text-xs ${isActive ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
                 >
                   {r.label}
@@ -191,7 +205,7 @@ export function EvolutionView({
               type="button"
               role="tab"
               aria-selected={!isPerSub}
-              onClick={() => setParams({ mode: 'agg' })}
+              onClick={() => updateParams({ mode: 'agg' })}
               className={`rounded px-2 py-1 text-xs ${!isPerSub ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
             >
               Agregado
@@ -200,7 +214,7 @@ export function EvolutionView({
               type="button"
               role="tab"
               aria-selected={isPerSub}
-              onClick={() => setParams({ mode: 'per-sub' })}
+              onClick={() => updateParams({ mode: 'per-sub' })}
               className={`rounded px-2 py-1 text-xs ${isPerSub ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
             >
               Por sub
@@ -226,58 +240,71 @@ export function EvolutionView({
         </div>
       )}
 
-      <Card className="px-4">
-        <div className="h-72 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartRows} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
-              <YAxis
-                domain={[0, 100]}
-                tick={{ fontSize: 11 }}
-                tickFormatter={(v) => `${v}%`}
-              />
-              <Tooltip
-                content={(props) => (
-                  <ChartTooltip
-                    active={props.active}
-                    payload={props.payload}
-                    label={props.label}
-                    formatter={fmtTooltip}
-                  />
-                )}
-              />
-              {isPerSub && (
-                <Legend
+      {chartRows.length === 0 ? (
+        <Card className="px-4 py-8">
+          <div className="text-muted-foreground space-y-1 text-center text-sm">
+            <p className="font-medium">No hay datos para graficar</p>
+            <p className="text-xs">
+              {hasContract
+                ? 'El contrato vigente no tiene etiquetas requeridas con valores usables, o el rango seleccionado no tiene actividad. Ajuste granularidad o rango.'
+                : 'No hay actividad en el rango seleccionado para esta etiqueta. Ajuste granularidad o rango.'}
+            </p>
+          </div>
+        </Card>
+      ) : (
+        <Card className="px-4">
+          <div className="h-72 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={chartRows} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+                <YAxis
+                  domain={[0, 100]}
+                  tick={{ fontSize: 11 }}
+                  tickFormatter={(v) => `${v}%`}
+                />
+                <Tooltip
                   content={(props) => (
-                    <ToggleableLegend
+                    <ChartTooltip
+                      active={props.active}
                       payload={props.payload}
-                      hidden={hidden}
-                      onToggle={toggle}
+                      label={props.label}
+                      formatter={fmtTooltip}
                     />
                   )}
                 />
-              )}
-              {visibleSeries.map((s, idx) => {
-                const key = s.subId ?? 'agg';
-                return (
-                  <Line
-                    key={key}
-                    type="monotone"
-                    dataKey={key}
-                    name={s.subName ?? 'Cobertura'}
-                    hide={hidden.has(key)}
-                    stroke={LINE_COLORS[idx % LINE_COLORS.length]}
-                    dot={{ r: 3 }}
-                    activeDot={{ r: 5 }}
-                    connectNulls={false}
+                {isPerSub && (
+                  <Legend
+                    content={(props) => (
+                      <ToggleableLegend
+                        payload={props.payload}
+                        hidden={hidden}
+                        onToggle={toggle}
+                      />
+                    )}
                   />
-                );
-              })}
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
-      </Card>
+                )}
+                {visibleSeries.map((s, idx) => {
+                  const key = s.subId ?? 'agg';
+                  return (
+                    <Line
+                      key={key}
+                      type="monotone"
+                      dataKey={key}
+                      name={s.subName ?? 'Cobertura'}
+                      hide={hidden.has(key)}
+                      stroke={LINE_COLORS[idx % LINE_COLORS.length]}
+                      dot={{ r: 3 }}
+                      activeDot={{ r: 5 }}
+                      connectNulls={false}
+                    />
+                  );
+                })}
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        </Card>
+      )}
 
       {!isPerSub && result.kpisAgg && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

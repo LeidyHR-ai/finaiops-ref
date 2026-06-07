@@ -38,6 +38,16 @@ export function ByTagView({
 }: Props) {
   const contractFound = selectedKey ? byKey.find((k) => k.key === selectedKey) : null;
   const showNonContract = !!(selectedKey && !contractFound && nonContractMetric);
+  // Sprint 6 (B2): edge case — la URL trae `?key=foo` con una etiqueta que no
+  // está en el contrato vigente NI en el catálogo de detectadas del mes
+  // (getSingleKeyCoverage falló validación → nonContractMetric = null). Antes
+  // el detalle quedaba mudo; ahora el orphan-state lo explica.
+  const isOrphanKey = !!(selectedKey && !contractFound && !nonContractMetric);
+  // Sin contrato y orphan: la pill no tiene etiqueta resolvible — ocultarla
+  // evita gritar "0 cubierto / 0 sin cubrir" como si no hubiera gasto. Con
+  // contrato la pill ya muestra el agregado del contrato (ignora selectedKey),
+  // así que sigue válida.
+  const showPill = hasContract || !!(selectedKey && (contractFound || nonContractMetric));
 
   // Pill grande:
   // - Con contrato: SIEMPRE el agregado del contrato (gobernance), ignora selectedKey.
@@ -82,17 +92,19 @@ export function ByTagView({
 
   return (
     <div className="space-y-4">
-      <Card className="px-6">
-        <CoverageNumber
-          covered={pillCovered}
-          notCovered={pillNotCovered}
-          pct={pillPct}
-          currency={currency}
-          size="xl"
-          label={pillLabel}
-          helpText={pillHelp}
-        />
-      </Card>
+      {showPill && (
+        <Card className="px-6">
+          <CoverageNumber
+            covered={pillCovered}
+            notCovered={pillNotCovered}
+            pct={pillPct}
+            currency={currency}
+            size="xl"
+            label={pillLabel}
+            helpText={pillHelp}
+          />
+        </Card>
+      )}
 
       <div>
         <div className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
@@ -104,9 +116,21 @@ export function ByTagView({
         />
       </div>
 
+      {isOrphanKey && (
+        <Card className="px-4 py-6">
+          <p className="text-sm font-medium">
+            No tenemos datos para {selectedKey} este mes.
+          </p>
+          <p className="text-muted-foreground mt-1 text-xs">
+            La etiqueta no aparece en el contrato vigente ni en el catálogo de etiquetas
+            detectadas del mes. Verifique que el nombre esté bien escrito o seleccione otra de
+            la lista desplegable.
+          </p>
+        </Card>
+      )}
       {!selectedKey && (
         <p className="text-muted-foreground text-sm">
-          Seleccione una etiqueta del dropdown para ver detalle.
+          Seleccione una etiqueta de la lista desplegable para ver detalle.
         </p>
       )}
       {contractFound && <ContractCard m={contractFound} currency={currency} />}

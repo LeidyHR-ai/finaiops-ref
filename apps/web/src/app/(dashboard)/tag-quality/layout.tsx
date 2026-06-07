@@ -1,9 +1,7 @@
-import { listSubAccounts } from '@/lib/fabric/queries/dimensions';
 import { auth } from '@/lib/auth/config';
 import { getSessionTenantId } from '@/lib/config/tenant';
 import { getActiveContract } from '@/server/services/tag-contract';
 import { getTagQualityMetrics } from '@/server/services/tag-quality-metrics';
-import { SubFilterBar } from '@/components/tag-quality/sub-filter-bar';
 import { TagQualityTabsNav } from '@/components/tag-quality/tag-quality-tabs-nav';
 import { ContractStatusBadge } from '@/components/tag-quality/contract-status-badge';
 
@@ -32,15 +30,10 @@ export default async function TagQualityLayout({ children }: { children: React.R
     tenantId = null;
   }
 
-  const [rawSubs, contract, metrics] = await Promise.all([
-    listSubAccounts(),
+  const [contract, metrics] = await Promise.all([
     tenantId ? getActiveContract(tenantId) : Promise.resolve(null),
     tenantId ? getTagQualityMetrics(tenantId) : Promise.resolve(null),
   ]);
-  const subs = rawSubs.map((r) => ({
-    subAccountId: r.sub_account_id,
-    subAccountName: r.sub_account_name,
-  }));
   const hasWarnings = (metrics?.warnings.length ?? 0) > 0;
 
   return (
@@ -51,11 +44,8 @@ export default async function TagQualityLayout({ children }: { children: React.R
         </p>
         <ContractStatusBadge version={contract?.version ?? null} hasWarnings={hasWarnings} />
       </div>
-      <div className="flex items-end justify-between gap-4 border-b">
+      <div className="border-b">
         <TagQualityTabsNav hasWarnings={hasWarnings} />
-        <div className="pb-2">
-          <SubFilterBar subs={subs} />
-        </div>
       </div>
       {children}
     </div>

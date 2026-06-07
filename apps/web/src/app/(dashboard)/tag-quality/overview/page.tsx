@@ -17,6 +17,7 @@ import {
 import { HeroStrip } from '@/components/tag-quality/hero-strip';
 import { ContractWarningBanner } from '@/components/tag-quality/contract-warning-banner';
 import { QuickWinsTable } from '@/components/tag-quality/quick-wins-table';
+import { SubFilterBar } from '@/components/tag-quality/sub-filter-bar';
 import { DataFreshnessBadge } from '@/components/layout/data-freshness-badge';
 
 interface PageProps {
@@ -85,9 +86,17 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
   return (
     <div className="space-y-6">
       <header>
-        <div className="flex items-baseline justify-between gap-4">
+        <div className="flex items-end justify-between gap-4">
           <h1 className="text-2xl font-semibold tracking-tight">Resumen</h1>
-          <DataFreshnessBadge text={freshnessText} />
+          <div className="flex items-end gap-4">
+            <SubFilterBar
+              subs={rawSubs.map((r) => ({
+                subAccountId: r.sub_account_id,
+                subAccountName: r.sub_account_name,
+              }))}
+            />
+            <DataFreshnessBadge text={freshnessText} />
+          </div>
         </div>
       </header>
 

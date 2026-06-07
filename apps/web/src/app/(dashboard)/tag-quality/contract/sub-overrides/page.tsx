@@ -32,19 +32,26 @@ export default async function TagQualitySubOverridesPage() {
 
   return (
     <div className="space-y-6">
-      <Card className="p-4">
-        <h3 className="mb-2 text-sm font-medium">Crear excepción por suscripción</h3>
-        <p className="text-muted-foreground mb-3 text-xs">
-          Solo se permiten excepciones sobre keys del contrato global — la sub no puede inventar
-          keys distintas.
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">Excepciones por suscripción</h1>
+        <p className="text-muted-foreground text-sm">
+          Cada suscripción puede declarar exceptuada una etiqueta del contrato global cuando aplica.
+          No puede inventar etiquetas distintas — solo eximir.
+        </p>
+      </header>
+
+      <Card className="px-4">
+        <h2 className="text-sm font-medium">Crear excepción</h2>
+        <p className="text-muted-foreground mt-1 mb-3 text-xs">
+          Solo se permiten excepciones sobre etiquetas del contrato global.
         </p>
         <SubOverrideForm contract={contract} subs={subs} />
       </Card>
 
       {contract.subOverrides.length > 0 && (
-        <Card className="p-4">
-          <h4 className="mb-3 text-sm font-medium">Excepciones activas</h4>
-          <ul className="space-y-1 text-sm">
+        <Card className="px-4">
+          <h2 className="text-sm font-medium">Excepciones activas</h2>
+          <ul className="mt-3 space-y-1 text-sm">
             {contract.subOverrides.map((o, i) => (
               <li key={i}>
                 <strong>{subAccountName(o.subAccountId)}</strong>: <code>{o.keyName}</code>{' '}

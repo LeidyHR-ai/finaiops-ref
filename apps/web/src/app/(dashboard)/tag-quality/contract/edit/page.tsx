@@ -11,13 +11,15 @@ export default async function TagQualityContractEditPage() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-base font-medium">
-        {existing ? 'Reabrir contrato' : 'Firmar contrato inicial'}
-      </h2>
-      <p className="text-muted-foreground text-sm">
-        Defina qué keys son canónicas, sus valores aprobados y si son requeridas. Al firmar, se
-        genera una nueva versión del contrato.
-      </p>
+      <header className="space-y-2">
+        <h1 className="text-2xl font-semibold tracking-tight">
+          {existing ? 'Reabrir contrato' : 'Firmar contrato inicial'}
+        </h1>
+        <p className="text-muted-foreground text-sm">
+          Defina qué etiquetas son canónicas, sus valores aprobados y si son requeridas. Al firmar,
+          se genera una nueva versión del contrato.
+        </p>
+      </header>
       <ContractWizard initialKeys={existing?.keys} />
     </div>
   );

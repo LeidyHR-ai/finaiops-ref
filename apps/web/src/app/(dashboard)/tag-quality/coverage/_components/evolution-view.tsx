@@ -1,6 +1,7 @@
 // apps/web/src/app/(dashboard)/tag-quality/coverage/_components/evolution-view.tsx
 'use client';
 
+import { useState } from 'react';
 import { useQueryStates, parseAsString } from 'nuqs';
 import {
   LineChart,
@@ -13,6 +14,8 @@ import {
   ResponsiveContainer,
 } from 'recharts';
 import { Card } from '@/components/ui/card';
+import { ChartTooltip } from '@/components/charts/chart-tooltip';
+import { ToggleableLegend } from '@/components/charts/toggleable-legend';
 import { CoverageKeyDropdown } from '@/components/tag-quality/coverage-key-dropdown';
 import type { EvolutionResult } from '@/server/services/tag-quality-evolution';
 
@@ -76,6 +79,15 @@ export function EvolutionView({
     { shallow: false },
   );
 
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const toggle = (key: string) =>
+    setHidden((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+
   const isPerSub = params.mode === 'per-sub';
 
   // Filtra el sentinel `__empty__` que devuelve el service cuando el contrato
@@ -102,6 +114,9 @@ export function EvolutionView({
       return row;
     });
   })();
+
+  const fmtTooltip = (v: number) =>
+    Number.isFinite(v) ? `${Math.round(v)}%` : '—';
 
   return (
     <div className="space-y-6">
@@ -215,15 +230,34 @@ export function EvolutionView({
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartRows} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis dataKey="label" className="text-xs" />
-              <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} className="text-xs" />
-              <Tooltip
-                formatter={(value: unknown) =>
-                  value === null || value === undefined ? '—' : `${Math.round(Number(value))}%`
-                }
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+              <XAxis dataKey="label" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+              <YAxis
+                domain={[0, 100]}
+                tick={{ fontSize: 11 }}
+                tickFormatter={(v) => `${v}%`}
               />
-              {isPerSub && <Legend />}
+              <Tooltip
+                content={(props) => (
+                  <ChartTooltip
+                    active={props.active}
+                    payload={props.payload}
+                    label={props.label}
+                    formatter={fmtTooltip}
+                  />
+                )}
+              />
+              {isPerSub && (
+                <Legend
+                  content={(props) => (
+                    <ToggleableLegend
+                      payload={props.payload}
+                      hidden={hidden}
+                      onToggle={toggle}
+                    />
+                  )}
+                />
+              )}
               {visibleSeries.map((s, idx) => {
                 const key = s.subId ?? 'agg';
                 return (
@@ -232,6 +266,7 @@ export function EvolutionView({
                     type="monotone"
                     dataKey={key}
                     name={s.subName ?? 'Cobertura'}
+                    hide={hidden.has(key)}
                     stroke={LINE_COLORS[idx % LINE_COLORS.length]}
                     dot={{ r: 3 }}
                     activeDot={{ r: 5 }}

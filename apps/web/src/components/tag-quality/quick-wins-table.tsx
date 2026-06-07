@@ -21,7 +21,7 @@ function fmtCurrency(n: number, currency: string): string {
 
 export function QuickWinsTable({ rows, currency = 'USD' }: Props) {
   return (
-    <Card className="ring-foreground/10 p-4 ring-1">
+    <Card className="px-4">
       <h3 className="text-sm font-medium">
         Categorías para mejorar — top 5 sin las keys requeridas
       </h3>

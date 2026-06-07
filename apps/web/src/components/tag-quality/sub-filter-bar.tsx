@@ -19,13 +19,13 @@ export function SubFilterBar({ subs }: Props) {
   return (
     <div className="flex flex-col">
       <label htmlFor="sub-filter-global" className="text-muted-foreground text-xs">
-        Subscription
+        Suscripción
       </label>
       <select
         id="sub-filter-global"
         value={sub}
         onChange={(e) => setState({ sub: e.target.value })}
-        className="h-8 rounded-lg border px-2 text-sm"
+        className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-8 rounded-lg border bg-transparent px-2 text-sm transition-colors outline-none focus-visible:ring-3"
       >
         <option value="">Todas</option>
         {subs.map((s) => (

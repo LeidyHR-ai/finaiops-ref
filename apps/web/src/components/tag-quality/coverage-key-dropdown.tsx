@@ -58,7 +58,7 @@ export function CoverageKeyDropdown({ contractKeys, defaultSelected }: Props) {
         id="coverage-key"
         value={key}
         onChange={(e) => setState({ key: e.target.value })}
-        className="h-8 rounded-lg border px-2 text-sm"
+        className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-8 rounded-lg border bg-transparent px-2 text-sm transition-colors outline-none focus-visible:ring-3"
       >
         {hasContract && <option value="">Cobertura del contrato (agregado)</option>}
         {canonicalDetected.length > 0 && (

@@ -12,6 +12,7 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts';
+import { Card } from '@/components/ui/card';
 import { CoverageKeyDropdown } from '@/components/tag-quality/coverage-key-dropdown';
 import type { EvolutionResult } from '@/server/services/tag-quality-evolution';
 
@@ -104,7 +105,8 @@ export function EvolutionView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap gap-4 rounded-xl border bg-card p-4">
+      <Card className="px-4">
+       <div className="flex flex-wrap gap-4">
         <div className="flex flex-col gap-1">
           <label className="text-muted-foreground text-xs font-medium">Granularidad</label>
           <div
@@ -190,7 +192,8 @@ export function EvolutionView({
             </button>
           </div>
         </div>
-      </div>
+       </div>
+      </Card>
 
       {subFilterIgnored && (
         <p className="text-muted-foreground text-xs italic">
@@ -208,7 +211,7 @@ export function EvolutionView({
         </div>
       )}
 
-      <div className="rounded-xl border bg-card p-4">
+      <Card className="px-4">
         <div className="h-72 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartRows} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
@@ -239,27 +242,33 @@ export function EvolutionView({
             </LineChart>
           </ResponsiveContainer>
         </div>
-      </div>
+      </Card>
 
       {!isPerSub && result.kpisAgg && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border bg-card p-4">
-            <p className="text-muted-foreground text-xs">Cobertura actual</p>
-            <p className="mt-1 text-2xl font-semibold">{fmtPct(result.kpisAgg.current)}</p>
-          </div>
-          <div className="rounded-xl border bg-card p-4">
-            <p className="text-muted-foreground text-xs">vs período anterior</p>
-            <p className="mt-1 text-2xl font-semibold">{fmtPp(result.kpisAgg.vsPrevious)}</p>
-          </div>
-          <div className="rounded-xl border bg-card p-4">
-            <p className="text-muted-foreground text-xs">vs inicio del rango</p>
-            <p className="mt-1 text-2xl font-semibold">{fmtPp(result.kpisAgg.vsRangeStart)}</p>
-          </div>
+          <Card className="px-4">
+            <div>
+              <p className="text-muted-foreground text-xs">Cobertura actual</p>
+              <p className="mt-1 text-2xl font-semibold">{fmtPct(result.kpisAgg.current)}</p>
+            </div>
+          </Card>
+          <Card className="px-4">
+            <div>
+              <p className="text-muted-foreground text-xs">vs período anterior</p>
+              <p className="mt-1 text-2xl font-semibold">{fmtPp(result.kpisAgg.vsPrevious)}</p>
+            </div>
+          </Card>
+          <Card className="px-4">
+            <div>
+              <p className="text-muted-foreground text-xs">vs inicio del rango</p>
+              <p className="mt-1 text-2xl font-semibold">{fmtPp(result.kpisAgg.vsRangeStart)}</p>
+            </div>
+          </Card>
         </div>
       )}
 
       {isPerSub && result.kpisPerSub && (
-        <div className="rounded-xl border bg-card">
+        <Card className="p-0">
           <table className="w-full text-sm">
             <thead className="text-muted-foreground border-b text-xs">
               <tr>
@@ -280,7 +289,7 @@ export function EvolutionView({
               ))}
             </tbody>
           </table>
-        </div>
+        </Card>
       )}
     </div>
   );

@@ -36,11 +36,16 @@ function pivotToStacked(
   return Array.from(map.values()).sort((a, b) => String(a.period).localeCompare(String(b.period)));
 }
 
-// Trunca a topN categorías por costo TOTAL y agrupa el resto en "Otros".
+// Trunca a topN categorías por costo TOTAL y agrupa el resto en "Otras categorías".
 // Antes truncábamos a 8 por orden de aparición temporal y nunca sumábamos el
 // resto → el chart, que renderiza solo las series listadas en `categories`,
 // perdía el costo de la cola y los totales diarios cambiaban según `stackBy`
 // (Service Name 50+ cats → totales ~½ vs Region 5 cats → totales fieles).
+//
+// Label "Otras categorías" (no "Otros") porque Azure FOCUS tiene su propio
+// ServiceCategory='Other' cuando el servicio no cae en Compute/Storage/etc.
+// Si nuestro bucket se llama "Otros", el chart muestra los dos lado a lado
+// y el usuario no entiende qué es qué. Caso reportado por usuario 2026-06-07.
 function capTopByCost(
   rows: Array<{ period: string; category: string; total: number }>,
   topN: number,
@@ -61,8 +66,9 @@ function capTopByCost(
     if (topSet.has(r.category)) next.push(r);
     else otrosByPeriod.set(r.period, (otrosByPeriod.get(r.period) ?? 0) + r.total);
   }
-  for (const [period, total] of otrosByPeriod) next.push({ period, category: 'Otros', total });
-  return { rows: next, categories: [...top, 'Otros'] };
+  for (const [period, total] of otrosByPeriod)
+    next.push({ period, category: 'Otras categorías', total });
+  return { rows: next, categories: [...top, 'Otras categorías'] };
 }
 
 // Cutoff = hace 35 días en hora del tenant. Marca dónde termina la retención

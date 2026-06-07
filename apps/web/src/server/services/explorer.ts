@@ -543,8 +543,11 @@ export function capTopCategories(
       otrosByPeriod.set(r.period, (otrosByPeriod.get(r.period) ?? 0) + r.total);
     }
   }
+  // Label "Otras categorías" — NO "Otros" — porque Azure FOCUS tiene su
+  // propio ServiceCategory='Other'. Si nuestro bucket se llama "Otros",
+  // el chart muestra los dos lado a lado en la leyenda y confunde.
   for (const [period, total] of otrosByPeriod) {
-    nextRows.push({ period, category: 'Otros', total });
+    nextRows.push({ period, category: 'Otras categorías', total });
   }
-  return { rows: nextRows, categories: [...top, 'Otros'] };
+  return { rows: nextRows, categories: [...top, 'Otras categorías'] };
 }

@@ -52,9 +52,9 @@ describe('getTrendSeries daily query contract', () => {
   });
 
   // Regression: el chart renderiza una serie por nombre en `categories`. Si
-  // `categories` se truncaba a 8 sin agrupar el resto en "Otros", los stacks
-  // con muchas categorías (Service Name 50+) perdían el costo de la cola y el
-  // total diario visible variaba según `stackBy`. Para los 5 stacks con la
+  // `categories` se truncaba a 8 sin agrupar el resto en "Otras categorías", los
+  // stacks con muchas categorías (Service Name 50+) perdían el costo de la cola
+  // y el total diario visible variaba según `stackBy`. Para los 5 stacks con la
   // misma data, la suma de las series renderizadas debe coincidir.
   it.each([
     'service_category',
@@ -75,7 +75,7 @@ describe('getTrendSeries daily query contract', () => {
       const { rows, categories } = await getTrendSeries(baseFilters, 'day', stackBy);
 
       expect(rows).toHaveLength(1);
-      expect(categories).toContain('Otros');
+      expect(categories).toContain('Otras categorías');
       expect(categories).toHaveLength(9);
       const dayRow = rows[0]!;
       const sum = categories.reduce((s, c) => s + Number(dayRow[c] ?? 0), 0);

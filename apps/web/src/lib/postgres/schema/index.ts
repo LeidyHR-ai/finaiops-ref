@@ -6,3 +6,4 @@ export * from './tag-quality';
 export * from './filters';
 export * from './audit';
 export * from './allowed-users';
+export * from './inventory';

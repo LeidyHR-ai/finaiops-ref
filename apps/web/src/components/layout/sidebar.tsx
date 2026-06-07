@@ -11,16 +11,25 @@ import {
   Users,
   Plus,
   Shield,
+  type LucideIcon,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
-const items = [
+type NavItem = {
+  href: string;
+  label: string;
+  icon?: LucideIcon;
+  prefix: string;
+};
+
+const items: NavItem[] = [
   { href: '/overview', label: 'Resumen', icon: BarChart3, prefix: '/overview' },
   { href: '/explorer', label: 'Explorador', icon: Compass, prefix: '/explorer' },
   { href: '/trends', label: 'Tendencias', icon: TrendingUp, prefix: '/trends' },
   { href: '/anomalies', label: 'Anomalías', icon: AlertTriangle, prefix: '/anomalies' },
   { href: '/tag-quality/overview', label: 'Analítica de Tags', icon: Tags, prefix: '/tag-quality' },
   { href: '/spending', label: 'Gasto por App', icon: Users, prefix: '/spending' },
+  { href: '/inventario', label: 'Inventario', prefix: '/inventario' },
 ];
 
 export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
@@ -40,7 +49,11 @@ export function Sidebar({ isAdmin = false }: { isAdmin?: boolean }) {
                 active && 'bg-accent font-medium',
               )}
             >
-              <Icon className="h-4 w-4" />
+              {Icon ? (
+                <Icon className="h-4 w-4" />
+              ) : (
+                <span className="inline-block h-4 w-4 shrink-0" aria-hidden="true" />
+              )}
               <span>{it.label}</span>
             </Link>
           );

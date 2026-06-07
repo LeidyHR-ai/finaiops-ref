@@ -57,6 +57,13 @@
       "when": 1780709879388,
       "tag": "0007_freezing_red_hulk",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1780844495073,
+      "tag": "0008_regular_the_executioner",
+      "breakpoints": true
     }
   ]
 }

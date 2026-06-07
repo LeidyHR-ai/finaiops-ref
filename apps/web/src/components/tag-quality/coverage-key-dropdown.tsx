@@ -52,7 +52,7 @@ export function CoverageKeyDropdown({ contractKeys, defaultSelected }: Props) {
   return (
     <div className="flex flex-col">
       <label htmlFor="coverage-key" className="text-muted-foreground text-xs">
-        Tag clave
+        Etiqueta
       </label>
       <select
         id="coverage-key"

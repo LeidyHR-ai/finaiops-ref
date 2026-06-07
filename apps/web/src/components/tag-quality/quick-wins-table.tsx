@@ -23,10 +23,10 @@ export function QuickWinsTable({ rows, currency = 'USD' }: Props) {
   return (
     <Card className="px-4">
       <h3 className="text-sm font-medium">
-        Categorías para mejorar — top 5 sin las keys requeridas
+        Categorías para mejorar — top 5 sin las etiquetas requeridas
       </h3>
       <p className="text-muted-foreground mt-1 text-xs">
-        Top 5 categorías Azure con más costo sin las keys requeridas del contrato.
+        Top 5 categorías Azure con más costo sin las etiquetas requeridas del contrato.
       </p>
       {rows.length === 0 ? (
         <p className="text-muted-foreground mt-3 text-sm">

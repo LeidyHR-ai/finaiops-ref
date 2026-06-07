@@ -72,8 +72,8 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
           {view === 'evolution'
             ? 'Cómo evoluciona la cobertura en el tiempo.'
             : hasContract
-              ? 'Explore la cobertura del contrato y haga drill-down por key.'
-              : 'Explore qué porcentaje del costo tiene cada key.'}
+              ? 'Explore la cobertura del contrato y vea el detalle por etiqueta.'
+              : 'Explore qué porcentaje del costo tiene cada etiqueta.'}
         </p>
       </header>
 
@@ -83,8 +83,8 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900/40 dark:bg-amber-950/30">
           <p className="font-medium">Firme el contrato para habilitar métricas estratégicas.</p>
           <p className="text-muted-foreground mt-1 text-xs">
-            Por ahora se muestra cobertura por la key con más costo detectada en los datos del
-            tenant. Es un proxy exploratorio.{' '}
+            Por ahora se muestra cobertura por la etiqueta con más costo detectada en los datos
+            del tenant. Es un proxy exploratorio.{' '}
             <Link
               href="/tag-quality/contract/edit"
               className="text-primary underline-offset-4 hover:underline"
@@ -99,7 +99,7 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
         <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900/40 dark:bg-amber-950/30">
           <p className="font-medium">Firme el contrato para medir la evolución del contrato.</p>
           <p className="text-muted-foreground mt-1 text-xs">
-            Mientras tanto, se muestra la evolución de la key con más costo:{' '}
+            Mientras tanto, se muestra la evolución de la etiqueta con más costo:{' '}
             <span className="font-mono">{metrics.defaultExplorerKey ?? '—'}</span>.{' '}
             <Link
               href="/tag-quality/contract/edit"

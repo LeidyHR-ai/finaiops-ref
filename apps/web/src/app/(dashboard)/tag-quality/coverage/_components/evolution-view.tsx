@@ -79,7 +79,7 @@ export function EvolutionView({
   const isPerSub = params.mode === 'per-sub';
 
   // Filtra el sentinel `__empty__` que devuelve el service cuando el contrato
-  // no tiene keys requeridas con values usables. No tiene representación útil
+  // no tiene etiquetas requeridas con valores usables. No tiene representación útil
   // en el gráfico.
   const visibleSeries = result.series.filter((s) => s.subId !== '__empty__');
 
@@ -158,7 +158,7 @@ export function EvolutionView({
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs font-medium">Key</label>
+          <label className="text-muted-foreground text-xs font-medium">Etiqueta</label>
           <CoverageKeyDropdown
             contractKeys={contractKeyNames}
             defaultSelected={defaultExplorerKey ?? undefined}

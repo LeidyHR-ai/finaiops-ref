@@ -9,7 +9,7 @@
  *
  * Centraliza el patrón "$ cubierto · $ sin cubrir · %" que se repite en
  * /overview HeroStrip (Wave 2), /coverage Explorer pill grande (M15), y
- * cards de drill-down ContractCard/NonContractCard (M16).
+ * cards de detalle por etiqueta ContractCard/NonContractCard (M16).
  *
  * Reglas DESIGN.md cumplidas:
  *  - tabular-nums en cifras (Regla del Cifrado Tabular)
@@ -31,7 +31,7 @@ interface CoverageNumberProps {
   currency: string;
   /** Tamaño de la cifra primaria.
    *  - 'xl' = pill grande (text-3xl, equivalente a HeroStrip variant='contract')
-   *  - 'lg' = drill-down cards (text-xl, secundaria de surface)
+   *  - 'lg' = cards de detalle (text-xl, secundaria de surface)
    *  - 'md' = inline / footer (text-base, para densidad alta) */
   size?: 'xl' | 'lg' | 'md';
   /** Eyebrow uppercase muted. Convención: TÍTULO EN MAYÚSCULAS. */

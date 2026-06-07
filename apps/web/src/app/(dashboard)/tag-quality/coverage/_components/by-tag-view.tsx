@@ -41,13 +41,13 @@ export function ByTagView({
 
   // Pill grande:
   // - Con contrato: SIEMPRE el agregado del contrato (gobernance), ignora selectedKey.
-  //   El drill-down se ve abajo, no reemplaza la pill (hotfix 2.7.1 + Wave 2).
-  // - Sin contrato: la key explorada (contractFound o nonContractMetric) es lo
+  //   El detalle por etiqueta se ve abajo, no reemplaza la pill (hotfix 2.7.1 + Wave 2).
+  // - Sin contrato: la etiqueta explorada (contractFound o nonContractMetric) es lo
   //   único que tiene sentido — no hay agregado.
   const pillLabel = hasContract
     ? 'Cobertura del contrato'
     : selectedKey
-      ? `Cobertura de ${selectedKey}`
+      ? `Cobertura de la etiqueta ${selectedKey}`
       : 'Cobertura';
 
   const pillCovered = hasContract
@@ -77,8 +77,8 @@ export function ByTagView({
   const pillHelp = hasContract
     ? 'Cifras del mes vigente bajo gobierno del contrato firmado.'
     : selectedKey
-      ? `Si se ancla ${selectedKey} en el contrato, así quedaría la cobertura este mes.`
-      : 'Seleccione una key para ver su cobertura.';
+      ? `Si se ancla la etiqueta ${selectedKey} en el contrato, así quedaría la cobertura este mes.`
+      : 'Seleccione una etiqueta para ver su cobertura.';
 
   return (
     <div className="space-y-4">
@@ -106,7 +106,7 @@ export function ByTagView({
 
       {!selectedKey && (
         <p className="text-muted-foreground text-sm">
-          Seleccione una key del dropdown para ver detalle.
+          Seleccione una etiqueta del dropdown para ver detalle.
         </p>
       )}
       {contractFound && <ContractCard m={contractFound} currency={currency} />}
@@ -140,8 +140,8 @@ function ContractCard({ m, currency }: { m: MetricsByKey; currency: string }) {
           size="lg"
           helpText={
             m.isRequired
-              ? 'Cobertura-key: $ del mes con tag presente vs $ sin tag presente.'
-              : 'Key opcional — no contabiliza contra el gobierno del contrato.'
+              ? 'Cobertura por etiqueta: $ del mes con la etiqueta presente vs $ sin la etiqueta presente.'
+              : 'Etiqueta opcional — no contabiliza contra el gobierno del contrato.'
           }
         />
       </div>
@@ -176,7 +176,7 @@ function NonContractCard({
           pct={m.cobertura * 100}
           currency={currency}
           size="lg"
-          helpText={`Cobertura-key: $ con tag ${m.key} presente vs $ sin esa tag.`}
+          helpText={`Cobertura por etiqueta: $ con ${m.key} presente vs $ sin ${m.key}.`}
         />
       </div>
     </Card>

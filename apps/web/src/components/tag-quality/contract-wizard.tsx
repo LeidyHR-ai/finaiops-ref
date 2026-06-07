@@ -120,10 +120,13 @@ export function ContractWizard({ initialKeys = [] }: Props) {
     for (const k of keys) {
       const name = k.name.trim();
       if (!name) {
-        return { ok: false, error: 'Cada key necesita un nombre (no puede quedar vacío).' };
+        return { ok: false, error: 'Cada etiqueta necesita un nombre (no puede quedar vacío).' };
       }
       if (names.has(name)) {
-        return { ok: false, error: `La key "${name}" aparece más de una vez en el contrato.` };
+        return {
+          ok: false,
+          error: `La etiqueta "${name}" aparece más de una vez en el contrato.`,
+        };
       }
       names.add(name);
       const isOpenSet = k.values[0]?.isOpenSet ?? false;
@@ -137,7 +140,7 @@ export function ContractWizard({ initialKeys = [] }: Props) {
         if (realValues.length === 0) {
           return {
             ok: false,
-            error: `La key "${name}" no tiene valores: marque "Valores libres" o escriba al menos un valor canónico.`,
+            error: `La etiqueta "${name}" no tiene valores: marque "Valores libres" o escriba al menos un valor canónico.`,
           };
         }
         cleaned.push({ name, isRequired: k.isRequired, values: realValues });
@@ -185,7 +188,7 @@ export function ContractWizard({ initialKeys = [] }: Props) {
       <Card size="sm" className="bg-muted/40 px-3">
         <h4 className="text-sm font-medium">Tags detectados en los datos del tenant</h4>
         <p className="text-muted-foreground mt-1 text-xs">
-          Estas tag keys ya aparecen en el workspace de Fabric (últimos 90 días). Haga clic en una
+          Estas etiquetas ya aparecen en el workspace de Fabric (últimos 90 días). Haga clic en una
           para agregarla al contrato. Por defecto queda como &quot;Valores libres&quot; — ajuste si
           requiere valores cerrados.
         </p>
@@ -193,8 +196,8 @@ export function ContractWizard({ initialKeys = [] }: Props) {
           <p className="text-muted-foreground mt-2 text-xs">Cargando…</p>
         ) : detected.length === 0 ? (
           <p className="text-muted-foreground mt-2 text-xs">
-            No se detectaron tag keys en los datos. Empiece desde cero con &quot;+ Agregar
-            key&quot;.
+            No se detectaron etiquetas en los datos. Empiece desde cero con &quot;+ Agregar
+            etiqueta&quot;.
           </p>
         ) : (
           <ul className="mt-3 space-y-1.5 text-xs">
@@ -228,10 +231,10 @@ export function ContractWizard({ initialKeys = [] }: Props) {
           <div className="flex items-center gap-3">
             <Input
               className="flex-1 font-mono"
-              placeholder="Nombre de la key (ej. Application_Service)"
+              placeholder="Nombre de la etiqueta (ej. Application_Service)"
               value={k.name}
               onChange={(e) => updateKeyName(idx, e.target.value)}
-              aria-label={`Nombre de la key ${idx + 1}`}
+              aria-label={`Nombre de la etiqueta ${idx + 1}`}
             />
             <Label className="cursor-pointer text-xs whitespace-nowrap">
               <Checkbox checked={k.isRequired} onCheckedChange={() => toggleRequired(idx)} />
@@ -241,7 +244,7 @@ export function ContractWizard({ initialKeys = [] }: Props) {
               type="button"
               variant="ghost"
               size="icon-sm"
-              aria-label={`Quitar la key ${k.name || idx + 1}`}
+              aria-label={`Quitar la etiqueta ${k.name || idx + 1}`}
               onClick={() => removeKey(idx)}
             >
               <XIcon />
@@ -263,7 +266,7 @@ export function ContractWizard({ initialKeys = [] }: Props) {
                     placeholder="valor canónico"
                     value={v.name ?? ''}
                     onChange={(e) => updateValueAt(idx, vIdx, e.target.value)}
-                    aria-label={`Valor canónico ${vIdx + 1} de ${k.name || `key ${idx + 1}`}`}
+                    aria-label={`Valor canónico ${vIdx + 1} de ${k.name || `etiqueta ${idx + 1}`}`}
                   />
                 ))}
                 <Button
@@ -282,7 +285,7 @@ export function ContractWizard({ initialKeys = [] }: Props) {
       ))}
 
       <Button type="button" variant="outline" size="sm" onClick={addKey}>
-        + Agregar key
+        + Agregar etiqueta
       </Button>
 
       {error && (

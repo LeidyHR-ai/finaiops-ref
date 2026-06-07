@@ -104,7 +104,7 @@ describe('ByTagView — pill grande siempre es el agregado del contrato cuando h
     expect(pill.primary).toBe('$420');
     expect(pill.secondary).toContain('42%');
     // El drill-down con el % de Owner (75%) está abajo en la ContractCard, no en la pill grande.
-    expect(screen.queryByText('Cobertura de Owner')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cobertura de la etiqueta Owner')).not.toBeInTheDocument();
   });
 
   it('selección de key fuera del contrato → pill SIGUE siendo el agregado del contrato', () => {
@@ -126,7 +126,7 @@ describe('ByTagView — pill grande siempre es el agregado del contrato cuando h
     const pill = readBigPill('Cobertura del contrato');
     expect(pill.primary).toBe('$420');
     expect(pill.secondary).toContain('42%');
-    expect(screen.queryByText('Cobertura de env')).not.toBeInTheDocument();
+    expect(screen.queryByText('Cobertura de la etiqueta env')).not.toBeInTheDocument();
   });
 
   it('sin contrato + key seleccionada → pill muestra esa key (no hay agregado de contrato a mostrar)', () => {
@@ -144,7 +144,7 @@ describe('ByTagView — pill grande siempre es el agregado del contrato cuando h
       />,
     );
 
-    const pill = readBigPill('Cobertura de env');
+    const pill = readBigPill('Cobertura de la etiqueta env');
     expect(pill.primary).toBe('$1,000');
     expect(pill.secondary).toContain('$1,000');
     expect(pill.secondary).toContain('50%');

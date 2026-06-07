@@ -61,7 +61,7 @@ export function SubOverrideForm({ contract, subs }: Props) {
   if (requiredKeys.length === 0) {
     return (
       <p className="text-muted-foreground text-sm">
-        El contrato vigente no tiene keys requeridas — no hay nada que exceptuar.
+        El contrato vigente no tiene etiquetas requeridas — no hay nada que exceptuar.
       </p>
     );
   }

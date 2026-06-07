@@ -83,8 +83,13 @@ export default async function TagQualityContractPage({ searchParams }: PageProps
   const eyebrowBase = 'GOBIERNO DEL CONTRATO';
   const eyebrow = subName ? `${eyebrowBase} — ${subName}` : eyebrowBase;
 
-  // Mapa key → costMonth para la columna "$ del mes con tag presente"
+  // Mapa key → costMonth para la columna "$ del mes con esa etiqueta presente"
   const costByKey = new Map(metrics.byKey.map((k) => [k.key, k.costMonth]));
+  // Mapa subAccountId → subAccountName para mostrar nombres legibles en
+  // la lista de excepciones (M48). El GUID queda accesible via title="" para
+  // debugging técnico de quien tenga que cruzar contra Azure Portal.
+  const subNameById = new Map(rawSubs.map((s) => [s.sub_account_id, s.sub_account_name]));
+  const subDisplay = (id: string) => subNameById.get(id) ?? id;
 
   return (
     <div className="space-y-6">
@@ -126,14 +131,14 @@ export default async function TagQualityContractPage({ searchParams }: PageProps
       />
 
       <Card className="px-4">
-        <h2 className="text-sm font-medium">Keys canónicas — qué pide el contrato</h2>
+        <h2 className="text-sm font-medium">Etiquetas canónicas — qué pide el contrato</h2>
         <table className="mt-3 w-full text-sm">
           <thead>
             <tr className="border-foreground/10 text-muted-foreground border-b text-xs tracking-wide uppercase">
-              <th className="py-2 text-left font-medium">Key</th>
+              <th className="py-2 text-left font-medium">Etiqueta</th>
               <th className="py-2 text-left font-medium">Requerida</th>
-              <th className="py-2 text-left font-medium">Values aceptados</th>
-              <th className="py-2 text-right font-medium">$ del mes con tag presente</th>
+              <th className="py-2 text-left font-medium">Valores aceptados</th>
+              <th className="py-2 text-right font-medium">$ del mes con esa etiqueta presente</th>
             </tr>
           </thead>
           <tbody>
@@ -149,7 +154,7 @@ export default async function TagQualityContractPage({ searchParams }: PageProps
                   <td className="py-2 text-xs">
                     {labels.length === 0 ? (
                       <span className="text-amber-700 dark:text-amber-300">
-                        (sin values — reabrir contrato)
+                        (sin valores — reabrir contrato)
                       </span>
                     ) : (
                       labels.join(', ')
@@ -167,13 +172,15 @@ export default async function TagQualityContractPage({ searchParams }: PageProps
 
       {contract.subOverrides.length > 0 && (
         <Card className="px-4">
-          <h2 className="text-sm font-medium">Excepciones por subscripción</h2>
+          <h2 className="text-sm font-medium">Excepciones por suscripción</h2>
           <ul className="mt-3 space-y-2 text-sm">
             {contract.subOverrides.map((o, i) => (
-              // M48 (GUID raw) y M49 (prosa → tabla densa) quedan en backlog
-              // Sprint 4 per spec anti-goals. NO se resuelven en Wave 2.
+              // M48 cerrado en Sprint 4: mostramos nombre de sub legible vía
+              // subDisplay() con el GUID accesible en title="" para debugging.
+              // M49 (prosa <li> → tabla densa) sigue en backlog Sprint 4+.
               <li key={i}>
-                <strong>{o.subAccountId}</strong>: <code>{o.keyName}</code> exceptuada
+                <strong title={o.subAccountId}>{subDisplay(o.subAccountId)}</strong>:{' '}
+                <code>{o.keyName}</code> exceptuada
                 {o.notes && ` — ${o.notes}`}
               </li>
             ))}

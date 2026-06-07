@@ -109,9 +109,12 @@ export function ByTagView({
       )}
 
       <div>
-        <div className="text-muted-foreground mb-2 text-xs font-medium tracking-wide uppercase">
+        <label
+          htmlFor="coverage-key"
+          className="text-muted-foreground mb-2 block text-xs font-medium tracking-wide uppercase"
+        >
           Detalle por tag
-        </div>
+        </label>
         <CoverageKeyDropdown
           contractKeys={contractKeyNames}
           defaultSelected={defaultExplorerKey ?? undefined}

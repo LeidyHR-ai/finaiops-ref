@@ -27,11 +27,10 @@ interface Props {
   subFilterIgnored?: boolean;
 }
 
-const GRANULARITIES: Array<{ value: 'day' | 'week' | 'month' | 'year'; label: string }> = [
+const GRANULARITIES: Array<{ value: 'day' | 'week' | 'month'; label: string }> = [
   { value: 'day', label: 'Día' },
   { value: 'week', label: 'Semana' },
   { value: 'month', label: 'Mes' },
-  { value: 'year', label: 'Año' },
 ];
 
 const RANGES: Array<{ value: '1m' | '3m' | '6m' | '12m' | 'all'; label: string }> = [
@@ -187,7 +186,9 @@ export function EvolutionView({
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className="text-muted-foreground text-xs font-medium">Etiqueta</label>
+          <label htmlFor="coverage-key" className="text-muted-foreground text-xs font-medium">
+            Etiqueta
+          </label>
           <CoverageKeyDropdown
             contractKeys={contractKeyNames}
             defaultSelected={defaultExplorerKey ?? undefined}

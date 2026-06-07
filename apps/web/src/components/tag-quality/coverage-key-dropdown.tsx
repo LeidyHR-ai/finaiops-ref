@@ -73,76 +73,64 @@ export function CoverageKeyDropdown({ contractKeys, defaultSelected }: Props) {
   const canonicalDetected = detected.filter((d) => canonicalSet.has(d.tag_key));
   const others = detected.filter((d) => !canonicalSet.has(d.tag_key));
 
+  // El componente NO trae label propio: cada caller (by-tag-view, evolution-view)
+  // monta su propio <label htmlFor="coverage-key"> con contexto task-específico.
+  // Antes había DOBLE label visible ("Etiqueta" outer + "Etiqueta" inner).
   if (status === 'error') {
     return (
-      <div className="flex flex-col">
-        <label htmlFor="coverage-key" className="text-muted-foreground text-xs">
-          Etiqueta
-        </label>
-        <p className="text-muted-foreground mt-1 h-8 text-xs leading-8">
-          No pudimos detectar etiquetas.{' '}
-          <Button type="button" variant="link" size="xs" className="px-0" onClick={retry}>
-            Reintentar
-          </Button>
-        </p>
-      </div>
+      <p className="text-muted-foreground h-8 text-xs leading-8">
+        No pudimos detectar etiquetas.{' '}
+        <Button type="button" variant="link" size="xs" className="px-0" onClick={retry}>
+          Reintentar
+        </Button>
+      </p>
     );
   }
 
   if (status === 'loading') {
     return (
-      <div className="flex flex-col">
-        <label htmlFor="coverage-key" className="text-muted-foreground text-xs">
-          Etiqueta
-        </label>
-        <select
-          id="coverage-key"
-          disabled
-          aria-busy="true"
-          value=""
-          onChange={() => {}}
-          className="border-input dark:bg-input/30 h-8 rounded-lg border bg-transparent px-2 text-sm opacity-60 outline-none"
-        >
-          <option value="">Detectando etiquetas…</option>
-        </select>
-      </div>
+      <select
+        id="coverage-key"
+        disabled
+        aria-busy="true"
+        value=""
+        onChange={() => {}}
+        className="border-input dark:bg-input/30 h-8 rounded-lg border bg-transparent px-2 text-sm opacity-60 outline-none"
+      >
+        <option value="">Detectando etiquetas…</option>
+      </select>
     );
   }
 
   const readyEmptyNoContract = !hasContract && detected.length === 0;
 
   return (
-    <div className="flex flex-col">
-      <label htmlFor="coverage-key" className="text-muted-foreground text-xs">
-        Etiqueta
-      </label>
-      <select
-        id="coverage-key"
-        value={key}
-        onChange={(e) => setState({ key: e.target.value })}
-        className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-8 rounded-lg border bg-transparent px-2 text-sm transition-colors outline-none focus-visible:ring-3"
-      >
-        {hasContract && <option value="">Cobertura del contrato (agregado)</option>}
-        {canonicalDetected.length > 0 && (
-          <optgroup label="Canónicas del contrato">
-            {canonicalDetected.map((d) => (
-              <option key={d.tag_key} value={d.tag_key}>
-                {d.tag_key} · CANÓNICA
-              </option>
-            ))}
-          </optgroup>
-        )}
-        {others.length > 0 && (
-          <optgroup label="Otras detectadas">
-            {others.map((d) => (
-              <option key={d.tag_key} value={d.tag_key}>
-                {d.tag_key}
-              </option>
-            ))}
-          </optgroup>
-        )}
-        {readyEmptyNoContract && <option value="">Sin etiquetas detectadas</option>}
-      </select>
-    </div>
+    <select
+      id="coverage-key"
+      value={key}
+      onChange={(e) => setState({ key: e.target.value })}
+      className="border-input dark:bg-input/30 focus-visible:border-ring focus-visible:ring-ring/50 h-8 rounded-lg border bg-transparent px-2 text-sm transition-colors outline-none focus-visible:ring-3"
+    >
+      {hasContract && <option value="">Cobertura del contrato (agregado)</option>}
+      {canonicalDetected.length > 0 && (
+        <optgroup label="Canónicas del contrato">
+          {canonicalDetected.map((d) => (
+            <option key={d.tag_key} value={d.tag_key}>
+              {d.tag_key} · CANÓNICA
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {others.length > 0 && (
+        <optgroup label="Otras detectadas">
+          {others.map((d) => (
+            <option key={d.tag_key} value={d.tag_key}>
+              {d.tag_key}
+            </option>
+          ))}
+        </optgroup>
+      )}
+      {readyEmptyNoContract && <option value="">Sin etiquetas detectadas</option>}
+    </select>
   );
 }

@@ -148,7 +148,7 @@ describe('getCoverageEvolution — agg mode', () => {
     expect(aprPt?.cobertura).toBeNull();
   });
 
-  it('mode agg + subAccountId → pasa subAccountId al query', async () => {
+  it('mode agg + subAccountIds → pasa subAccountIds al query', async () => {
     vi.mocked(getMonthlyTagSpend).mockResolvedValue([]);
 
     await getCoverageEvolution({
@@ -157,14 +157,14 @@ describe('getCoverageEvolution — agg mode', () => {
       range: '3m',
       selectedKey: null,
       mode: 'agg',
-      subAccountId: 'subA',
+      subAccountIds: ['subA'],
       contractRequiredKeys: ['Owner'],
       hasContract: true,
       today: TODAY,
     });
 
     expect(getMonthlyTagSpend).toHaveBeenCalledWith(
-      expect.objectContaining({ subAccountId: 'subA' }),
+      expect.objectContaining({ subAccountIds: ['subA'] }),
     );
   });
 
@@ -345,14 +345,14 @@ describe('getCoverageEvolution — per-sub mode', () => {
       range: '3m',
       selectedKey: null,
       mode: 'per-sub',
-      subAccountId: 'subA',
+      subAccountIds: ['subA'],
       contractRequiredKeys: ['Owner'],
       hasContract: true,
       today: TODAY,
     });
 
     expect(getMonthlyTagSpend).toHaveBeenCalledWith(
-      expect.not.objectContaining({ subAccountId: expect.any(String) }),
+      expect.not.objectContaining({ subAccountIds: expect.any(Array) }),
     );
   });
 });

@@ -5,12 +5,10 @@ import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { getTagQualityMetrics } from '@/server/services/tag-quality-metrics';
 import { getActiveContract } from '@/server/services/tag-contract';
 import { ContractWarningBanner } from '@/components/tag-quality/contract-warning-banner';
-import { SubFilterBar } from '@/components/tag-quality/sub-filter-bar';
 import { ByTagView, type NonContractMetric } from './_components/by-tag-view';
 import { CoverageViewToggle } from './_components/coverage-view-toggle';
 import { EvolutionView } from './_components/evolution-view';
 import { firstOfMonth, dateLit } from '@/lib/util/sql-dates';
-import { listSubAccounts } from '@/lib/fabric/queries/dimensions';
 import { getSingleKeyCoverage } from '@/lib/fabric/queries/tag-coverage';
 import { resolveSelectedKey } from '@/lib/tag-quality/resolve-selected-key';
 import { getCoverageEvolution } from '@/server/services/tag-quality-evolution';
@@ -46,18 +44,17 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
   const tenantId = getSessionTenantId(session);
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
-  const subFilter = pickStr(sp.sub);
+  // Filtro multi-sub canónico (PageControlBar del layout). Vacío = todas.
+  // En vista evolution + modo per-sub, cada sub es su propia serie en el chart,
+  // así que el filtro global acota qué subs entran al gráfico — alineado con
+  // overview/trends.
+  const subAccountIds: readonly string[] | undefined =
+    filters.subs.length > 0 ? filters.subs : undefined;
   const view = pickStr(sp.view) === 'evolution' ? 'evolution' : 'explorer';
-  // El SubFilterBar se oculta cuando vista=evolution + modo=per-sub porque
-  // cada sub ya es su propia serie en el gráfico — el filtro de sub global
-  // es redundante en ese contexto y desvía al usuario.
-  const evolutionMode = pickEnum<Mode>(sp.mode, MODES, 'agg');
-  const showSubFilter = !(view === 'evolution' && evolutionMode === 'per-sub');
 
-  const [metrics, contract, rawSubs] = await Promise.all([
-    getTagQualityMetrics(tenantId, { subAccountId: subFilter ?? undefined }),
+  const [metrics, contract] = await Promise.all([
+    getTagQualityMetrics(tenantId, { subAccountIds }),
     getActiveContract(tenantId),
-    listSubAccounts(),
   ]);
 
   const contractKeyNames = contract?.keys.map((k) => k.name) ?? [];
@@ -75,17 +72,7 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
   return (
     <div className="space-y-6">
       <header>
-        <div className="flex items-end justify-between gap-4">
-          <h1 className="text-2xl font-semibold tracking-tight">Cobertura</h1>
-          {showSubFilter && (
-            <SubFilterBar
-              subs={rawSubs.map((r) => ({
-                subAccountId: r.sub_account_id,
-                subAccountName: r.sub_account_name,
-              }))}
-            />
-          )}
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">Cobertura</h1>
         <p className="text-muted-foreground mt-1 text-sm">
           {view === 'evolution'
             ? 'Cómo evoluciona la cobertura en el tiempo.'
@@ -139,7 +126,7 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
           contractRequiredKeys={contractRequiredKeys}
           hasContract={hasContract}
           defaultExplorerKey={metrics.defaultExplorerKey}
-          subFilter={subFilter}
+          subAccountIds={subAccountIds}
         />
       ) : (
         <ExplorerEntry
@@ -148,7 +135,7 @@ export default async function TagQualityCoveragePage({ searchParams }: PageProps
           currency={currency}
           hasContract={hasContract}
           sp={sp}
-          subFilter={subFilter}
+          subAccountIds={subAccountIds}
         />
       )}
     </div>
@@ -162,7 +149,7 @@ async function EvolutionEntry({
   contractRequiredKeys,
   hasContract,
   defaultExplorerKey,
-  subFilter,
+  subAccountIds,
 }: {
   tenantId: string;
   sp: Record<string, string | string[] | undefined>;
@@ -170,7 +157,7 @@ async function EvolutionEntry({
   contractRequiredKeys: string[];
   hasContract: boolean;
   defaultExplorerKey: string | null;
-  subFilter: string | null;
+  subAccountIds: readonly string[] | undefined;
 }) {
   const granularity = pickEnum<Granularity>(sp.gran, GRANULARITIES, 'month');
   const range = pickEnum<Range>(sp.range, RANGES, '6m');
@@ -182,15 +169,17 @@ async function EvolutionEntry({
     defaultExplorerKey,
   });
 
-  const subFilterIgnored = mode === 'per-sub' && subFilter !== null;
-
+  // En modo per-sub el chart ya dibuja una línea por sub; si el usuario también
+  // tiene subs seleccionadas en el PageControlBar, las honramos (limita el set
+  // de series del gráfico) — alineado con overview/trends. El banner ya no es
+  // necesario porque el filtro YA aplica; quitamos el flag legacy.
   const result = await getCoverageEvolution({
     tenantId,
     granularity,
     range,
     selectedKey,
     mode,
-    subAccountId: mode === 'agg' ? (subFilter ?? undefined) : undefined,
+    subAccountIds,
     contractRequiredKeys,
     hasContract,
   });
@@ -201,7 +190,7 @@ async function EvolutionEntry({
       contractKeyNames={contractKeyNames}
       hasContract={hasContract}
       defaultExplorerKey={defaultExplorerKey}
-      subFilterIgnored={subFilterIgnored}
+      subFilterIgnored={false}
     />
   );
 }
@@ -212,14 +201,14 @@ async function ExplorerEntry({
   currency,
   hasContract,
   sp,
-  subFilter,
+  subAccountIds,
 }: {
   metrics: Awaited<ReturnType<typeof getTagQualityMetrics>>;
   contractKeyNames: string[];
   currency: string;
   hasContract: boolean;
   sp: Record<string, string | string[] | undefined>;
-  subFilter: string | null;
+  subAccountIds: readonly string[] | undefined;
 }) {
   const urlKey = pickStr(sp.key);
   const selectedKey = resolveSelectedKey({
@@ -234,7 +223,7 @@ async function ExplorerEntry({
       const single = await getSingleKeyCoverage({
         keyName: selectedKey,
         monthStartISO: dateLit(firstOfMonth()),
-        subAccountId: subFilter ?? undefined,
+        subAccountIds,
       });
       nonContractMetric = { key: selectedKey, ...single };
     } catch (e) {

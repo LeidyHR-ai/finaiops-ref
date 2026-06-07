@@ -27,23 +27,33 @@ describe('buildMonthlyTagSpendQuery', () => {
     expect(sql).toContain("'Application_Service'");
   });
 
-  it('filtra por sub cuando subAccountId presente', () => {
+  it('filtra por sub cuando subAccountIds presente (1 sub → IN)', () => {
     const sql = buildMonthlyTagSpendQuery({
       contractKeys: ['Owner'],
       startISO: '2026-01-01',
       endISO: '2026-06-01',
-      subAccountId: 'sub-uuid-123',
+      subAccountIds: ['sub-uuid-123'],
     });
-    expect(sql).toContain("sub_account_id = 'sub-uuid-123'");
+    expect(sql).toContain("sub_account_id IN ('sub-uuid-123')");
   });
 
-  it('NO incluye filtro sub cuando subAccountId ausente', () => {
+  it('produce IN con múltiples subAccountIds', () => {
+    const sql = buildMonthlyTagSpendQuery({
+      contractKeys: ['Owner'],
+      startISO: '2026-01-01',
+      endISO: '2026-06-01',
+      subAccountIds: ['sub-a', 'sub-b'],
+    });
+    expect(sql).toContain("sub_account_id IN ('sub-a', 'sub-b')");
+  });
+
+  it('NO incluye filtro sub cuando subAccountIds ausente o vacío', () => {
     const sql = buildMonthlyTagSpendQuery({
       contractKeys: ['Owner'],
       startISO: '2026-01-01',
       endISO: '2026-06-01',
     });
-    expect(sql).not.toMatch(/sub_account_id\s*=/i);
+    expect(sql).not.toMatch(/sub_account_id\s+IN/i);
   });
 
   it('rechaza key con caracteres unsafe', () => {

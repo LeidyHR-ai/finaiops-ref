@@ -17,16 +17,10 @@ import {
 import { HeroStrip } from '@/components/tag-quality/hero-strip';
 import { ContractWarningBanner } from '@/components/tag-quality/contract-warning-banner';
 import { QuickWinsTable } from '@/components/tag-quality/quick-wins-table';
-import { SubFilterBar } from '@/components/tag-quality/sub-filter-bar';
 import { DataFreshnessBadge } from '@/components/layout/data-freshness-badge';
 
 interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
-}
-
-function pickStr(v: string | string[] | undefined): string | null {
-  if (!v) return null;
-  return Array.isArray(v) ? (v[0] ?? null) : v;
 }
 
 function fmtCurrency(n: number, currency: string): string {
@@ -45,10 +39,11 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
   const tenantId = getSessionTenantId(session);
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
-  const subId = pickStr(sp.sub);
+  // Filtro de subs canónico (multi-select del PageControlBar). Vacío = todas.
+  const subAccountIds = filters.subs.length > 0 ? filters.subs : undefined;
 
   const [metrics, contract, rawSubs] = await Promise.all([
-    getTagQualityMetrics(tenantId, { subAccountId: subId ?? undefined }),
+    getTagQualityMetrics(tenantId, { subAccountIds }),
     getActiveContract(tenantId),
     listSubAccounts(),
   ]);
@@ -62,7 +57,14 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
   });
 
   const currency = filters.cur || 'USD';
-  const subName = subId && rawSubs.find((s) => s.sub_account_id === subId)?.sub_account_name;
+  // Eyebrow muestra nombre de sub solo cuando hay exactamente 1 seleccionada
+  // (mismo patrón que overview/explorer/trends). Multi-select → "N subs".
+  const subName =
+    subAccountIds && subAccountIds.length === 1
+      ? (rawSubs.find((s) => s.sub_account_id === subAccountIds[0])?.sub_account_name ?? null)
+      : subAccountIds && subAccountIds.length > 1
+        ? `${subAccountIds.length} subs`
+        : null;
 
   // Día N de M del mes vigente, en zona horaria del tenant.
   const today = todayInTenantTz();
@@ -88,15 +90,7 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
       <header>
         <div className="flex items-end justify-between gap-4">
           <h1 className="text-2xl font-semibold tracking-tight">Resumen</h1>
-          <div className="flex items-end gap-4">
-            <SubFilterBar
-              subs={rawSubs.map((r) => ({
-                subAccountId: r.sub_account_id,
-                subAccountName: r.sub_account_name,
-              }))}
-            />
-            <DataFreshnessBadge text={freshnessText} />
-          </div>
+          <DataFreshnessBadge text={freshnessText} />
         </div>
       </header>
 

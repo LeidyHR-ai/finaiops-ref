@@ -8,7 +8,12 @@ export interface GovernanceTotalsArgs {
   requiredKeys: string[];
   monthStartISO: string;
   monthEndISO: string;
-  subAccountId?: string;
+  /**
+   * Filtro multi-sub (consistente con PageControlBar + filters.subs del resto
+   * de la app). Vacío o ausente = todas las subs. Si querés filtrar a una
+   * sola, pasá `[id]`.
+   */
+  subAccountIds?: readonly string[];
 }
 
 export interface GovernanceTotalsRow {
@@ -25,13 +30,21 @@ function validateDates(start: string, end: string): void {
   }
 }
 
+/**
+ * Construye el fragmento ` AND s.SubAccountId IN (...)` o '' si no hay filtro.
+ * Cada id pasa por escapeSqlString antes de concatenar.
+ */
+function buildSubInClause(ids: readonly string[] | undefined): string {
+  if (!ids || ids.length === 0) return '';
+  const escaped = ids.map((id) => `'${escapeSqlString(id)}'`).join(',');
+  return ` AND s.SubAccountId IN (${escaped})`;
+}
+
 export function buildGovernanceTotalsQuery(args: GovernanceTotalsArgs): string {
   validateDates(args.monthStartISO, args.monthEndISO);
   args.requiredKeys.forEach((k) => isKeyPresentNonEmptyExpr(k));
 
-  const subFilter = args.subAccountId
-    ? ` AND s.SubAccountId = '${escapeSqlString(args.subAccountId)}'`
-    : '';
+  const subFilter = buildSubInClause(args.subAccountIds);
 
   if (args.requiredKeys.length === 0) {
     return `
@@ -69,16 +82,15 @@ export interface KeyPresenceAmountArgs {
   key: string;
   monthStartISO: string;
   monthEndISO: string;
-  subAccountId?: string;
+  /** Multi-sub filter — vacío o ausente = todas. */
+  subAccountIds?: readonly string[];
 }
 
 export function buildKeyPresenceAmountQuery(args: KeyPresenceAmountArgs): string {
   validateDates(args.monthStartISO, args.monthEndISO);
   const presenceExpr = isKeyPresentNonEmptyExpr(args.key);
 
-  const subFilter = args.subAccountId
-    ? ` AND s.SubAccountId = '${escapeSqlString(args.subAccountId)}'`
-    : '';
+  const subFilter = buildSubInClause(args.subAccountIds);
 
   return `
 SELECT

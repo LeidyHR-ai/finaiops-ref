@@ -29,7 +29,8 @@ export interface BuildArgs {
   subOverrides: SubOverrideSpec[];
   monthStartISO: string; // 'YYYY-MM-DD'
   monthEndISO: string; // 'YYYY-MM-DD' — exclusive upper bound (first of next month)
-  subAccountId?: string;
+  /** Multi-sub filter (PageControlBar). Vacío o ausente = todas. */
+  subAccountIds?: readonly string[];
 }
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -91,9 +92,10 @@ export function buildTagCoverageQuery(args: BuildArgs): string {
   selectColumns.push(`SUM(CASE WHEN ${coveragePred} THEN BilledCost ELSE 0 END) AS cost_covered`);
   selectColumns.push('SUM(BilledCost) AS cost_total');
 
-  const subFilter = args.subAccountId
-    ? ` AND s.SubAccountId = '${escapeSqlString(args.subAccountId)}'`
-    : '';
+  const subFilter =
+    args.subAccountIds && args.subAccountIds.length > 0
+      ? ` AND s.SubAccountId IN (${args.subAccountIds.map((id) => `'${escapeSqlString(id)}'`).join(', ')})`
+      : '';
 
   return `
 WITH recursos AS (
@@ -128,7 +130,8 @@ export async function runTagCoverage(args: BuildArgs): Promise<TagCoverageRow[]>
 export interface SingleKeyCoverageArgs {
   keyName: string;
   monthStartISO: string; // 'YYYY-MM-DD' — first of target month
-  subAccountId?: string;
+  /** Multi-sub filter. Vacío o ausente = todas. */
+  subAccountIds?: readonly string[];
 }
 
 export interface SingleKeyCoverageRow {
@@ -141,9 +144,10 @@ export function buildSingleKeyCoverageQuery(args: SingleKeyCoverageArgs): string
     throw new Error(`monthStartISO debe ser YYYY-MM-DD, recibido: ${args.monthStartISO}`);
   }
   assertTagKeySafe(args.keyName);
-  const subFilter = args.subAccountId
-    ? ` AND sub_account_id = '${escapeSqlString(args.subAccountId)}'`
-    : '';
+  const subFilter =
+    args.subAccountIds && args.subAccountIds.length > 0
+      ? ` AND sub_account_id IN (${args.subAccountIds.map((id) => `'${escapeSqlString(id)}'`).join(', ')})`
+      : '';
   // tag_key IN (X, '_untagged_'): denominador = total mes (X + untagged).
   // present = costo con tag_key=X AND tag_value!='' (filas con esa key y un value real).
   return `

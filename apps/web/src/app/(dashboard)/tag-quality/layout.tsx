@@ -2,8 +2,11 @@ import { auth } from '@/lib/auth/config';
 import { getSessionTenantId } from '@/lib/config/tenant';
 import { getActiveContract } from '@/server/services/tag-contract';
 import { getTagQualityMetrics } from '@/server/services/tag-quality-metrics';
+import { Suspense } from 'react';
 import { TagQualityTabsNav } from '@/components/tag-quality/tag-quality-tabs-nav';
 import { ContractStatusBadge } from '@/components/tag-quality/contract-status-badge';
+import { PageControlBar } from '@/components/layout/page-control-bar';
+import { Skeleton } from '@/components/ui/skeleton';
 
 /**
  * Layout server component de Analítica de Tags.
@@ -47,6 +50,19 @@ export default async function TagQualityLayout({ children }: { children: React.R
       <div className="border-b">
         <TagQualityTabsNav hasWarnings={hasWarnings} />
       </div>
+      <Suspense
+        fallback={
+          <div className="bg-card flex flex-wrap items-end gap-3 rounded-md border p-3">
+            <Skeleton className="h-9 w-56" />
+            <div className="flex flex-col gap-1">
+              <Skeleton className="h-3 w-8" />
+              <Skeleton className="h-9 w-40" />
+            </div>
+          </div>
+        }
+      >
+        <PageControlBar />
+      </Suspense>
       {children}
     </div>
   );

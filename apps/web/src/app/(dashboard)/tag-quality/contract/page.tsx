@@ -18,11 +18,6 @@ interface PageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
 
-function pickStr(v: string | string[] | undefined): string | null {
-  if (!v) return null;
-  return Array.isArray(v) ? (v[0] ?? null) : v;
-}
-
 function fmtCurrency(n: number, currency: string): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
@@ -37,16 +32,24 @@ export default async function TagQualityContractPage({ searchParams }: PageProps
   const tenantId = getSessionTenantId(session);
   const sp = await searchParams;
   const filters = parseGlobalFiltersFromSearchParams(sp);
-  const subId = pickStr(sp.sub);
+  // Filtro multi-sub canónico (PageControlBar). Vacío = todas.
+  const subAccountIds: readonly string[] | undefined =
+    filters.subs.length > 0 ? filters.subs : undefined;
 
   const [contract, metrics, rawSubs] = await Promise.all([
     getActiveContract(tenantId),
-    getTagQualityMetrics(tenantId, { subAccountId: subId ?? undefined }),
+    getTagQualityMetrics(tenantId, { subAccountIds }),
     listSubAccounts(),
   ]);
 
   const currency = filters.cur || 'USD';
-  const subName = subId && rawSubs.find((s) => s.sub_account_id === subId)?.sub_account_name;
+  // Eyebrow muestra nombre cuando hay 1 sub seleccionada; "N subs" si hay varias.
+  const subName =
+    subAccountIds && subAccountIds.length === 1
+      ? (rawSubs.find((s) => s.sub_account_id === subAccountIds[0])?.sub_account_name ?? null)
+      : subAccountIds && subAccountIds.length > 1
+        ? `${subAccountIds.length} subs`
+        : null;
 
   if (!contract) {
     const gov = metrics.governance;

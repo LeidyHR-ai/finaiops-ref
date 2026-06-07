@@ -184,7 +184,6 @@ describe('getTopCostIds', () => {
 
 describe('applyFilters', () => {
   const baseFilters = {
-    subscription: null,
     serviceCategory: null,
     search: '',
     chips: [],
@@ -206,13 +205,10 @@ describe('applyFilters', () => {
     expect(out[0]!.resourceId).toBe('r1');
   });
 
-  it("subscription 'PROD' filtra", () => {
-    const prod = makeRow({ resourceId: 'p1', subscriptionId: 'PROD' });
-    const dev = makeRow({ resourceId: 'd1', subscriptionId: 'DEV' });
-    const out = applyFilters([prod, dev], { ...baseFilters, subscription: 'PROD' });
-    expect(out).toHaveLength(1);
-    expect(out[0]!.resourceId).toBe('p1');
-  });
+  // Nota: el filtro por subscription ya no vive en applyFilters (es global
+  // vía PageControlBar — el server pre-filtra rows). Test removido tras
+  // refactor de consistencia 2026-06-07. Si querés probar el server filter,
+  // mirá apps/web/src/app/(dashboard)/inventario/page.tsx.
 
   it('múltiples chips AND combinan', () => {
     // untagged + stopped-paying: row debe cumplir AMBOS.

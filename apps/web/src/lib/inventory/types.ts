@@ -55,13 +55,17 @@ export type InventoryChipId =
   | 'top-cost';
 
 /**
- * Estado canónico de los filtros de la página Inventario.
+ * Estado canónico de los filtros locales de la página Inventario.
  *
- * Múltiples chips combinan con lógica AND. `subscription` y `serviceCategory`
- * en `null` representan "todas".
+ * NOTA: el filtro de subscriptions NO vive acá — es global a la app vía
+ * `PageControlBar` + `useGlobalFilters` (mismo que overview/explorer/trends/
+ * anomalies). Esta interface cubre solo los filtros locales propios del
+ * Inventario: service category, búsqueda, y los 5 chips.
+ *
+ * Múltiples chips combinan con lógica AND. `serviceCategory` en `null`
+ * representa "todas las categorías".
  */
 export interface InventoryFilters {
-  subscription: string | null;
   serviceCategory: string | null;
   search: string;
   chips: readonly InventoryChipId[];

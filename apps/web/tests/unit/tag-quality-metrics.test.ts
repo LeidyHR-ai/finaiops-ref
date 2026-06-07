@@ -484,9 +484,9 @@ describe('getTagQualityMetrics — sub filter', () => {
     }));
     try {
       const mod = await import('../../src/server/services/tag-quality-metrics');
-      await mod.getTagQualityMetrics('ti724', { subAccountId: 'sub-foo' });
+      await mod.getTagQualityMetrics('ti724', { subAccountIds: ['sub-foo'] });
       expect(runTagCoverageMock).toHaveBeenCalledWith(
-        expect.objectContaining({ subAccountId: 'sub-foo' }),
+        expect.objectContaining({ subAccountIds: ['sub-foo'] }),
       );
     } finally {
       vi.doUnmock('../../src/server/services/tag-contract');
@@ -495,7 +495,7 @@ describe('getTagQualityMetrics — sub filter', () => {
     }
   });
 
-  it('normalizes empty / whitespace subAccountId to undefined', async () => {
+  it('normaliza array vacío de subAccountIds a undefined al pasar al query', async () => {
     vi.resetModules();
     const runTagCoverageMock = vi.fn().mockResolvedValue([]);
     vi.doMock('../../src/server/services/tag-contract', () => ({
@@ -519,9 +519,9 @@ describe('getTagQualityMetrics — sub filter', () => {
     }));
     try {
       const mod = await import('../../src/server/services/tag-quality-metrics');
-      await mod.getTagQualityMetrics('ti724', { subAccountId: '   ' });
-      const call = runTagCoverageMock.mock.calls[0]![0] as { subAccountId?: string };
-      expect(call.subAccountId).toBeUndefined();
+      await mod.getTagQualityMetrics('ti724', { subAccountIds: [] });
+      const call = runTagCoverageMock.mock.calls[0]![0] as { subAccountIds?: readonly string[] };
+      expect(call.subAccountIds).toBeUndefined();
     } finally {
       vi.doUnmock('../../src/server/services/tag-contract');
       vi.doUnmock('../../src/lib/fabric/queries/tag-coverage');

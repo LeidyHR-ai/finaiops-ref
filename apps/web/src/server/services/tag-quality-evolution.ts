@@ -20,7 +20,8 @@ export interface EvolutionParams {
   range: Range;
   selectedKey: string | null;
   mode: Mode;
-  subAccountId?: string;
+  /** Multi-sub filter (PageControlBar). Vacío o ausente = todas. */
+  subAccountIds?: readonly string[];
   contractRequiredKeys: string[];
   hasContract: boolean;
   today?: Date;
@@ -226,7 +227,9 @@ export async function getCoverageEvolution(params: EvolutionParams): Promise<Evo
     contractKeys: keysToAverage,
     startISO: buckets.start.toISOString().slice(0, 10),
     endISO: queryEndISO,
-    ...(params.mode === 'agg' && params.subAccountId ? { subAccountId: params.subAccountId } : {}),
+    ...(params.mode === 'agg' && params.subAccountIds && params.subAccountIds.length > 0
+      ? { subAccountIds: params.subAccountIds }
+      : {}),
   };
 
   const rawRows = await fetcher(queryArgs);

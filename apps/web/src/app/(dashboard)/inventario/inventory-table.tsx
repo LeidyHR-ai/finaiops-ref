@@ -127,24 +127,14 @@ function InventoryTable({ rows }: InventoryTableProps) {
     }).format(value);
   };
 
-  const [subscription, setSubscription] = useState<string | null>(null);
+  // El filtro de subs es global (PageControlBar arriba) — el server ya pre-filtra
+  // los rows segun filters.subs. Acá solo manejamos la dimensión service category
+  // local + chips + search.
   const [serviceCategory, setServiceCategory] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [chips, setChips] = useState<InventoryChipId[]>([]);
   const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  const subscriptionOptions = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const r of rows) {
-      if (!map.has(r.subscriptionId)) {
-        map.set(r.subscriptionId, r.subscriptionName);
-      }
-    }
-    return Array.from(map.entries())
-      .map(([id, name]) => ({ id, name }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, [rows]);
 
   const serviceCategoryOptions = useMemo(() => {
     const set = new Set<string>();
@@ -155,8 +145,8 @@ function InventoryTable({ rows }: InventoryTableProps) {
   }, [rows]);
 
   const filters: InventoryFilters = useMemo(
-    () => ({ subscription, serviceCategory, search, chips }),
-    [subscription, serviceCategory, search, chips],
+    () => ({ serviceCategory, search, chips }),
+    [serviceCategory, search, chips],
   );
 
   const filteredRows = useMemo(() => applyFilters(rows, filters), [rows, filters]);
@@ -177,7 +167,7 @@ function InventoryTable({ rows }: InventoryTableProps) {
   // (https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes):
   // setState durante el render guardado por una comparación de estado previa. Evita
   // el rule set-state-in-effect del react-hooks v6+.
-  const filterKey = `${subscription ?? ''}|${serviceCategory ?? ''}|${search}|${[...chips].sort().join(',')}`;
+  const filterKey = `${serviceCategory ?? ''}|${search}|${[...chips].sort().join(',')}`;
   const [lastFilterKey, setLastFilterKey] = useState(filterKey);
   if (lastFilterKey !== filterKey) {
     setLastFilterKey(filterKey);
@@ -243,7 +233,6 @@ function InventoryTable({ rows }: InventoryTableProps) {
   };
 
   const clearAllFilters = () => {
-    setSubscription(null);
     setServiceCategory(null);
     setSearch('');
     setChips([]);
@@ -279,22 +268,8 @@ function InventoryTable({ rows }: InventoryTableProps) {
 
   return (
     <div className="space-y-4">
-      {/* Filter bar */}
+      {/* Filter bar (subscription filter vive en el PageControlBar global) */}
       <div className="flex flex-wrap items-center gap-2">
-        <select
-          value={subscription ?? ''}
-          onChange={(e) => setSubscription(e.target.value || null)}
-          className="border-border bg-card h-9 rounded-md border px-2 text-sm"
-          aria-label="Filtrar por subscription"
-        >
-          <option value="">Todas las subscriptions</option>
-          {subscriptionOptions.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-
         <select
           value={serviceCategory ?? ''}
           onChange={(e) => setServiceCategory(e.target.value || null)}

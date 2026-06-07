@@ -213,7 +213,12 @@ export function aggregateMetrics(args: AggregateArgs): TagQualityMetrics {
 }
 
 export interface GetTagQualityMetricsOpts {
-  subAccountId?: string;
+  /**
+   * Filtro multi-sub (consistente con PageControlBar). Vacío o ausente = todas.
+   * Aceptamos string[] o readonly string[] para que callers pasen `filters.subs`
+   * (que viene de `useGlobalFilters` y es `string[]`) o un literal `as const`.
+   */
+  subAccountIds?: readonly string[];
 }
 
 export async function getTagQualityMetrics(
@@ -221,8 +226,8 @@ export async function getTagQualityMetrics(
   opts?: GetTagQualityMetricsOpts,
 ): Promise<TagQualityMetrics> {
   const [contract, rawSubs] = await Promise.all([getActiveContract(tenantId), listSubAccounts()]);
-  const rawSub = opts?.subAccountId;
-  const subAccountId = rawSub && rawSub.trim() !== '' ? rawSub : undefined;
+  const subAccountIds =
+    opts?.subAccountIds && opts.subAccountIds.length > 0 ? opts.subAccountIds : undefined;
   const subs = rawSubs.map((r) => ({
     subAccountId: r.sub_account_id,
     subAccountName: r.sub_account_name,
@@ -235,7 +240,7 @@ export async function getTagQualityMetrics(
     // pueda decir "$Y escapan al gobierno". governed = 0 por definición.
     const [detected, govNoContract] = await Promise.all([
       getDetectedTagKeys({ limit: 1, lookbackDays: 90 }),
-      getGovernanceTotals({ requiredKeys: [], monthStartISO, monthEndISO, subAccountId }),
+      getGovernanceTotals({ requiredKeys: [], monthStartISO, monthEndISO, subAccountIds }),
     ]);
     return {
       calidad: null,
@@ -278,13 +283,13 @@ export async function getTagQualityMetrics(
       })),
       monthStartISO,
       monthEndISO,
-      subAccountId,
+      subAccountIds,
     }),
     getGovernanceTotals({
       requiredKeys: validRequiredKeys,
       monthStartISO,
       monthEndISO,
-      subAccountId,
+      subAccountIds,
     }),
   ]);
 
@@ -295,7 +300,7 @@ export async function getTagQualityMetrics(
   const warningKeys = aggregated.warnings.map((w) => w.key);
   const magnitudes = await Promise.all(
     warningKeys.map((key) =>
-      getKeyPresenceAmount({ key, monthStartISO, monthEndISO, subAccountId }),
+      getKeyPresenceAmount({ key, monthStartISO, monthEndISO, subAccountIds }),
     ),
   );
   const warningMagnitudes: Record<string, number> = {};

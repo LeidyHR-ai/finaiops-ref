@@ -153,21 +153,33 @@ describe('buildTagCoverageQuery', () => {
       subOverrides: [],
       monthStartISO: '2026-05-01',
       monthEndISO: '2026-06-01',
-      subAccountId: 'sub-pruebas',
+      subAccountIds: ['sub-pruebas'],
     });
-    expect(sql).toContain("s.SubAccountId = 'sub-pruebas'");
+    expect(sql).toContain("s.SubAccountId IN ('sub-pruebas')");
   });
 
-  it('escapes single quote in subAccountId', () => {
+  it('escapes single quote in subAccountIds', () => {
     const sql = buildTagCoverageQuery({
       contractKeys,
       canonicalValues,
       subOverrides: [],
       monthStartISO: '2026-05-01',
       monthEndISO: '2026-06-01',
-      subAccountId: "sub-O'Brien",
+      subAccountIds: ["sub-O'Brien"],
     });
-    expect(sql).toContain("s.SubAccountId = 'sub-O''Brien'");
+    expect(sql).toContain("s.SubAccountId IN ('sub-O''Brien')");
+  });
+
+  it('produces IN clause with multiple subAccountIds', () => {
+    const sql = buildTagCoverageQuery({
+      contractKeys,
+      canonicalValues,
+      subOverrides: [],
+      monthStartISO: '2026-05-01',
+      monthEndISO: '2026-06-01',
+      subAccountIds: ['sub-a', 'sub-b', 'sub-c'],
+    });
+    expect(sql).toContain("s.SubAccountId IN ('sub-a', 'sub-b', 'sub-c')");
   });
 
   it('omits sub filter when subAccountId is undefined', () => {
@@ -215,12 +227,12 @@ describe('buildSingleKeyCoverageQuery', () => {
     const sql = buildSingleKeyCoverageQuery({
       keyName: 'Department',
       monthStartISO: '2026-05-01',
-      subAccountId: 'sub-x',
+      subAccountIds: ['sub-x'],
     });
     // tag_key filter: IN (keyName, '_untagged_') para separar presente/untagged
     expect(sql).toContain("tag_key IN ('Department', '_untagged_')");
     expect(sql).toContain("billing_month = '2026-05-01'");
-    expect(sql).toContain("sub_account_id = 'sub-x'");
+    expect(sql).toContain("sub_account_id IN ('sub-x')");
   });
 
   it('omits sub filter when subAccountId not provided', async () => {

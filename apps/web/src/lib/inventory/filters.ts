@@ -99,7 +99,6 @@ export function applyFilters(rows: InventoryRow[], filters: InventoryFilters): I
   const search = filters.search.trim().toLowerCase();
 
   return rows.filter((row) => {
-    if (filters.subscription && row.subscriptionId !== filters.subscription) return false;
     if (filters.serviceCategory && row.serviceCategory !== filters.serviceCategory) return false;
 
     if (search) {

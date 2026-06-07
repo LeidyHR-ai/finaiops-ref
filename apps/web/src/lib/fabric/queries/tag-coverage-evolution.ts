@@ -16,7 +16,11 @@ export interface TagSpendEvolutionArgs {
   contractKeys: string[];
   startISO: string;
   endISO: string;
-  subAccountId?: string;
+  /**
+   * Multi-sub filter (consistente con PageControlBar). Vacío o ausente = todas.
+   * Si se pasan IDs, genera `AND sub_account_id IN (...)`.
+   */
+  subAccountIds?: readonly string[];
 }
 
 function assertDateISO(label: string, v: string) {
@@ -31,9 +35,10 @@ function buildKeysList(contractKeys: string[]): string {
   return `${literals}, '_untagged_'`;
 }
 
-function subFilterSql(subAccountId?: string): string {
-  if (!subAccountId) return '';
-  return `  AND sub_account_id = '${escapeSqlString(subAccountId)}'\n`;
+function subFilterSql(subAccountIds?: readonly string[]): string {
+  if (!subAccountIds || subAccountIds.length === 0) return '';
+  const escaped = subAccountIds.map((id) => `'${escapeSqlString(id)}'`).join(', ');
+  return `  AND sub_account_id IN (${escaped})\n`;
 }
 
 function buildEvolutionSql(opts: {
@@ -56,7 +61,7 @@ FROM ${fromTable}
 WHERE ${dateColumn} >= '${args.startISO}'
   AND ${dateColumn} <= '${args.endISO}'
   AND tag_key IN (${keysList})
-${subFilterSql(args.subAccountId)}GROUP BY ${dateColumn}, sub_account_id, tag_key
+${subFilterSql(args.subAccountIds)}GROUP BY ${dateColumn}, sub_account_id, tag_key
 ORDER BY ${dateColumn}, sub_account_id`;
 }
 

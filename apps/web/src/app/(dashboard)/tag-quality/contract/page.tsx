@@ -6,6 +6,8 @@ import { auth } from '@/lib/auth/config';
 import { getSessionTenantId } from '@/lib/config/tenant';
 import { parseGlobalFiltersFromSearchParams } from '@/lib/filters/parse';
 import { listSubAccounts } from '@/lib/fabric/queries/dimensions';
+import { getOverrideCounterfactual } from '@/lib/fabric/queries/tag-governance';
+import { dateLit, firstOfMonth, firstOfNextMonthInTenantTz } from '@/lib/util/sql-dates';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -91,6 +93,28 @@ export default async function TagQualityContractPage({ searchParams }: PageProps
   const subNameById = new Map(rawSubs.map((s) => [s.sub_account_id, s.sub_account_name]));
   const subDisplay = (id: string) => subNameById.get(id) ?? id;
 
+  // Sprint 2.5 (M19): precomputo server-side de "$ no-gobernado por esta
+  // excepción este mes" para cada override persistido. Fórmula ESTRICTA
+  // (A-M19-A): suma del gasto del sub donde TODAS las otras required-keys
+  // del contrato están presentes Y la target está ausente. Mes vigente
+  // (A-M19-C). N queries serializadas — aceptable para N ≤ 10. Si crece,
+  // se mueve a un GROUP BY en otra iteración.
+  const monthStartISO = dateLit(firstOfMonth());
+  const monthEndISO = dateLit(firstOfNextMonthInTenantTz());
+  const overrideDeltas = await Promise.all(
+    contract.subOverrides.map((o) =>
+      getOverrideCounterfactual({
+        subAccountId: o.subAccountId,
+        exemptKey: o.keyName,
+        otherRequiredKeys: contract.keys
+          .filter((k) => k.isRequired && k.name !== o.keyName)
+          .map((k) => k.name),
+        monthStartISO,
+        monthEndISO,
+      }),
+    ),
+  );
+
   return (
     <div className="space-y-6">
       <header className="space-y-2">
@@ -174,16 +198,29 @@ export default async function TagQualityContractPage({ searchParams }: PageProps
         <Card className="px-4">
           <h2 className="text-sm font-medium">Excepciones por suscripción</h2>
           <ul className="mt-3 space-y-2 text-sm">
-            {contract.subOverrides.map((o, i) => (
+            {contract.subOverrides.map((o, i) => {
               // M48 cerrado en Sprint 4: mostramos nombre de sub legible vía
               // subDisplay() con el GUID accesible en title="" para debugging.
               // M49 (prosa <li> → tabla densa) sigue en backlog Sprint 4+.
-              <li key={i}>
-                <strong title={o.subAccountId}>{subDisplay(o.subAccountId)}</strong>:{' '}
-                <code>{o.keyName}</code> exceptuada
-                {o.notes && ` — ${o.notes}`}
-              </li>
-            ))}
+              // Sprint 2.5 (M19): sufijo con $ no-gobernado por la excepción
+              // este mes — A-M19-D: mostramos línea incluso con delta=0 para
+              // que el usuario vea que la herramienta calculó y confirmó.
+              const delta = overrideDeltas[i] ?? 0;
+              return (
+                <li key={i} className="space-y-0.5">
+                  <div>
+                    <strong title={o.subAccountId}>{subDisplay(o.subAccountId)}</strong>:{' '}
+                    <code>{o.keyName}</code> exceptuada
+                    {o.notes && ` — ${o.notes}`}
+                  </div>
+                  <div className="text-muted-foreground text-xs tabular-nums">
+                    {delta > 0
+                      ? `$ no-gobernado por esta excepción este mes: ${fmtCurrency(delta, currency)}`
+                      : 'Sin impacto este mes — $0'}
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </Card>
       )}

@@ -32,9 +32,44 @@ export function SubOverrideForm({ contract, subs }: Props) {
   const [notes, setNotes] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Sprint 2.5 (M19): estimación explícita del impacto antes del submit.
+  // Botón "Estimar impacto" — NO auto-fetch (A-M19-B): la query es pesada y
+  // el cliente la dispara solo cuando confirma visualmente sub + key.
+  // Guardamos junto con el resultado la pareja sub+key que disparó la
+  // estimación: si el usuario cambia uno, el resultado deja de mostrarse
+  // (sería mentir). Este patrón evita un useEffect de reset (la regla
+  // react-hooks/set-state-in-effect prohíbe setState síncrono en effects).
+  type ImpactState =
+    | { status: 'idle' }
+    | { status: 'loading'; sub: string; key: string }
+    | { status: 'ready'; sub: string; key: string; delta: number }
+    | { status: 'error'; sub: string; key: string };
+  const [impact, setImpact] = useState<ImpactState>({ status: 'idle' });
   const subId = useId();
   const keyId = useId();
   const notesId = useId();
+
+  // El resultado solo se muestra si corresponde a la pareja sub+key actual.
+  const impactCurrent =
+    impact.status !== 'idle' && impact.sub === subAccountId && impact.key === keyName
+      ? impact
+      : null;
+
+  async function estimateImpact() {
+    setImpact({ status: 'loading', sub: subAccountId, key: keyName });
+    try {
+      const res = await fetch('/api/tag-contract/override-impact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ subAccountId, exemptKey: keyName }),
+      });
+      if (!res.ok) throw new Error('failed');
+      const data = (await res.json()) as { delta: number };
+      setImpact({ status: 'ready', sub: subAccountId, key: keyName, delta: data.delta });
+    } catch {
+      setImpact({ status: 'error', sub: subAccountId, key: keyName });
+    }
+  }
 
   async function submit() {
     setSubmitting(true);
@@ -116,6 +151,30 @@ export function SubOverrideForm({ contract, subs }: Props) {
         />
       </div>
 
+      <div className="space-y-1.5">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!subAccountId || !keyName || impactCurrent?.status === 'loading'}
+          onClick={estimateImpact}
+        >
+          {impactCurrent?.status === 'loading' ? 'Estimando…' : 'Estimar impacto'}
+        </Button>
+        {impactCurrent?.status === 'ready' && (
+          <p className="text-muted-foreground text-xs tabular-nums">
+            {impactCurrent.delta > 0
+              ? `Si exceptúa esta etiqueta para esta suscripción, dejará de gobernar ${fmtCurrency(impactCurrent.delta)} este mes.`
+              : 'Sin impacto este mes — $0.'}
+          </p>
+        )}
+        {impactCurrent?.status === 'error' && (
+          <p className="text-muted-foreground text-xs">
+            No pudimos estimar el impacto. Reintente o cree la excepción de todos modos.
+          </p>
+        )}
+      </div>
+
       {error && (
         <p className="text-destructive text-sm" role="alert">
           {error}
@@ -129,4 +188,14 @@ export function SubOverrideForm({ contract, subs }: Props) {
       </div>
     </div>
   );
+}
+
+const FMT_CURRENCY_SHORT = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0,
+});
+
+function fmtCurrency(n: number): string {
+  return FMT_CURRENCY_SHORT.format(n);
 }

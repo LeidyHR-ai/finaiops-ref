@@ -1,8 +1,10 @@
+import Link from 'next/link';
 import type {
   MetricsByKey,
   GovernanceTotals,
 } from '@/server/services/tag-quality-metrics';
 import { Card } from '@/components/ui/card';
+import { buttonVariants } from '@/components/ui/button';
 import { CoverageKeyDropdown } from '@/components/tag-quality/coverage-key-dropdown';
 import { CoverageNumber } from '@/components/tag-quality/coverage-number';
 
@@ -203,6 +205,19 @@ function NonContractCard({
           helpText={`Cobertura por etiqueta: $ con ${m.key} presente vs $ sin ${m.key}.`}
         />
       </div>
+      {/* Sprint 2.5 (M17): CTA aparece SIEMPRE que (hasContract) AND (esta
+          etiqueta es NonContract) AND (costMonth >= 1). Sin contrato firmado
+          no se renderiza — el flujo es Firmar primero (A-M17-B). */}
+      {hasContract && m.costMonth >= 1 && (
+        <div className="mt-3">
+          <Link
+            href={`/tag-quality/contract/edit?prefill=${encodeURIComponent(m.key)}`}
+            className={buttonVariants({ variant: 'default', size: 'sm' })}
+          >
+            Anclar como canónica en el contrato
+          </Link>
+        </div>
+      )}
     </Card>
   );
 }

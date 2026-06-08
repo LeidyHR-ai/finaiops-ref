@@ -19,12 +19,17 @@ export default async function InventarioPage({ searchParams }: PageProps) {
   ]);
 
   // El filtro de subs viene del PageControlBar (canónico para overview/explorer/
-  // trends/anomalies). filters.subs vacío = todas. Se filtra en server para que
-  // los counts de chips reflejen el scope seleccionado.
+  // trends/anomalies). filters.subs vacío = todas.
+  //
+  // FORMAT NORMALIZATION: /api/dimensions/subs retorna sub_account_id en
+  // formato completo `/subscriptions/<guid>` (de sub-account-map.ts, mismo
+  // formato que silver_focus_cost.SubAccountId). Pero
+  // azure_inventory.subscription_id guarda solo el `<guid>` (lo que retorna
+  // Resource Graph en su campo `subscriptionId`). Normalizamos quitando el
+  // prefijo `/subscriptions/` antes de comparar.
+  const subGuids = filters.subs.map((s) => s.replace(/^\/subscriptions\//, ''));
   const rows =
-    filters.subs.length === 0
-      ? allRows
-      : allRows.filter((r) => filters.subs.includes(r.subscriptionId));
+    subGuids.length === 0 ? allRows : allRows.filter((r) => subGuids.includes(r.subscriptionId));
 
   return (
     <div className="space-y-6">

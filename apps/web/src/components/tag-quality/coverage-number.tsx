@@ -29,10 +29,10 @@ interface CoverageNumberProps {
   /** Porcentaje 0-100 (no 0-1). Si null, se muestra "—". */
   pct: number | null;
   currency: string;
-  /** Tamaño de la cifra primaria.
-   *  - 'xl' = pill grande (text-3xl, equivalente a HeroStrip variant='contract')
-   *  - 'lg' = cards de detalle (text-xl, secundaria de surface)
-   *  - 'md' = inline / footer (text-base, para densidad alta) */
+  /** Tamaño de la cifra primaria. Mapeado a la escala DESIGN.md (audit 2026-06-08).
+   *  - 'xl' = pill grande (text-2xl / Headline, equivalente a HeroStrip)
+   *  - 'lg' = cards de detalle (text-base / Title, secundaria de surface)
+   *  - 'md' = inline / footer (text-sm / Body, para densidad alta) */
   size?: 'xl' | 'lg' | 'md';
   /** Eyebrow uppercase muted. Convención: TÍTULO EN MAYÚSCULAS. */
   label?: string;
@@ -41,9 +41,9 @@ interface CoverageNumberProps {
 }
 
 const PRIMARY_SIZE: Record<NonNullable<CoverageNumberProps['size']>, string> = {
-  xl: 'text-3xl',
-  lg: 'text-xl',
-  md: 'text-base',
+  xl: 'text-2xl',
+  lg: 'text-base',
+  md: 'text-sm',
 };
 
 function fmtCurrency(n: number, currency: string): string {

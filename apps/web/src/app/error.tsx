@@ -17,7 +17,7 @@ export default function Error({
   return (
     <div className="flex min-h-screen items-center justify-center">
       <div className="max-w-md rounded-lg border p-8 text-center">
-        <h2 className="mb-2 text-lg font-semibold">Algo salió mal</h2>
+        <h2 className="mb-2 text-base font-semibold">Algo salió mal</h2>
         <p className="text-muted-foreground mb-4 text-sm">{error.message}</p>
         <Button onClick={reset}>Reintentar</Button>
       </div>

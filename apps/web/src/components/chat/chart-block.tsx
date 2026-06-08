@@ -102,7 +102,7 @@ export function ChartBlock({ spec, rows }: ChartBlockProps) {
       return (
         <div className="bg-card rounded-md border p-3">
           <p className="text-muted-foreground text-xs">{spec.title}</p>
-          <p className="mt-1 text-xl font-semibold">{formatValue(value, fmt)}</p>
+          <p className="mt-1 text-base font-semibold">{formatValue(value, fmt)}</p>
         </div>
       );
     }

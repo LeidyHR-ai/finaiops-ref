@@ -115,3 +115,124 @@ Tres patrones que el React Compiler de Next 16.2.4 enforza estrictamente y que r
 - **Feat branch:** https://github.com/juanpper1984/finaiops/tree/feat/inventario-v1-web
 - **Crear PR:** https://github.com/juanpper1984/finaiops/pull/new/feat/inventario-v1-web
 - **Backup local:** `~/Backups/finaiops/2026-06-07-094221-pre-inventario-v1.sql.gz`
+
+---
+
+## Bloque tarde/noche (post-deploy) — 2026-06-07 ~17:00 → 19:40 hora Colombia
+
+Tras el deploy de la mañana, el usuario detectó 4 issues a corregir. Total
+6 commits adicionales a main, todos validados (typecheck 0 / lint 0 errors /
+vitest 390/390 / build Next 16 OK) antes de push.
+
+### `6b1f6ce` feat(sidebar): icono `Boxes` para Inventario
+
+Decisión inicial fue "sin icono" (placeholder span invisible). El usuario
+reconsideró post-deploy y pidió consistencia con los otros 6 items del
+sidebar. Solución: import `Boxes` de lucide-react, marcar el campo `icon`
+como requerido en el tipo `NavItem`, eliminar el placeholder. Más simple
+que el opcional + placeholder.
+
+### `5e1f48d` fix(consistency): filtro Subs canónico en Tag Quality + Inventario
+
+El usuario detectó que Tag Quality (4 sub-páginas) e Inventario habían
+inventado sus propios filtros de sub:
+
+- **Tag Quality**: `SubFilterBar` custom (native select single-value,
+  label "Suscripción", URL param `sub`)
+- **Inventario**: dropdown interno en `InventoryTable` (state local
+  single-select)
+
+Mientras Overview / Explorer / Trends / Anomalies usan el patrón canónico
+`PageControlBar` + `SubAccountFilter` (multi-select checkbox popover,
+label "Subs", URL param `subs` array).
+
+**Refactor unificó todo al patrón canónico**:
+
+- `SubFilterBar` **borrado** del repo (`apps/web/src/components/tag-quality/sub-filter-bar.tsx`).
+- `InventoryTable` dropdown removido — el filter vive en `page.tsx`
+  server-side (`allRows.filter` por `filters.subs`).
+- Tag-quality layout agrega `PageControlBar` con `Suspense + Skeleton`.
+- Inventario page agrega `PageControlBar`.
+- Services tag-quality refactorizados:
+  - `getTagQualityMetrics({subAccountId?: string})` → `({subAccountIds?: readonly string[]})`
+  - `getCoverageEvolution({subAccountId})` → `({subAccountIds})`
+  - `getGovernanceTotals`, `getKeyPresenceAmount` → idem
+  - `buildTagCoverageQuery`, `buildSingleKeyCoverageQuery`, `buildMonthlyTagSpendQuery` → idem
+- SQL: `WHERE SubAccountId = '?'` → `WHERE SubAccountId IN ('?', '?', ...)`
+  con escape per ID. Vacío o ausente = sin filtro.
+- 5 archivos de tests actualizados para el nuevo nombre + IN clause.
+
+`InventoryFilters.subscription` removido del tipo — el filter es global,
+no per-page local.
+
+### `16b40d4` fix(inventario): case-mismatch en JOIN azure_inventory↔silver
+
+Usuario reportó que `/inventario` mostraba **$0 en todos los costos** (MTD,
+mes anterior, TCO). Investigación:
+
+- Resource Graph (popula `azure_inventory`) **preserva case original**
+  Azure: `/subscriptions/.../resourceGroups/RG-XYZ/providers/Microsoft.Compute/virtualMachines/sh-avd-0`
+- silver_focus_cost (FOCUS export Azure CM) **lowercased**: `/subscriptions/.../resourcegroups/rg-xyz/providers/microsoft.compute/virtualmachines/sh-avd-0`
+
+`WHERE ResourceId IN (...)` con IDs PascalCase no matcheaba nada en silver.
+
+**Fix**: `LOWER(ResourceId)` en ambos lados en `apps/web/src/lib/inventory/queries.ts`:
+
+```sql
+WHERE LOWER(ResourceId) IN (${ids_lowercased})
+GROUP BY LOWER(ResourceId)
+```
+
+Y `costMap.get(inv.resourceId.toLowerCase())` en la merge JS.
+
+Verificado contra prod con script ad-hoc: para `vdh-cce-0` retornó
+$26.35 TCO, $17.45 MTD, $8.90 prev_month. Trade-off: `LOWER()` no usa
+índice. Si pasa de 2s, mover normalización al sync (`apps/inventory-sync/src/postgres.ts`)
+
+- UPDATE masivo de filas existentes. Memoria `feedback_inventory_join_case_mismatch`.
+
+### `e0d6a39` fix(inventario): filtro Subs no funcionaba
+
+Usuario reportó que al activar el filter de Subs (post-fix anterior), la
+tabla mostraba **0 recursos**. Investigación:
+
+- `/api/dimensions/subs` retorna `sub_account_id` en formato **completo**:
+  `/subscriptions/99583ee4-7198-4398-a886-2733adb2c918` (de
+  `sub-account-map.ts`, mismo formato que `silver_focus_cost.SubAccountId`)
+- `azure_inventory.subscription_id` guarda solo el **GUID**:
+  `99583ee4-7198-4398-a886-2733adb2c918` (campo `subscriptionId` de
+  Resource Graph, sin path)
+
+`filters.subs.includes(r.subscriptionId)` comparaba `'/subscriptions/99583ee4-...'`
+contra `'99583ee4-...'` — nunca matcheaba.
+
+**Fix**: strip prefijo `/subscriptions/` en el server component antes del
+filter:
+
+```ts
+const subGuids = filters.subs.map((s) => s.replace(/^\/subscriptions\//, ''));
+const rows =
+  subGuids.length === 0 ? allRows : allRows.filter((r) => subGuids.includes(r.subscriptionId));
+```
+
+Memoria `feedback_inventory_subs_filter_format`.
+
+### Memoria nueva consolidada
+
+3 entries creadas hoy en el atardecer:
+
+- **`feedback_inventory_join_case_mismatch`**: patrón LOWER() en ambos lados para JOIN entre Resource Graph data y FOCUS data.
+- **`feedback_inventory_subs_filter_format`**: format mismatch subscription_id GUID vs `/subscriptions/<guid>`. Normalizar en el consumer.
+- **`feedback_subs_filter_canonical_pattern`**: NO inventar filtros per-page. Usar siempre `PageControlBar` + `SubAccountFilter` + `useGlobalFilters` (label "Subs", URL param `subs[]`). Services aceptan `subAccountIds?: readonly string[]`.
+
+### Notas adicionales
+
+- Las **3 subs sin billing export** (PoC_Adres, SUB-LANDING-EASTUS-PROD,
+  TarjetaDeCredito) aparecen en `azure_inventory` pero NO en el dropdown
+  Subs (porque `sub-account-map.ts` está hardcoded a las 7 con billing).
+  Decisión actual: dejar así (las 3 son visibles cuando filter=todas, basta).
+  Si surge necesidad, agregar al map.
+- Postgres `azure_inventory.subscription_id` se quedó en formato GUID
+  short. Para futuros consumers que crucen con FOCUS, normalizar en el
+  consumer es la convención. Alternativa long-term: lowercase + path-full
+  en el sync. Documentado en memorias.

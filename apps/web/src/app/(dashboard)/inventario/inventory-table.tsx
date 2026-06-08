@@ -336,7 +336,7 @@ function InventoryTable({ rows }: InventoryTableProps) {
         <>
           {/* Table */}
           <div className="border-border overflow-x-auto rounded-lg border">
-            <table className="w-full min-w-[1100px] text-sm">
+            <table className="w-full min-w-[900px] text-sm">
               <thead>
                 <tr className="border-border border-b">
                   <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
@@ -346,25 +346,16 @@ function InventoryTable({ rows }: InventoryTableProps) {
                     Tipo
                   </th>
                   <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
-                    Categoría
-                  </th>
-                  <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
-                    SKU
-                  </th>
-                  <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
-                    Subscription
+                    Sub
                   </th>
                   <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
                     RG
                   </th>
                   <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
-                    Region
+                    App
                   </th>
                   <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
-                    Estado
-                  </th>
-                  <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
-                    Creado
+                    Env
                   </th>
                   <th className="text-muted-foreground px-3 py-2 text-right text-xs font-medium tracking-wide uppercase">
                     Edad
@@ -373,16 +364,7 @@ function InventoryTable({ rows }: InventoryTableProps) {
                     $ MTD
                   </th>
                   <th className="text-muted-foreground px-3 py-2 text-right text-xs font-medium tracking-wide uppercase">
-                    $ Mes ant.
-                  </th>
-                  <th className="text-muted-foreground px-3 py-2 text-right text-xs font-medium tracking-wide uppercase">
                     $ TCO
-                  </th>
-                  <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
-                    App
-                  </th>
-                  <th className="text-muted-foreground px-3 py-2 text-left text-xs font-medium tracking-wide uppercase">
-                    Env
                   </th>
                 </tr>
               </thead>
@@ -400,82 +382,17 @@ function InventoryTable({ rows }: InventoryTableProps) {
                         isDeleted ? 'opacity-50' : ''
                       }`}
                     >
-                      <td className={`px-3 py-2 font-mono ${isDeleted ? 'line-through' : ''}`}>
+                      <td
+                        className={`px-3 py-2 font-mono ${isDeleted ? 'line-through' : ''}`}
+                        title={isDeleted ? `Eliminado · ${row.resourceId}` : row.resourceId}
+                      >
                         {row.name}
                       </td>
-                      <td className="px-3 py-2">{row.typeFriendly ?? row.type}</td>
-                      <td className="px-3 py-2">{row.serviceCategory ?? '—'}</td>
-                      <td className="px-3 py-2 font-mono">{row.sku ?? '—'}</td>
+                      <td className="px-3 py-2" title={row.type}>
+                        {row.typeFriendly ?? row.type}
+                      </td>
                       <td className="px-3 py-2">{row.subscriptionName}</td>
                       <td className="px-3 py-2 font-mono">{row.resourceGroup}</td>
-                      <td className="px-3 py-2">{row.location ?? '—'}</td>
-                      <td className="px-3 py-2">
-                        {isDeleted ? (
-                          <span className="border-border bg-muted/30 text-muted-foreground inline-flex items-center rounded-md border px-2 py-0.5 text-xs">
-                            eliminado
-                          </span>
-                        ) : healthy ? (
-                          <span className="text-emerald-600">{rowState ?? 'running'}</span>
-                        ) : stopped ? (
-                          <span className="space-x-2">
-                            <span>stopped</span>
-                            {row.mtdCost > 0 ? (
-                              <span className="text-xs text-red-600">
-                                paga {formatCurrency(row.mtdCost)}/mes
-                              </span>
-                            ) : null}
-                          </span>
-                        ) : (
-                          <span>{rowState ?? '—'}</span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2">
-                        {formatDate(row.createdAt)}
-                        {row.createdAtSource === 'billing' && (
-                          <span
-                            className="text-muted-foreground ml-0.5"
-                            title="Aproximada — fecha de creación no expuesta por Azure Resource Graph; mostrando primera factura registrada en silver_focus_cost."
-                          >
-                            *
-                          </span>
-                        )}
-                        {row.createdAtSource === 'tracked-since' && (
-                          <span
-                            className="text-muted-foreground ml-0.5"
-                            title="Sin fecha de creación verificable. Tracked desde la primera detección del sync. El recurso probablemente sea más antiguo."
-                          >
-                            *
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {formatAge(row)}
-                        {row.createdAtSource === 'billing' && row.ageDays != null && (
-                          <span
-                            className="text-muted-foreground ml-0.5"
-                            title="Aproximada — calculada desde la primera factura, no desde la creación real."
-                          >
-                            *
-                          </span>
-                        )}
-                        {row.createdAtSource === 'tracked-since' && row.ageDays != null && (
-                          <span
-                            className="text-muted-foreground ml-0.5"
-                            title="Aproximada — calculada desde la primera detección del sync; el recurso probablemente sea más antiguo."
-                          >
-                            *
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {isDeleted ? '$0' : formatCurrency(row.mtdCost)}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {isDeleted ? '$0' : formatCurrency(row.prevMonthCost)}
-                      </td>
-                      <td className="px-3 py-2 text-right font-mono tabular-nums">
-                        {formatCurrency(row.tcoCost)}
-                      </td>
                       <td className="px-3 py-2">
                         {row.appTag ? (
                           row.appTag
@@ -489,6 +406,56 @@ function InventoryTable({ rows }: InventoryTableProps) {
                         ) : (
                           <span className="font-medium text-red-600">— sin tag</span>
                         )}
+                      </td>
+                      <td
+                        className="px-3 py-2 text-right font-mono tabular-nums"
+                        title={
+                          isDeleted
+                            ? `Eliminado${row.createdAt ? ` · creado ${formatDate(row.createdAt)}` : ''}`
+                            : row.createdAt
+                              ? `Creado ${formatDate(row.createdAt)}${
+                                  row.createdAtSource === 'billing'
+                                    ? ' (aproximada — primera factura)'
+                                    : row.createdAtSource === 'tracked-since'
+                                      ? ' (aproximada — primera detección del sync)'
+                                      : ''
+                                }`
+                              : 'Sin fecha verificable'
+                        }
+                      >
+                        {formatAge(row)}
+                        {(row.createdAtSource === 'billing' ||
+                          row.createdAtSource === 'tracked-since') &&
+                          row.ageDays != null && (
+                            <span className="text-muted-foreground ml-0.5">*</span>
+                          )}
+                      </td>
+                      <td
+                        className="px-3 py-2 text-right font-mono tabular-nums"
+                        title={
+                          isDeleted
+                            ? `Eliminado — sin cargos en el mes actual. Estado previo: ${
+                                rowState ?? 'desconocido'
+                              }`
+                            : stopped && row.mtdCost > 0
+                              ? `Apagado pagando ${formatCurrency(row.mtdCost)} este mes`
+                              : healthy
+                                ? `${rowState ?? 'running'} · MTD ${formatCurrency(row.mtdCost)}`
+                                : `MTD ${formatCurrency(row.mtdCost)}`
+                        }
+                      >
+                        {isDeleted ? '$0' : formatCurrency(row.mtdCost)}
+                        {!isDeleted && stopped && row.mtdCost > 0 && (
+                          <span className="ml-1 text-red-600" title="Apagado pero pagando">
+                            !
+                          </span>
+                        )}
+                      </td>
+                      <td
+                        className="px-3 py-2 text-right font-mono tabular-nums"
+                        title={`Mes anterior: ${formatCurrency(row.prevMonthCost)}`}
+                      >
+                        {formatCurrency(row.tcoCost)}
                       </td>
                     </tr>
                   );

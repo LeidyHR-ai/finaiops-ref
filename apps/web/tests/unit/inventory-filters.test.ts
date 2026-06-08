@@ -34,6 +34,7 @@ function makeRow(overrides: Partial<InventoryRow> = {}): InventoryRow {
     provisioningState: null,
     state: 'running',
     createdAt: new Date(NOW_MS - 100 * DAY_MS),
+    createdAtSource: 'resource-graph',
     ageDays: 100,
     tags: { Application_Service: 'app1', Environment: 'prod' },
     appTag: 'app1',

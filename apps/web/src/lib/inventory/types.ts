@@ -25,6 +25,19 @@ export type InventoryRow = {
   provisioningState: string | null;
   state: string | null;
   createdAt: Date | null;
+  /**
+   * Origen de `createdAt`:
+   * - `'resource-graph'`: Resource Graph `properties.timeCreated` (fecha real).
+   * - `'billing'`: fallback a `MIN(ChargePeriodStart)` de silver_focus_cost
+   *   cuando RG no expone la fecha (storage accounts, NICs, KeyVaults, etc.).
+   *   Aproximación: primer día que el recurso aparece en billing.
+   * - `null`: sin fecha disponible (recurso sin charges y RG sin
+   *   timeCreated — típicamente subs sin FOCUS export como PoC_Adres).
+   *
+   * La UI muestra un asterisco + tooltip cuando source = `'billing'` para
+   * honestidad de datos (PRODUCT.md principio 3).
+   */
+  createdAtSource: 'resource-graph' | 'billing' | null;
   ageDays: number | null;
   tags: Record<string, string>;
   appTag: string | null;

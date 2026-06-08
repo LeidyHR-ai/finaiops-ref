@@ -49,6 +49,7 @@ interface FabricCostRow {
   mtd_cost: number | string | null;
   prev_month_cost: number | string | null;
   tco_cost: number | string | null;
+  first_billed_at: Date | string | null;
 }
 
 /**
@@ -142,7 +143,8 @@ export async function getInventoryRows(tenantId = 'TI724'): Promise<InventoryRow
         MAX(ServiceCategory) AS service_category,
         SUM(${mtdExpr}) AS mtd_cost,
         SUM(${prevExpr}) AS prev_month_cost,
-        SUM(EffectiveCost) AS tco_cost
+        SUM(EffectiveCost) AS tco_cost,
+        MIN(ChargePeriodStart) AS first_billed_at
       FROM silver_focus_cost
       WHERE LOWER(ResourceId) IN (${idsList})
       GROUP BY LOWER(ResourceId)
@@ -161,7 +163,27 @@ export async function getInventoryRows(tenantId = 'TI724'): Promise<InventoryRow
     const tags = (inv.tags ?? {}) as Record<string, string>;
     const appTag = tags[DEFAULT_TAG_KEY_CANONICAL]?.toString() ?? null;
     const envTag = tags[ENV_TAG_KEY]?.toString() ?? null;
-    const ageDays = inv.createdAt ? Math.floor((nowMs - inv.createdAt.getTime()) / DAY_MS) : null;
+
+    // Fecha efectiva de creación:
+    // 1) Si Resource Graph dio `properties.timeCreated` (VMs, Compute, SQL, etc.),
+    //    usar esa — es la fecha real.
+    // 2) Sino, fallback a `MIN(ChargePeriodStart)` de silver — primera factura
+    //    detectada. Aproximación buena para storage accounts, NICs, KeyVaults,
+    //    Log Analytics workspaces, etc. que NO exponen timeCreated en RG.
+    // 3) Si tampoco hay billing (recurso técnico sin costo en sub sin FOCUS
+    //    export), createdAt = null y ageDays = null.
+    let effectiveCreatedAt: Date | null = inv.createdAt;
+    let createdAtSource: InventoryRow['createdAtSource'] = inv.createdAt ? 'resource-graph' : null;
+    if (!effectiveCreatedAt && cost?.first_billed_at) {
+      effectiveCreatedAt =
+        cost.first_billed_at instanceof Date
+          ? cost.first_billed_at
+          : new Date(cost.first_billed_at);
+      createdAtSource = 'billing';
+    }
+    const ageDays = effectiveCreatedAt
+      ? Math.floor((nowMs - effectiveCreatedAt.getTime()) / DAY_MS)
+      : null;
     return {
       resourceId: inv.resourceId,
       name: inv.name,
@@ -176,7 +198,8 @@ export async function getInventoryRows(tenantId = 'TI724'): Promise<InventoryRow
       powerState: inv.powerState,
       provisioningState: inv.provisioningState,
       state: inv.powerState ?? inv.provisioningState ?? null,
-      createdAt: inv.createdAt,
+      createdAt: effectiveCreatedAt,
+      createdAtSource,
       ageDays,
       tags,
       appTag: appTag && appTag.trim() !== '' ? appTag : null,

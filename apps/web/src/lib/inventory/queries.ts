@@ -123,28 +123,41 @@ export async function getInventoryRows(tenantId = 'TI724'): Promise<InventoryRow
 
   // Agregamos costo por batch contra Fabric. Map evita búsquedas O(n²) al
   // hacer merge.
+  //
+  // CASE NORMALIZATION (2026-06-07): Resource Graph devuelve IDs en su case
+  // original (PascalCase: `/Microsoft.Compute/virtualMachines/...`) mientras
+  // que silver_focus_cost los almacena en lowercase (vienen del FOCUS export
+  // de Azure CM, que normaliza). El JOIN exact-match retornaba 0 matches.
+  // Fix: lowercase ambos lados. Trade-off conocido: `LOWER(ResourceId)` no
+  // usa índice; si en producción se vuelve lento (>2s), agregar índice
+  // computado en silver o normalizar en el sync. Memoria
+  // `feedback_inventory_join_case_mismatch` (a crear) documenta el caso.
   const costMap = new Map<string, FabricCostRow>();
   for (let i = 0; i < inventoryRows.length; i += FABRIC_BATCH_SIZE) {
     const batch = inventoryRows.slice(i, i + FABRIC_BATCH_SIZE);
-    const idsList = batch.map((r) => `'${escapeSqlString(r.resourceId)}'`).join(', ');
+    const idsList = batch.map((r) => `'${escapeSqlString(r.resourceId.toLowerCase())}'`).join(', ');
     const query = `
       SELECT
-        ResourceId,
+        LOWER(ResourceId) AS ResourceId,
         MAX(ServiceCategory) AS service_category,
         SUM(${mtdExpr}) AS mtd_cost,
         SUM(${prevExpr}) AS prev_month_cost,
         SUM(EffectiveCost) AS tco_cost
       FROM silver_focus_cost
-      WHERE ResourceId IN (${idsList})
-      GROUP BY ResourceId
+      WHERE LOWER(ResourceId) IN (${idsList})
+      GROUP BY LOWER(ResourceId)
     `;
     const rows = await fabricQuery<FabricCostRow>(query);
-    for (const row of rows) costMap.set(row.ResourceId, row);
+    // costMap keyed por lowercase ResourceId. La merge consulta con
+    // `inv.resourceId.toLowerCase()`.
+    for (const row of rows) costMap.set(row.ResourceId.toLowerCase(), row);
   }
 
   const nowMs = now.getTime();
   const merged: InventoryRow[] = inventoryRows.map((inv) => {
-    const cost = costMap.get(inv.resourceId);
+    // Lookup por lowercase — silver guarda IDs lowercased; ver bloque
+    // "CASE NORMALIZATION" arriba.
+    const cost = costMap.get(inv.resourceId.toLowerCase());
     const tags = (inv.tags ?? {}) as Record<string, string>;
     const appTag = tags[DEFAULT_TAG_KEY_CANONICAL]?.toString() ?? null;
     const envTag = tags[ENV_TAG_KEY]?.toString() ?? null;

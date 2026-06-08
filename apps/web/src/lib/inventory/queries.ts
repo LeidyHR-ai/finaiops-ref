@@ -164,14 +164,20 @@ export async function getInventoryRows(tenantId = 'TI724'): Promise<InventoryRow
     const appTag = tags[DEFAULT_TAG_KEY_CANONICAL]?.toString() ?? null;
     const envTag = tags[ENV_TAG_KEY]?.toString() ?? null;
 
-    // Fecha efectiva de creación:
-    // 1) Si Resource Graph dio `properties.timeCreated` (VMs, Compute, SQL, etc.),
-    //    usar esa — es la fecha real.
-    // 2) Sino, fallback a `MIN(ChargePeriodStart)` de silver — primera factura
-    //    detectada. Aproximación buena para storage accounts, NICs, KeyVaults,
-    //    Log Analytics workspaces, etc. que NO exponen timeCreated en RG.
-    // 3) Si tampoco hay billing (recurso técnico sin costo en sub sin FOCUS
-    //    export), createdAt = null y ageDays = null.
+    // Fecha efectiva de creación — cascada de 3 niveles:
+    // 1) Resource Graph `properties.timeCreated` (VMs, Compute, SQL, etc.):
+    //    fecha real.
+    // 2) `MIN(ChargePeriodStart)` de silver — primera factura detectada.
+    //    Aproximación buena para storage accounts, KeyVaults, Log Analytics
+    //    workspaces, etc. que NO exponen timeCreated en RG pero sí generan
+    //    charges.
+    // 3) `azure_inventory.first_seen_at` — timestamp del sync que primero
+    //    detectó el recurso. Último recurso para recursos técnicos sin charges
+    //    propios (NICs, NSGs, public IPs, alert rules, action groups). El
+    //    recurso probablemente sea más antiguo que esta fecha.
+    // 4) `null`: en teoría no debería pasar porque `first_seen_at` es
+    //    `NOT NULL DEFAULT NOW()` en el schema; queda como guard ante bugs
+    //    raros de DB.
     let effectiveCreatedAt: Date | null = inv.createdAt;
     let createdAtSource: InventoryRow['createdAtSource'] = inv.createdAt ? 'resource-graph' : null;
     if (!effectiveCreatedAt && cost?.first_billed_at) {
@@ -180,6 +186,13 @@ export async function getInventoryRows(tenantId = 'TI724'): Promise<InventoryRow
           ? cost.first_billed_at
           : new Date(cost.first_billed_at);
       createdAtSource = 'billing';
+    }
+    if (!effectiveCreatedAt && inv.firstSeenAt) {
+      // `firstSeenAt` siempre está poblado (default NOW() en el insert del sync);
+      // este branch se ejecuta para NICs/NSGs/public-ips/alerts y demás recursos
+      // técnicos que no aparecen en silver_focus_cost.
+      effectiveCreatedAt = inv.firstSeenAt;
+      createdAtSource = 'tracked-since';
     }
     const ageDays = effectiveCreatedAt
       ? Math.floor((nowMs - effectiveCreatedAt.getTime()) / DAY_MS)

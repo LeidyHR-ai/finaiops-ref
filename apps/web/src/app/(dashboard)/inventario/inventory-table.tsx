@@ -439,6 +439,14 @@ function InventoryTable({ rows }: InventoryTableProps) {
                             *
                           </span>
                         )}
+                        {row.createdAtSource === 'tracked-since' && (
+                          <span
+                            className="text-muted-foreground ml-0.5"
+                            title="Sin fecha de creación verificable. Tracked desde la primera detección del sync. El recurso probablemente sea más antiguo."
+                          >
+                            *
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2 text-right font-mono tabular-nums">
                         {formatAge(row)}
@@ -446,6 +454,14 @@ function InventoryTable({ rows }: InventoryTableProps) {
                           <span
                             className="text-muted-foreground ml-0.5"
                             title="Aproximada — calculada desde la primera factura, no desde la creación real."
+                          >
+                            *
+                          </span>
+                        )}
+                        {row.createdAtSource === 'tracked-since' && row.ageDays != null && (
+                          <span
+                            className="text-muted-foreground ml-0.5"
+                            title="Aproximada — calculada desde la primera detección del sync; el recurso probablemente sea más antiguo."
                           >
                             *
                           </span>

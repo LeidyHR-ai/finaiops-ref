@@ -29,15 +29,24 @@ export type InventoryRow = {
    * Origen de `createdAt`:
    * - `'resource-graph'`: Resource Graph `properties.timeCreated` (fecha real).
    * - `'billing'`: fallback a `MIN(ChargePeriodStart)` de silver_focus_cost
-   *   cuando RG no expone la fecha (storage accounts, NICs, KeyVaults, etc.).
-   *   Aproximación: primer día que el recurso aparece en billing.
-   * - `null`: sin fecha disponible (recurso sin charges y RG sin
-   *   timeCreated — típicamente subs sin FOCUS export como PoC_Adres).
+   *   cuando RG no expone la fecha (storage accounts, KeyVaults, Log Analytics
+   *   workspaces, etc.). Aproximación: primer día que el recurso aparece en
+   *   billing.
+   * - `'tracked-since'`: último fallback a `azure_inventory.first_seen_at`
+   *   (timestamp del sync que primero detectó el recurso) para recursos que
+   *   ni Resource Graph ni billing pueden datar — NICs, NSGs, public IPs,
+   *   alert rules, action groups y demás recursos técnicos que no generan
+   *   charges propios. El recurso probablemente sea más antiguo que esta
+   *   fecha; solo indica desde cuándo lo estamos rastreando.
+   * - `null`: sin fecha disponible. En la práctica no debería ocurrir porque
+   *   `first_seen_at` tiene `NOT NULL DEFAULT NOW()` en el schema; queda como
+   *   guard defensivo ante bugs raros de DB.
    *
-   * La UI muestra un asterisco + tooltip cuando source = `'billing'` para
-   * honestidad de datos (PRODUCT.md principio 3).
+   * La UI muestra un asterisco + tooltip diferenciado cuando source es
+   * `'billing'` o `'tracked-since'` para honestidad de datos (PRODUCT.md
+   * principio 3). Sin asterisco cuando source es `'resource-graph'`.
    */
-  createdAtSource: 'resource-graph' | 'billing' | null;
+  createdAtSource: 'resource-graph' | 'billing' | 'tracked-since' | null;
   ageDays: number | null;
   tags: Record<string, string>;
   appTag: string | null;

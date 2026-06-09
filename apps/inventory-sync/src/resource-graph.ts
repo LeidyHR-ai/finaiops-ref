@@ -21,9 +21,31 @@ export interface RawResource {
   properties_blob: Record<string, unknown> | null;
 }
 
-export const KQL_QUERY = `
+/**
+ * Construye el query KQL con filtro opcional por subscriptionId.
+ *
+ * **Por qué el filtro**: el SP del Job tiene rol Reader sobre el Tenant Root
+ * Group, lo que le permite ver TODOS los recursos del tenant — incluyendo subs
+ * que no están instrumentadas en el FOCUS pipeline (no exportan billing).
+ * Esas subs aparecían en `/inventario` con $0 MTD/TCO porque silver no las
+ * tiene — ruido sin valor para el FinOps lead.
+ *
+ * El filtro lee `INVENTORY_SUBSCRIPTIONS` (CSV de subscription IDs en formato
+ * GUID, ej. `99583ee4-...,68f6b468-...`) desde env del Job. La fuente única de
+ * verdad es `apps/web/src/lib/fabric/sub-account-map.ts` (las 7 subs con FOCUS
+ * export); el deploy del Job recibe la lista al setear la env var con
+ * `az containerapp job update`.
+ *
+ * Sin env var (o lista vacía), retorna el query SIN filtro — útil para
+ * desarrollo local o si por alguna razón querés ingerir TODO el tenant.
+ */
+export function buildKqlQuery(subscriptionIds?: readonly string[]): string {
+  const ids = (subscriptionIds ?? []).filter((s) => /^[a-fA-F0-9-]+$/.test(s));
+  const filter =
+    ids.length > 0 ? `| where subscriptionId in (${ids.map((id) => `'${id}'`).join(', ')})\n` : '';
+  return `
 resources
-| project resource_id = id, name = name, type = type, sku = tostring(sku.name),
+${filter}| project resource_id = id, name = name, type = type, sku = tostring(sku.name),
           subscription_id = subscriptionId, resource_group = resourceGroup,
           location = location,
           power_state = tostring(properties.extended.instanceView.powerState.displayStatus),
@@ -32,6 +54,28 @@ resources
           tags = tags, properties_blob = properties
 | order by created_at desc
 `.trim();
+}
+
+/**
+ * Parsea la env var INVENTORY_SUBSCRIPTIONS (CSV de GUIDs).
+ * Devuelve array vacío si la env no está seteada.
+ */
+export function parseInventorySubscriptionsEnv(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => s.length > 0);
+}
+
+/**
+ * Query KQL canónico que el Job ejecuta. Construido al cargar el módulo a
+ * partir de la env var. Si la env var cambia, hay que re-ejecutar el Job
+ * (no hace falta rebuild de imagen).
+ */
+export const KQL_QUERY = buildKqlQuery(
+  parseInventorySubscriptionsEnv(process.env.INVENTORY_SUBSCRIPTIONS),
+);
 
 const RESOURCE_GRAPH_URL =
   'https://management.azure.com/providers/Microsoft.ResourceGraph/resources?api-version=2024-04-01';

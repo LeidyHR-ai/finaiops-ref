@@ -87,8 +87,18 @@ export async function upsertBatch(client: Client, rows: InventoryRow[]): Promise
     try {
       await client.query('BEGIN');
       for (const row of batch) {
+        // Normalizamos resource_id a lowercase ANTES del UPSERT por dos
+        // razones:
+        // 1. Azure Resource Graph devuelve los IDs en case original (mixed),
+        //    y Postgres `text` PK es case-sensitive. Sin esta normalización,
+        //    cualquier variación de case entre syncs crea filas duplicadas
+        //    (bug visto 2026-06-09 con AZ-VM-ZABBIX-EASTUS2-01 mostrándose
+        //    dos veces — una alive, otra gris/soft-deleted).
+        // 2. silver_focus_cost almacena ResourceId en lowercase, así que el
+        //    JOIN con costo se simplifica: drop el `LOWER(ResourceId)` runtime
+        //    de inventory queries.ts, usa el índice nativo del PK.
         await client.query(UPSERT_SQL, [
-          row.resource_id,
+          row.resource_id.toLowerCase(),
           row.name,
           row.type,
           row.sku,

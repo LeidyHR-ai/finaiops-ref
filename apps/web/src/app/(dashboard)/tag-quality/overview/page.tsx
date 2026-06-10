@@ -33,6 +33,25 @@ function fmtCurrency(n: number, currency: string): string {
 
 const fmtDateShort = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short' });
 
+function getCoverageLevel(pct: number): { label: string; className: string } {
+  if (pct < 10) {
+    return {
+      label: 'Cobertura baja',
+      className: 'bg-destructive/10 text-destructive',
+    };
+  }
+  if (pct < 30) {
+    return {
+      label: 'Cobertura media',
+      className: 'bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100',
+    };
+  }
+  return {
+    label: 'Cobertura alta',
+    className: 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100',
+  };
+}
+
 export default async function TagQualityOverviewPage({ searchParams }: PageProps) {
   const session = await auth();
   if (!session?.user) redirect('/sign-in');
@@ -76,6 +95,9 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
   // Cifras de gobernanza
   const gov = metrics.governance;
   const pct = gov.total === 0 ? 0 : Math.round((gov.governed / gov.total) * 100);
+  // Si no hay $ del mes, el % es 0 pero "Cobertura baja" no aplica — no es que esté mal
+  // cubierto, es que no hay nada para cubrir. Solo mostramos chip cuando hay denominador.
+  const coverageLevel = gov.total === 0 ? null : getCoverageLevel(pct);
   const excluded = gov.excludedRequiredKeys;
   const footnote =
     excluded.length > 0
@@ -101,6 +123,16 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
           primaryValue={fmtCurrency(gov.governed, currency)}
           subLine={
             <>
+              {coverageLevel && (
+                <>
+                  <span
+                    className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium ${coverageLevel.className}`}
+                  >
+                    {coverageLevel.label}
+                  </span>
+                  {' · '}
+                </>
+              )}
               {pct}% de {fmtCurrency(gov.total, currency)} · Contrato v{contract.version} anclado
               desde {fmtDateShort.format(contract.signedAt)}
             </>

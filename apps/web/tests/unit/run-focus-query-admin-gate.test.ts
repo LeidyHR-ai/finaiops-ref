@@ -1,8 +1,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
-// C3 mitigación (adversarial review 2026-06-05): run_focus_query queda
-// admin-only hasta que el SQL guard inyecte predicado tenant. Estos tests
-// verifican el gate y el audit log de rechazo.
+// El lockdown admin-only sobre run_focus_query era mitigación de C3 (adversarial
+// review 2026-06-05) válida solo para Modelo A — Container App sirviendo
+// múltiples tenants donde un query mal filtrado podía leakar cross-tenant.
+// Bajo Modelo B (deploy = tenant boundary, activo 2026-06-06+) el guard es
+// over-cautious. Desde 2026-06-09 el guard corre solo cuando
+// CHAT_RUN_QUERY_LOCKDOWN=true; default abierto a todos los autenticados.
 
 const fabricQueryMock = vi.fn();
 const guardSqlMock = vi.fn();
@@ -29,15 +32,25 @@ vi.mock('@/lib/postgres/schema', () => ({
 }));
 
 let originalAdminEnv: string | undefined;
+let originalLockdownEnv: string | undefined;
 
 beforeEach(() => {
   originalAdminEnv = process.env.AUTH_ADMIN_EMAILS;
+  originalLockdownEnv = process.env.CHAT_RUN_QUERY_LOCKDOWN;
+  delete process.env.CHAT_RUN_QUERY_LOCKDOWN;
   fabricQueryMock.mockReset();
   guardSqlMock.mockReset();
   auditInsertValuesMock.mockReset();
   auditInsertValuesMock.mockResolvedValue(undefined);
   guardSqlMock.mockReturnValue({ ok: true, sql: 'SELECT 1' });
   fabricQueryMock.mockResolvedValue([{ a: 1 }]);
+});
+
+afterEach(() => {
+  if (originalAdminEnv === undefined) delete process.env.AUTH_ADMIN_EMAILS;
+  else process.env.AUTH_ADMIN_EMAILS = originalAdminEnv;
+  if (originalLockdownEnv === undefined) delete process.env.CHAT_RUN_QUERY_LOCKDOWN;
+  else process.env.CHAT_RUN_QUERY_LOCKDOWN = originalLockdownEnv;
 });
 
 async function loadHandler() {
@@ -53,9 +66,41 @@ const baseCtx = {
   conversationId: 'conv-1',
 };
 
-describe('run_focus_query — admin gate (C3)', () => {
+describe('run_focus_query — default (Modelo B, lockdown off)', () => {
+  it('lets any authenticated user execute the query', async () => {
+    process.env.AUTH_ADMIN_EMAILS = 'admin@ti724.com';
+    const handler = await loadHandler();
+    const result = (await handler(
+      { sql: 'SELECT 1', label: 'x' },
+      { ...baseCtx, userEmail: 'finops-lead@ti724.com' },
+    )) as { error?: string; label?: string };
+    expect(result.error).toBeUndefined();
+    expect(result.label).toBe('x');
+    expect(guardSqlMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('audits the executed query with event=run_focus_query_executed', async () => {
+    process.env.AUTH_ADMIN_EMAILS = 'admin@ti724.com';
+    const handler = await loadHandler();
+    await handler(
+      { sql: 'SELECT 1', label: 'spend-mtd' },
+      { ...baseCtx, userEmail: 'finops-lead@ti724.com' },
+    );
+    expect(auditInsertValuesMock).toHaveBeenCalledTimes(1);
+    const row = auditInsertValuesMock.mock.calls[0]![0] as {
+      action: string;
+      after: { event: string; label: string };
+    };
+    expect(row.action).toBe('query');
+    expect(row.after.event).toBe('run_focus_query_executed');
+    expect(row.after.label).toBe('spend-mtd');
+  });
+});
+
+describe('run_focus_query — CHAT_RUN_QUERY_LOCKDOWN=true (Modelo A re-habilitado)', () => {
   it('blocks non-admin users with a clear tool error', async () => {
     process.env.AUTH_ADMIN_EMAILS = 'admin@ti724.com';
+    process.env.CHAT_RUN_QUERY_LOCKDOWN = 'true';
     const handler = await loadHandler();
     const result = (await handler(
       { sql: 'SELECT 1', label: 'x' },
@@ -68,6 +113,7 @@ describe('run_focus_query — admin gate (C3)', () => {
 
   it('writes an audit row for blocked non-admin attempts', async () => {
     process.env.AUTH_ADMIN_EMAILS = 'admin@ti724.com';
+    process.env.CHAT_RUN_QUERY_LOCKDOWN = 'true';
     const handler = await loadHandler();
     await handler(
       { sql: 'SELECT secret FROM tenants', label: 'x' },
@@ -84,6 +130,7 @@ describe('run_focus_query — admin gate (C3)', () => {
 
   it('allows admin users to proceed through the guard', async () => {
     process.env.AUTH_ADMIN_EMAILS = 'admin@ti724.com';
+    process.env.CHAT_RUN_QUERY_LOCKDOWN = 'true';
     const handler = await loadHandler();
     const result = (await handler(
       { sql: 'SELECT 1', label: 'x' },
@@ -94,8 +141,9 @@ describe('run_focus_query — admin gate (C3)', () => {
     expect(guardSqlMock).toHaveBeenCalledTimes(1);
   });
 
-  it('blocks when AUTH_ADMIN_EMAILS is unset (safe default)', async () => {
+  it('blocks when AUTH_ADMIN_EMAILS is unset (safe default of isAdminEmail)', async () => {
     delete process.env.AUTH_ADMIN_EMAILS;
+    process.env.CHAT_RUN_QUERY_LOCKDOWN = 'true';
     const handler = await loadHandler();
     const result = (await handler(
       { sql: 'SELECT 1', label: 'x' },
@@ -103,9 +151,4 @@ describe('run_focus_query — admin gate (C3)', () => {
     )) as { error?: string };
     expect(result.error).toMatch(/deshabilitada/i);
   });
-});
-
-afterEach(() => {
-  if (originalAdminEnv === undefined) delete process.env.AUTH_ADMIN_EMAILS;
-  else process.env.AUTH_ADMIN_EMAILS = originalAdminEnv;
 });

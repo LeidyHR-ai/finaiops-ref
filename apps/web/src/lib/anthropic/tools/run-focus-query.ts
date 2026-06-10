@@ -6,14 +6,15 @@ import { isFakeMode } from '@/lib/data/source';
 import { isAdminEmail } from '@/lib/auth/is-admin';
 import type { ToolDefinition } from './types';
 
-// TODO(adversarial-2026-06-05 #C3): revisit when tenant predicates land in
-// sql-guard (Issue 4). Hoy `run_focus_query` toca el Lakehouse compartido
-// sin filtro tenant; mientras tanto, queda restringido a admins.
+// Bajo Modelo B (deploy = tenant boundary) el lockdown admin-only no aporta
+// seguridad — todos los usuarios autenticados del deploy son del mismo tenant.
+// `CHAT_RUN_QUERY_LOCKDOWN=true` re-habilita el guard original cuando se
+// retome Modelo A (workspace compartido con filtrado in-code, ~2026-10-06).
 
 export const runFocusQueryTool: ToolDefinition = {
   name: 'run_focus_query',
   description:
-    'Execute a SELECT statement against the FOCUS data layer (Fabric SQL endpoint). Read-only. Admin-only until tenant predicates ship.',
+    'Execute a SELECT statement against the FOCUS data layer (Fabric SQL endpoint). Read-only.',
   input_schema: {
     type: 'object',
     properties: {
@@ -26,7 +27,8 @@ export const runFocusQueryTool: ToolDefinition = {
     required: ['sql', 'label'],
   },
   async handler(input, ctx) {
-    if (!isAdminEmail(ctx.userEmail)) {
+    const lockdownEnabled = process.env.CHAT_RUN_QUERY_LOCKDOWN === 'true';
+    if (lockdownEnabled && !isAdminEmail(ctx.userEmail)) {
       try {
         const db = await getDb();
         await db.insert(auditLog).values({
@@ -65,6 +67,7 @@ export const runFocusQueryTool: ToolDefinition = {
           entityId: ctx.conversationId,
           action: 'query',
           after: {
+            event: 'run_focus_query_executed',
             sql: guarded.sql,
             label,
             duration_ms: duration,

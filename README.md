@@ -1,3 +1,18 @@
+> [!IMPORTANT]
+> ## 📚 Copia de referencia — NO deployable
+>
+> Este repositorio es una **copia de referencia** del proyecto FinAiOps,
+> alojada en la organización **TI724** para consulta y uso interno.
+>
+> **No puede deployar a producción**, por diseño:
+> - **GitHub Actions está desactivado** a nivel de repositorio.
+> - Los workflows de CI/CD (`deploy.yml`, `pr.yml`) **fueron eliminados**.
+>
+> El repositorio vivo que sí deploya a Azure es `juanpper1984/finaiops`.
+> Cualquier cambio destinado a producción debe hacerse allí, no aquí.
+
+---
+
 # FinAiOps
 
 FinOps frontend con tableros prefab, IA integrada y análisis profundo de calidad de etiquetas. Lee el data layer FOCUS sobre Microsoft Fabric y persiste estado de la app en Postgres.

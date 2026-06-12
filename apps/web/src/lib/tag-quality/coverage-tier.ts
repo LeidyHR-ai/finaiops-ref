@@ -19,7 +19,7 @@ export function getCoverageTier(pct: number): CoverageTier {
   if (pct < 50) {
     return {
       label: 'Cobertura inicial',
-      className: 'bg-destructive/10 text-destructive',
+      className: 'bg-red-100 text-red-900 dark:bg-red-950/50 dark:text-red-100',
     };
   }
   if (pct < 65) {

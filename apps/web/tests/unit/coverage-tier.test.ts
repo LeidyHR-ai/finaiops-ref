@@ -27,11 +27,28 @@ describe('getCoverageTier', () => {
     expect(getCoverageTier(100).label).toBe('Cobertura integral');
   });
 
-  it('each tier returns a className with tailwind colors', () => {
-    expect(getCoverageTier(10).className).toContain('text-destructive');
+  it('tier 1 (inicial) uses red tailwind colors', () => {
+    expect(getCoverageTier(10).className).toContain('text-red-900');
+  });
+
+  it('tier 2 (limitada) uses red tailwind colors', () => {
     expect(getCoverageTier(55).className).toContain('text-red');
+  });
+
+  it('tier 3 (intermedia) uses amber tailwind colors', () => {
     expect(getCoverageTier(70).className).toContain('text-amber');
+  });
+
+  it('tier 4 (consistente) uses emerald tailwind colors', () => {
     expect(getCoverageTier(90).className).toContain('text-emerald');
+  });
+
+  it('tier 5 (integral) uses emerald tailwind colors', () => {
+    expect(getCoverageTier(99).className).toContain('text-emerald');
+  });
+
+  it('only tier 5 (integral) escalates with font-semibold', () => {
     expect(getCoverageTier(99).className).toMatch(/font-semibold/);
+    expect(getCoverageTier(90).className).not.toMatch(/font-semibold/);
   });
 });

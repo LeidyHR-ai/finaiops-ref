@@ -15,7 +15,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip
  * vive en app/layout.tsx.
  */
 interface CoverageLevelChipProps {
-  /** Porcentaje 0-100. Si está fuera de rango se clampea adentro de la función. */
+  /** Porcentaje de cobertura, 0-100 (asumido en rango — viene de un cálculo upstream). */
   pct: number;
 }
 
@@ -26,7 +26,6 @@ export function CoverageLevelChip({ pct }: CoverageLevelChipProps) {
     <Tooltip>
       <TooltipTrigger
         type="button"
-        aria-label={`${tier.label}. Ver rúbrica de cortes.`}
         className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium ${tier.className}`}
       >
         {tier.label}

@@ -15,6 +15,7 @@ import {
   dateLit,
 } from '@/lib/util/sql-dates';
 import { HeroStrip } from '@/components/tag-quality/hero-strip';
+import { CoverageLevelChip } from '@/components/tag-quality/coverage-level-chip';
 import { ContractWarningBanner } from '@/components/tag-quality/contract-warning-banner';
 import { QuickWinsTable } from '@/components/tag-quality/quick-wins-table';
 import { DataFreshnessBadge } from '@/components/layout/data-freshness-badge';
@@ -32,25 +33,6 @@ function fmtCurrency(n: number, currency: string): string {
 }
 
 const fmtDateShort = new Intl.DateTimeFormat('es-CO', { day: 'numeric', month: 'short' });
-
-function getCoverageLevel(pct: number): { label: string; className: string } {
-  if (pct < 10) {
-    return {
-      label: 'Cobertura baja',
-      className: 'bg-destructive/10 text-destructive',
-    };
-  }
-  if (pct < 30) {
-    return {
-      label: 'Cobertura media',
-      className: 'bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100',
-    };
-  }
-  return {
-    label: 'Cobertura alta',
-    className: 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-100',
-  };
-}
 
 export default async function TagQualityOverviewPage({ searchParams }: PageProps) {
   const session = await auth();
@@ -95,9 +77,9 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
   // Cifras de gobernanza
   const gov = metrics.governance;
   const pct = gov.total === 0 ? 0 : Math.round((gov.governed / gov.total) * 100);
-  // Si no hay $ del mes, el % es 0 pero "Cobertura baja" no aplica — no es que esté mal
-  // cubierto, es que no hay nada para cubrir. Solo mostramos chip cuando hay denominador.
-  const coverageLevel = gov.total === 0 ? null : getCoverageLevel(pct);
+  // Si no hay $ del mes, no mostramos chip — 0% sin denominador no significa
+  // "mal cubierto", significa "no hay nada para cubrir".
+  const showCoverageChip = gov.total > 0;
   const excluded = gov.excludedRequiredKeys;
   const footnote =
     excluded.length > 0
@@ -123,13 +105,9 @@ export default async function TagQualityOverviewPage({ searchParams }: PageProps
           primaryValue={fmtCurrency(gov.governed, currency)}
           subLine={
             <>
-              {coverageLevel && (
+              {showCoverageChip && (
                 <>
-                  <span
-                    className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-medium ${coverageLevel.className}`}
-                  >
-                    {coverageLevel.label}
-                  </span>
+                  <CoverageLevelChip pct={pct} />
                   {' · '}
                 </>
               )}
